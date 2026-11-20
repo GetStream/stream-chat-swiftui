@@ -653,6 +653,12 @@ extension ViewFactory {
         }
     }
 
+    public func makeScheduledMessagesBannerView(
+        options: ScheduledMessagesBannerViewOptions
+    ) -> some View {
+        ScheduledMessagesBannerView(state: options.state, onView: options.onView)
+    }
+
     public func makeComposerVoiceRecordingInputView(
         options: ComposerVoiceRecordingInputViewOptions
     ) -> some View {
