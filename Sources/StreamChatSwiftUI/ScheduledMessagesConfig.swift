@@ -12,21 +12,26 @@ import StreamChatCommonUI
     /// A formatter that converts the date a scheduled message is sent at to textual representation.
     public var dateFormatter: ScheduledMessageDateFormatter
 
-    /// A formatter that converts why a message can't be scheduled, or why a scheduled message failed, to textual
-    /// representation, for example that the picked time is too soon.
+    /// A formatter that converts the failure of a scheduled message to textual representation.
     public var failureFormatter: ScheduledMessageFailureFormatter
 
-    /// Returns the actions for picking when to send a message, shown after a long press on the send message button.
+    /// Returns the actions shown in the schedule message sheet, which opens with a long press on the send message button.
     public var supportedScheduledMessageComposerActions: @MainActor (SupportedScheduledMessageComposerActionsOptions) -> [ScheduledMessageComposerAction]
+
+    /// Returns the actions shown in the sheet of a scheduled message, which opens when the message is tapped in the
+    /// scheduled message list.
+    public var supportedScheduledMessageListActions: @MainActor (SupportedScheduledMessageListActionsOptions) -> [ScheduledMessageListAction]
 
     /// Creates the configuration. The SDK's default formatters and actions are used for the parameters that are left out.
     public init(
         dateFormatter: ScheduledMessageDateFormatter = DefaultScheduledMessageDateFormatter(),
         failureFormatter: ScheduledMessageFailureFormatter = DefaultScheduledMessageFailureFormatter(),
-        supportedScheduledMessageComposerActions: @escaping @MainActor (SupportedScheduledMessageComposerActionsOptions) -> [ScheduledMessageComposerAction] = ScheduledMessageComposerAction.defaultActions(for:)
+        supportedScheduleMessageActions: @escaping @MainActor (SupportedScheduleMessageActionsOptions) -> [ScheduleMessageAction] = ScheduleMessageAction.defaultActions(for:),
+        supportedScheduledMessageListActions: @escaping @MainActor (SupportedScheduledMessageListActionsOptions) -> [ScheduledMessageListAction] = ScheduledMessageListAction.defaultActions(for:)
     ) {
         self.dateFormatter = dateFormatter
         self.failureFormatter = failureFormatter
-        self.supportedScheduledMessageComposerActions = supportedScheduledMessageComposerActions
+        self.supportedScheduleMessageActions = supportedScheduleMessageActions
+        self.supportedScheduledMessageListActions = supportedScheduledMessageListActions
     }
 }

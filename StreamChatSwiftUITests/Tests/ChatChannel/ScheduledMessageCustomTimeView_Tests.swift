@@ -126,28 +126,66 @@ import XCTest
         XCTAssertEqual(viewModel.errorText, "That's further ahead than your app allows")
     }
 
-    func test_viewModel_errorText_usesTheFailureFormatter() {
-        streamChat?.utils.scheduledMessagesConfig.failureFormatter = FailureFormatter_Mock()
-        channelController.validateForScheduling_error = ClientError.ScheduledMessageIsTooFarAhead(maxLeadTime: 3600)
+    // MARK: - Reschedule
 
-        let viewModel = makeViewModel()
+    func test_scheduleMessageCustomTimeSheetView_whenRescheduling_snapshot() {
+        let preview = ScheduleMessagePreview(title: "Scheduled for Tue, Jan 15 at 09:00", subtitle: "Heads up: the launch moved to Monday.")
 
-        XCTAssertEqual(viewModel.errorText, "Formatted error")
+        let view = makeView(usage: nil, preview: preview, scheduledMessage: .mock(status: .scheduled))
+
+        AssertSnapshot(view, size: size)
+    }
+
+    func test_viewModel_withAnInitialDateThatIsTooSoon_keepsItAndShowsTheTooSoonError() {
+        let soon = Date().addingTimeInterval(30)
+
+        let viewModel = makeViewModel(initialDate: soon, validate: { _, completion in
+            completion(ClientError.ScheduledMessageIsTooSoon(minLeadTime: 60))
+        })
+
+        XCTAssertEqual(viewModel.date, soon)
+        XCTAssertTrue(viewModel.dateRange.contains(soon))
+        XCTAssertEqual(viewModel.errorText, "Pick a time at least 1 minute from now")
+        XCTAssertFalse(viewModel.canConfirm)
+    }
+
+    func test_viewModel_withAPastInitialDate_picksTheDefaultDate() {
+        let viewModel = makeViewModel(initialDate: Date().addingTimeInterval(-3600))
+
+        XCTAssertGreaterThan(viewModel.date, Date())
+        XCTAssertNil(viewModel.errorText)
+    }
+
+    func test_viewModel_withAnInitialDate_picksIt() {
+        let initialDate = Date().addingTimeInterval(3 * 24 * 3600)
+
+        let viewModel = makeViewModel(initialDate: initialDate)
+
+        XCTAssertEqual(viewModel.date, initialDate)
+        XCTAssertNil(viewModel.errorText)
+        XCTAssertTrue(viewModel.canConfirm)
     }
 
     // MARK: - private
 
-    private func makeViewModel(onSchedule: @escaping @MainActor (Date) -> Void = { _ in }) -> ScheduledMessageCustomTimeViewModel {
-        ScheduledMessageCustomTimeViewModel(
-            channelController: channelController,
+    private func makeViewModel(
+        initialDate: Date? = nil,
+        validate: @escaping @MainActor (Date, @escaping @MainActor (Error?) -> Void) -> Void = { _, completion in completion(nil) },
+        onSchedule: @escaping @MainActor (Date) -> Void = { _ in }
+    ) -> ScheduleMessageCustomTimeViewModel {
+        ScheduleMessageCustomTimeViewModel(
+            channel: .mock(cid: .unique),
             usage: usage,
+            initialDate: initialDate,
+            validate: validate,
             onSchedule: onSchedule
         )
     }
 
     private func makeView(
         usage: ScheduledMessagesUsage?,
-        preview: ScheduledMessagePreview,
+        preview: ScheduleMessagePreview,
+        scheduledMessage: ScheduledMessage? = nil,
         config: ChannelConfig = .mock(),
         error: Error? = nil
     ) -> some View {
@@ -156,6 +194,14 @@ import XCTest
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 2 * 3600)!
         channelController.validateForScheduling_error = error
+        let options = ScheduledMessageCustomTimeViewOptions(
+            usage: usage,
+            preview: preview,
+            scheduledMessage: scheduledMessage,
+            validate: { _, completion in completion(error) },
+            onSchedule: { _ in },
+            onDismiss: {}
+        )
         let viewModel = ScheduledMessageCustomTimeViewModel(
             channelController: channelController,
             usage: usage,
@@ -178,12 +224,8 @@ import XCTest
     }
 }
 
-private final class FailureFormatter_Mock: ScheduledMessageFailureFormatter {
-    func format(_ failure: ScheduledMessageFailure?) -> String {
-        "Formatted failure"
-    }
-
-    func format(_ error: Error, channel: ChatChannel?, editing: Bool) -> String {
+private final class ValidationErrorFormatter_Mock: ScheduledMessageValidationErrorFormatter {
+    func format(_ error: Error, channel: ChatChannel) -> String {
         "Formatted error"
     }
 }

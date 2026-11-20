@@ -18,7 +18,8 @@ public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
     @StateObject private var viewModel: ScheduledMessageCustomTimeViewModel
 
     private let factory: Factory
-    private let preview: ScheduledMessagePreview
+    private let preview: ScheduleMessagePreview
+    private let title: String
     private let onDismiss: @MainActor () -> Void
 
     /// Creates the view.
@@ -34,9 +35,17 @@ public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
         onDismiss: @escaping @MainActor () -> Void
     ) {
         self.factory = factory
-        _viewModel = StateObject(wrappedValue: viewModel())
-        self.preview = preview
-        self.onDismiss = onDismiss
+        preview = options.preview
+        title = options.scheduledMessage == nil ? L10n.Composer.ScheduleMessage.title : L10n.ScheduledMessages.Reschedule.title
+        onDismiss = options.onDismiss
+        _viewModel = StateObject(
+            wrappedValue: viewModel ?? ScheduledMessageCustomTimeViewModel(
+                usage: options.usage,
+                initialDate: options.scheduledMessage?.scheduledAt,
+                validate: options.validate,
+                onSchedule: options.onSchedule
+            )
+        )
     }
 
     public var body: some View {
@@ -47,7 +56,7 @@ public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
                     .accessibilityIdentifier("ScheduledMessageCustomTimeError")
             }
             DatePicker(
-                L10n.Composer.ScheduleMessage.title,
+                title,
                 selection: $viewModel.date,
                 in: viewModel.dateRange,
                 displayedComponents: [.date, .hourAndMinute]
@@ -65,7 +74,23 @@ public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
         .padding(.top, tokens.spacingXs)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarThemed {
-            ScheduledMessageToolbarContent(title: L10n.Composer.ScheduleMessage.title, onDismiss: onDismiss)
+            ToolbarItem(placement: .navigationBarLeading) {
+                Button(action: onDismiss) {
+                    Image(uiImage: images.close)
+                        .renderingMode(.template)
+                        .foregroundColor(Color(colors.buttonSecondaryText))
+                }
+                .accessibilityLabel(Text(L10n.Alert.Actions.cancel))
+                .accessibilityIdentifier("SheetHeaderCloseButton")
+            }
+
+            ToolbarItem(placement: .principal) {
+                Text(title)
+                    .font(fonts.bodyBold)
+                    .foregroundColor(Color(colors.navigationBarTitle))
+                    .accessibilityAddTraits(.isHeader)
+            }
+
             ToolbarItem(placement: .topBarTrailing) {
                 Button { viewModel.confirm() } label: {
                     Image(uiImage: images.whiteCheckmark)
@@ -75,7 +100,7 @@ public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
                 }
                 .modifier(factory.styles.makeToolbarConfirmActionModifier(options: .init()))
                 .disabled(!viewModel.canConfirm)
-                .accessibilityLabel(Text(L10n.Composer.ScheduleMessage.title))
+                .accessibilityLabel(Text(title))
                 .accessibilityIdentifier("SheetHeaderConfirmButton")
             }
         }
