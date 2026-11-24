@@ -582,6 +582,30 @@ internal enum L10n {
           return L10n.tr("Localizable", "composer.schedule-message.accessibility.scheduled", String(describing: p1))
         }
       }
+      internal enum Error {
+        /// You've reached the limit of %d scheduled messages in this channel.
+        internal static func channelLimit(_ p1: Int) -> String {
+          return L10n.tr("Localizable", "composer.schedule-message.error.channel-limit", p1)
+        }
+        /// Commands can't be scheduled. Remove the / command to continue.
+        internal static var command: String { L10n.tr("Localizable", "composer.schedule-message.error.command") }
+        /// Couldn't schedule message. Try again
+        internal static var generic: String { L10n.tr("Localizable", "composer.schedule-message.error.generic") }
+        /// The quoted message was deleted
+        internal static var quoteDeleted: String { L10n.tr("Localizable", "composer.schedule-message.error.quote-deleted") }
+        /// That's further ahead than your app allows
+        internal static var tooFar: String { L10n.tr("Localizable", "composer.schedule-message.error.too-far") }
+        /// Pick a time at least %@ from now
+        internal static func tooSoon(_ p1: Any) -> String {
+          return L10n.tr("Localizable", "composer.schedule-message.error.too-soon", String(describing: p1))
+        }
+        /// Pick a later time. Editing can't send a message right away.
+        internal static var tooSoonEdit: String { L10n.tr("Localizable", "composer.schedule-message.error.too-soon-edit") }
+        /// You've reached your limit of %d scheduled messages.
+        internal static func userLimit(_ p1: Int) -> String {
+          return L10n.tr("Localizable", "composer.schedule-message.error.user-limit", p1)
+        }
+      }
       internal enum Note {
         /// %1$d of %2$d scheduled in this channel
         internal static func count(_ p1: Int, _ p2: Int) -> String {
@@ -1189,7 +1213,7 @@ internal enum L10n {
       internal static var retry: String { L10n.tr("Localizable", "scheduled-messages.error.retry") }
     }
     internal enum Item {
-      /// Can't send now. The quote was deleted.
+      /// The quoted message was deleted. Edit it to remove the quote.
       internal static var quoteDeleted: String { L10n.tr("Localizable", "scheduled-messages.item.quote-deleted") }
       /// Reply to %1$@: %2$@
       internal static func replyTo(_ p1: Any, _ p2: Any) -> String {
@@ -1219,8 +1243,10 @@ internal enum L10n {
       internal static var title: String { L10n.tr("Localizable", "scheduled-messages.reschedule.title") }
     }
     internal enum Snackbar {
-      /// This message was already sent
+      /// Already sent. It's in the channel now.
       internal static var alreadySent: String { L10n.tr("Localizable", "scheduled-messages.snackbar.already-sent") }
+      /// Can't send now. The quote was deleted.
+      internal static var quoteDeleted: String { L10n.tr("Localizable", "scheduled-messages.snackbar.quote-deleted") }
       /// Scheduled message sent
       internal static var sent: String { L10n.tr("Localizable", "scheduled-messages.snackbar.sent") }
       /// Still sending. Try again in a moment.

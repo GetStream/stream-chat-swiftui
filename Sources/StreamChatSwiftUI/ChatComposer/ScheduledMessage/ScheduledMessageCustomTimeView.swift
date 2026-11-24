@@ -41,7 +41,7 @@ public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
         _viewModel = StateObject(
             wrappedValue: viewModel ?? ScheduledMessageCustomTimeViewModel(
                 usage: options.usage,
-                initialDate: options.scheduledMessage?.scheduledAt,
+                scheduledMessage: options.scheduledMessage,
                 validate: options.validate,
                 onSchedule: options.onSchedule
             )
