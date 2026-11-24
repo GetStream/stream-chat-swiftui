@@ -354,9 +354,15 @@ import UIKit
         return current?.status == .sending ? nil : current
     }
 
+    // The scheduled replies of the thread, or all the scheduled messages without a thread.
+    private var listedScheduledMessages: [ScheduledMessage] {
+        scheduledMessageListController.scheduledMessages.filter {
+            parentMessageId == nil || $0.message.parentMessageId == parentMessageId
+        }
+    }
+
     private func updateScheduledMessages() {
-        let all = scheduledMessageListController.scheduledMessages
-            .filter { parentMessageId == nil || $0.message.parentMessageId == parentMessageId }
+        let all = listedScheduledMessages
         if !all.isEmpty {
             viewState = .loaded
         } else if viewState == .loaded {
