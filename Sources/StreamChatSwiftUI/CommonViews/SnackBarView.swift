@@ -20,10 +20,8 @@ public struct SnackBarView: View {
     public let showsSpinner: Bool
     public let duration: TimeInterval
     public var onDismiss: (() -> Void)?
-    /// The title of the action button. There is no button when `nil`.
-    public let actionTitle: String?
-    /// Called when the action button is tapped, before the snack bar is dismissed.
-    public let onAction: (() -> Void)?
+    /// The action button at the end of the snack bar. There is no button when `nil`.
+    public let action: Action?
 
     public init(
         text: String,
@@ -31,22 +29,20 @@ public struct SnackBarView: View {
         showsSpinner: Bool = false,
         duration: TimeInterval = 5,
         onDismiss: (() -> Void)? = nil,
-        actionTitle: String? = nil,
-        onAction: (() -> Void)? = nil
+        action: Action? = nil
     ) {
         self.text = text
         self.icon = icon
         self.showsSpinner = showsSpinner
         self.duration = duration
         self.onDismiss = onDismiss
-        self.actionTitle = actionTitle
-        self.onAction = onAction
+        self.action = action
     }
 
     public var body: some View {
         HStack(spacing: tokens.spacingXs) {
             if showsSpinner {
-                LoadingSpinnerView(sizeOnInverseBackground: LoadingSpinnerSize.extraSmall)
+                LoadingView()
                     .frame(width: tokens.iconSizeMd, height: tokens.iconSizeMd)
                     .padding(.leading, -tokens.spacingXxs)
                     .accessibilityHidden(true)
@@ -64,12 +60,12 @@ public struct SnackBarView: View {
                 .font(fonts.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.vertical, tokens.spacingSm)
-            if let actionTitle {
+            if let action {
                 Button {
-                    onAction?()
+                    action()
                     onDismiss?()
                 } label: {
-                    Text(actionTitle)
+                    Text(action.title)
                         .font(fonts.bodyBold)
                         .padding(.horizontal, tokens.spacingMd)
                         .frame(minHeight: 32)
@@ -93,7 +89,7 @@ public struct SnackBarView: View {
         )
         .onAppear {
             let visibleDuration: TimeInterval
-            if actionTitle == nil {
+            if action == nil {
                 visibleDuration = duration
             } else {
                 // Reaching the action with VoiceOver takes longer than tapping it.
@@ -104,8 +100,55 @@ public struct SnackBarView: View {
             }
         }
         .transition(.offset(y: 8).combined(with: .opacity))
-        .accessibilityElement(children: actionTitle == nil ? .combine : .contain)
+        .accessibilityElement(children: action == nil ? .combine : .contain)
         .accessibilityLabel(text)
+    }
+}
+
+extension SnackBarView {
+    /// A button shown at the end of a snack bar.
+    public struct Action {
+        /// The title of the button.
+        public let title: String
+        /// Called when the button is tapped, before the snack bar is dismissed.
+        public let action: @MainActor () -> Void
+
+        /// Creates a snack bar action with a title and the closure called when it is tapped.
+        public init(title: String, action: @escaping @MainActor () -> Void) {
+            self.title = title
+            self.action = action
+        }
+
+        /// Calls the action.
+        @MainActor
+        public func callAsFunction() {
+            action()
+        }
+    }
+
+    /// The spinning `Icon/loading` glyph of the `Core / iOS / Snackbar` component.
+    private struct LoadingView: View {
+        @Injected(\.colors) private var colors
+        @Injected(\.tokens) private var tokens
+
+        @State private var isAnimating = false
+
+        var body: some View {
+            ZStack {
+                Circle()
+                    .stroke(Color(colors.textOnInverse).opacity(0.35), lineWidth: tokens.iconStrokeEmphasis)
+                Circle()
+                    .trim(from: 0, to: 0.215)
+                    .stroke(
+                        Color(colors.textOnInverse),
+                        style: StrokeStyle(lineWidth: tokens.iconStrokeEmphasis, lineCap: .round)
+                    )
+                    .rotationEffect(.degrees(isAnimating ? 360 : 0))
+                    .animation(.linear(duration: 1).repeatForever(autoreverses: false), value: isAnimating)
+            }
+            .frame(width: 15, height: 15)
+            .onAppear { isAnimating = true }
+        }
     }
 }
 
@@ -122,16 +165,14 @@ extension View {
     ///   - showsSpinner: Whether a spinner is shown in front of the text.
     ///   - duration: How long the snack bar stays visible. With an action, it stays 2 seconds longer, and with
     ///     VoiceOver running at least 10 seconds.
-    ///   - actionTitle: The title of the action button. There is no button when `nil`.
-    ///   - onAction: Called when the action button is tapped, before the snack bar is dismissed.
+    ///   - action: The action button at the end of the snack bar. There is no button when `nil`.
     ///   - bottomOffset: Extra offset from the bottom of this view.
     public func snackBar(
         text: Binding<String?>,
         icon: UIImage? = nil,
         showsSpinner: Bool = false,
         duration: TimeInterval = 5,
-        actionTitle: String? = nil,
-        onAction: (() -> Void)? = nil,
+        action: SnackBarView.Action? = nil,
         bottomOffset: CGFloat = 0
     ) -> some View {
         overlay(
@@ -149,8 +190,7 @@ extension View {
                                 text.wrappedValue = nil
                             }
                         },
-                        actionTitle: actionTitle,
-                        onAction: onAction
+                        action: action
                     )
                     .id(value)
                 }

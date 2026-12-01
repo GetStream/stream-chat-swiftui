@@ -40,7 +40,7 @@ final class SnackBarView_Tests: StreamChatTestCase {
     }
 
     func test_snackBarView_action() {
-        let view = SnackBarView(text: "Scheduled message sent", actionTitle: "View")
+        let view = SnackBarView(text: "Scheduled message sent", action: .init(title: "View") {})
             .frame(width: 375)
 
         AssertSnapshot(view)
@@ -48,6 +48,13 @@ final class SnackBarView_Tests: StreamChatTestCase {
 
     func test_snackBarView_icon() {
         let view = SnackBarView(text: "Commands can't be scheduled", icon: images.snackBarError)
+            .frame(width: 375)
+
+        AssertSnapshot(view)
+    }
+
+    func test_snackBarView_spinner() {
+        let view = SnackBarView(text: "Still sending. Try again in a moment.", showsSpinner: true)
             .frame(width: 375)
 
         AssertSnapshot(view)

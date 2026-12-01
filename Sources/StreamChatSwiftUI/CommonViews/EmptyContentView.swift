@@ -15,8 +15,7 @@ struct EmptyContentView: View {
     var description: String
     var shouldRotateImage: Bool = false
     var size: CGSize = CGSize(width: 32, height: 32)
-    var actionTitle: String?
-    var action: (@MainActor () -> Void)?
+    var action: Action?
 
     public var body: some View {
         VStack(spacing: 8) {
@@ -39,11 +38,11 @@ struct EmptyContentView: View {
                     .font(fonts.body)
                     .multilineTextAlignment(.center)
                     .foregroundColor(Color(colors.textSecondary))
-                if let actionTitle, let action {
+                if let action {
                     StreamTextButton(role: .secondary, style: .outline, size: .medium) {
                         action()
                     } text: {
-                        Text(actionTitle)
+                        Text(action.title)
                             .font(fonts.bodyBold)
                     }
                     .padding(.top, tokens.spacingXs)
@@ -59,5 +58,17 @@ struct EmptyContentView: View {
 
     private var bottomButtonPadding: CGFloat {
         bottomSafeArea + 40
+    }
+}
+
+extension EmptyContentView {
+    struct Action {
+        let title: String
+        let action: @MainActor () -> Void
+
+        @MainActor
+        func callAsFunction() {
+            action()
+        }
     }
 }
