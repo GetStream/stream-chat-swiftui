@@ -1085,9 +1085,9 @@ extension ViewFactory {
 
     // MARK: Scheduled Messages
 
-    public func makeScheduledMessageActionsSheet(options: ScheduledMessageActionsSheetOptions) -> some View {
-        let actions = InjectedValues[\.utils].scheduledMessagesConfig.supportedScheduledMessageListActions(
-            SupportedScheduledMessageListActionsOptions(
+    public func makeScheduledMessageActionsView(options: ScheduledMessageActionsViewOptions) -> some View {
+        let actions = InjectedValues[\.utils].scheduledMessagesConfig.supportedScheduledMessageActions(
+            SupportedScheduledMessageActionsOptions(
                 scheduledMessage: options.scheduledMessage,
                 onCopyText: options.onCopyText,
                 onDelete: options.onDelete,
@@ -1095,16 +1095,16 @@ extension ViewFactory {
                 onSendNow: options.onSendNow
             )
         )
-        return ScheduledMessageActionsSheetView(actions: actions)
+        return ScheduledMessageActionsView(actions: actions)
     }
 
-    public func makeScheduledMessageListEmptyView(options: ScheduledMessageListEmptyViewOptions) -> some View {
+    public func makeEmptyScheduledMessagesView(options: EmptyScheduledMessagesViewOptions) -> some View {
         EmptyContentView(
             image: InjectedValues[\.images].noScheduledMessages,
             title: L10n.ScheduledMessages.NoContent.title,
             description: L10n.ScheduledMessages.NoContent.message
         )
-        .accessibilityIdentifier("ScheduledMessageListEmptyView")
+        .accessibilityIdentifier("EmptyScheduledMessagesView")
     }
 
     public func makeScheduledMessageListErrorView(options: ScheduledMessageListErrorViewOptions) -> some View {

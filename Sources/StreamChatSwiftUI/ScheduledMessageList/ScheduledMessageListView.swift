@@ -74,7 +74,7 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View {
                         options: ScheduledMessageListErrorViewOptions(onRetry: viewModel.loadScheduledMessages)
                     )
                 case .empty:
-                    viewFactory.makeScheduledMessageListEmptyView(options: ScheduledMessageListEmptyViewOptions())
+                    viewFactory.makeEmptyScheduledMessagesView(options: EmptyScheduledMessagesViewOptions())
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -91,7 +91,7 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View {
             )
             .modifier(HiddenTabBarSafeAreaModifier())
             .sheet(item: $viewModel.selectedScheduledMessage, onDismiss: { viewModel.actionsSheetDismissed() }) {
-                viewFactory.makeScheduledMessageActionsSheet(options: actionsSheetOptions(for: $0))
+                viewFactory.makeScheduledMessageActionsView(options: actionsSheetOptions(for: $0))
             }
             .sheet(item: $viewModel.rescheduledScheduledMessage, content: rescheduleSheet)
             .modifier(ConfirmationAlertModifier(
@@ -103,11 +103,11 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View {
         .accessibilityIdentifier("ScheduledMessageListView")
     }
 
-    private func actionsSheetOptions(for scheduledMessage: ScheduledMessage) -> ScheduledMessageActionsSheetOptions {
+    private func actionsSheetOptions(for scheduledMessage: ScheduledMessage) -> ScheduledMessageActionsViewOptions {
         let onReschedule: (@MainActor () -> Void)? = viewModel.canReschedule(scheduledMessage)
             ? { @MainActor in viewModel.reschedule(scheduledMessage) }
             : nil
-        return ScheduledMessageActionsSheetOptions(
+        return ScheduledMessageActionsViewOptions(
             scheduledMessage: scheduledMessage,
             onCopyText: { viewModel.copyText(of: scheduledMessage) },
             onDelete: { viewModel.delete(scheduledMessage) },
@@ -119,8 +119,8 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View {
 
     @ViewBuilder private func rescheduleSheet(for scheduledMessage: ScheduledMessage) -> some View {
         if let channel = viewModel.channel(of: scheduledMessage) {
-            viewFactory.makeScheduleMessageCustomTimeSheet(
-                options: ScheduleMessageCustomTimeSheetOptions(
+            viewFactory.makeScheduledMessageCustomTimeView(
+                options: ScheduledMessageCustomTimeViewOptions(
                     channel: channel,
                     usage: viewModel.rescheduleUsage,
                     preview: viewModel.reschedulePreview(for: scheduledMessage),

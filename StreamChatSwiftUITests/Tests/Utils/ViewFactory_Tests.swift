@@ -916,18 +916,18 @@ import XCTest
         XCTAssert(view is NewMessagesDivider)
     }
 
-    func test_viewFactory_makeScheduledMessageActionsSheet() {
+    func test_viewFactory_makeScheduledMessageActionsView() {
         // Given
         let viewFactory = DefaultViewFactory.shared
         var scheduledMessageOfActions: ScheduledMessage?
-        streamChat?.utils.scheduledMessagesConfig.supportedScheduledMessageListActions = { options in
+        streamChat?.utils.scheduledMessagesConfig.supportedScheduledMessageActions = { options in
             scheduledMessageOfActions = options.scheduledMessage
             return []
         }
 
         // When
-        let view = viewFactory.makeScheduledMessageActionsSheet(
-            options: ScheduledMessageActionsSheetOptions(
+        let view = viewFactory.makeScheduledMessageActionsView(
+            options: ScheduledMessageActionsViewOptions(
                 scheduledMessage: .mock(id: "scheduled"),
                 onCopyText: {},
                 onDelete: {},
@@ -938,16 +938,16 @@ import XCTest
         )
 
         // Then
-        XCTAssert(view is ScheduledMessageActionsSheetView)
+        XCTAssert(view is ScheduledMessageActionsView)
         XCTAssertEqual(scheduledMessageOfActions?.id, "scheduled")
     }
 
-    func test_viewFactory_makeScheduledMessageListEmptyView() {
+    func test_viewFactory_makeEmptyScheduledMessagesView() {
         // Given
         let viewFactory = DefaultViewFactory.shared
 
         // When
-        let view = viewFactory.makeScheduledMessageListEmptyView(options: ScheduledMessageListEmptyViewOptions())
+        let view = viewFactory.makeEmptyScheduledMessagesView(options: EmptyScheduledMessagesViewOptions())
 
         // Then
         XCTAssert(view is ModifiedContent<EmptyContentView, AccessibilityAttachmentModifier>)

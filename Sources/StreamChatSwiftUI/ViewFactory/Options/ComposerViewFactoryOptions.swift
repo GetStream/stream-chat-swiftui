@@ -387,7 +387,7 @@ public final class ScheduledMessageCustomTimeViewOptions: Sendable {
     /// How many scheduled messages the current user has, and the limits of the app.
     public let usage: ScheduledMessagesUsage?
     /// The preview of the message.
-    public let preview: ScheduleMessagePreview
+    public let preview: ScheduledMessagePreview
     /// The scheduled message to reschedule. When `nil`, a new message is scheduled.
     public let scheduledMessage: ScheduledMessage?
     /// Checks the message at the given date with the checks the SDK runs on the device before saving it, for example
@@ -401,7 +401,7 @@ public final class ScheduledMessageCustomTimeViewOptions: Sendable {
     public init(
         channelController: ChatChannelController,
         usage: ScheduledMessagesUsage?,
-        preview: ScheduleMessagePreview,
+        preview: ScheduledMessagePreview,
         scheduledMessage: ScheduledMessage? = nil,
         validate: @escaping @MainActor (Date, @escaping @MainActor (Error?) -> Void) -> Void,
         onSchedule: @escaping @MainActor (Date) -> Void,

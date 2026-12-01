@@ -115,7 +115,7 @@ import UIKit
     /// Called when a scheduled message is tapped.
     ///
     /// By default it shows the sheet with the actions of the message, which come from
-    /// `ScheduledMessagesConfig.supportedScheduledMessageListActions`. A message which is being sent can't be changed,
+    /// `ScheduledMessagesConfig.supportedScheduledMessageActions`. A message which is being sent can't be changed,
     /// so a snack bar says so.
     open func scheduledMessageTapped(_ scheduledMessage: ScheduledMessage) {
         if scheduledMessage.status == .sending {
@@ -226,11 +226,11 @@ import UIKit
     }
 
     /// The preview of the message in the reschedule sheet: when it is scheduled for, and its text or attachments.
-    open func reschedulePreview(for scheduledMessage: ScheduledMessage) -> ScheduleMessagePreview {
+    open func reschedulePreview(for scheduledMessage: ScheduledMessage) -> ScheduledMessagePreview {
         let resolver = MessageAttachmentPreviewResolver(message: scheduledMessage.message)
         let text = scheduledMessage.message.text
         let date = utils.scheduledMessagesConfig.dateFormatter.format(scheduledMessage.scheduledAt)
-        return ScheduleMessagePreview(
+        return ScheduledMessagePreview(
             title: L10n.Composer.ScheduledMessagesBanner.scheduledFor(date),
             subtitle: text.isEmpty ? resolver.previewDescription ?? "" : text,
             icon: resolver.previewIcon,

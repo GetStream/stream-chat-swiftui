@@ -5,7 +5,7 @@
 import Foundation
 import StreamChat
 
-enum ScheduleMessageErrorText {
+enum ScheduledMessageErrorText {
     static func text(for error: Error, config: ChannelConfig, editing: Bool = false) -> String {
         let texts = L10n.Composer.ScheduleMessage.Error.self
         switch error {

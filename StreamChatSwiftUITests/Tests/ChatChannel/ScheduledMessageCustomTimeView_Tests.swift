@@ -128,8 +128,8 @@ import XCTest
 
     // MARK: - Reschedule
 
-    func test_scheduleMessageCustomTimeSheetView_whenRescheduling_snapshot() {
-        let preview = ScheduleMessagePreview(title: "Scheduled for Tue, Jan 15 at 09:00", subtitle: "Heads up: the launch moved to Monday.")
+    func test_scheduledMessageCustomTimeView_whenRescheduling_snapshot() {
+        let preview = ScheduledMessagePreview(title: "Scheduled for Tue, Jan 15 at 09:00", subtitle: "Heads up: the launch moved to Monday.")
 
         let view = makeView(usage: nil, preview: preview, scheduledMessage: .mock(status: .scheduled))
 
@@ -172,8 +172,8 @@ import XCTest
         scheduledMessage: ScheduledMessage? = nil,
         validate: @escaping @MainActor (Date, @escaping @MainActor (Error?) -> Void) -> Void = { _, completion in completion(nil) },
         onSchedule: @escaping @MainActor (Date) -> Void = { _ in }
-    ) -> ScheduleMessageCustomTimeViewModel {
-        ScheduleMessageCustomTimeViewModel(
+    ) -> ScheduledMessageCustomTimeViewModel {
+        ScheduledMessageCustomTimeViewModel(
             channel: .mock(cid: .unique),
             usage: usage,
             scheduledMessage: scheduledMessage,
@@ -184,7 +184,7 @@ import XCTest
 
     private func makeView(
         usage: ScheduledMessagesUsage?,
-        preview: ScheduleMessagePreview,
+        preview: ScheduledMessagePreview,
         scheduledMessage: ScheduledMessage? = nil,
         config: ChannelConfig = .mock(),
         error: Error? = nil

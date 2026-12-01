@@ -18,7 +18,7 @@ public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
     @StateObject private var viewModel: ScheduledMessageCustomTimeViewModel
 
     private let factory: Factory
-    private let preview: ScheduleMessagePreview
+    private let preview: ScheduledMessagePreview
     private let title: String
     private let onDismiss: @MainActor () -> Void
 

@@ -20,18 +20,18 @@ import StreamChatCommonUI
 
     /// Returns the actions shown in the sheet of a scheduled message, which opens when the message is tapped in the
     /// scheduled message list.
-    public var supportedScheduledMessageListActions: @MainActor (SupportedScheduledMessageListActionsOptions) -> [ScheduledMessageListAction]
+    public var supportedScheduledMessageActions: @MainActor (SupportedScheduledMessageActionsOptions) -> [ScheduledMessageAction]
 
     /// Creates the configuration. The SDK's default formatters and actions are used for the parameters that are left out.
     public init(
         dateFormatter: ScheduledMessageDateFormatter = DefaultScheduledMessageDateFormatter(),
         failureFormatter: ScheduledMessageFailureFormatter = DefaultScheduledMessageFailureFormatter(),
-        supportedScheduleMessageActions: @escaping @MainActor (SupportedScheduleMessageActionsOptions) -> [ScheduleMessageAction] = ScheduleMessageAction.defaultActions(for:),
-        supportedScheduledMessageListActions: @escaping @MainActor (SupportedScheduledMessageListActionsOptions) -> [ScheduledMessageListAction] = ScheduledMessageListAction.defaultActions(for:)
+        supportedScheduledMessageTimeActions: @escaping @MainActor (SupportedScheduledMessageTimeActionsOptions) -> [ScheduledMessageTimeAction] = ScheduledMessageTimeAction.defaultActions(for:),
+        supportedScheduledMessageActions: @escaping @MainActor (SupportedScheduledMessageActionsOptions) -> [ScheduledMessageAction] = ScheduledMessageAction.defaultActions(for:)
     ) {
         self.dateFormatter = dateFormatter
         self.failureFormatter = failureFormatter
-        self.supportedScheduleMessageActions = supportedScheduleMessageActions
-        self.supportedScheduledMessageListActions = supportedScheduledMessageListActions
+        self.supportedScheduledMessageTimeActions = supportedScheduledMessageTimeActions
+        self.supportedScheduledMessageActions = supportedScheduledMessageActions
     }
 }
