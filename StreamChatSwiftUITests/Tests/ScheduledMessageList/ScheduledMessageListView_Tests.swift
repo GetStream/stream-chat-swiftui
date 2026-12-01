@@ -200,6 +200,18 @@ import XCTest
         AssertSnapshot(makeView(), size: defaultScreenSize)
     }
 
+    func test_scheduledMessageListView_loadingMore() {
+        load([
+            scheduledMessage("Heads up: the launch moved to Monday", channelName: "Maya Ross", day: 23, hour: 9),
+            scheduledMessage("Kickoff notes are in the doc.", channelName: "Growth Squad", day: 26, hour: 9)
+        ])
+        controller.hasLoadedAllScheduledMessages_mock = false
+
+        viewModel.didAppearScheduledMessage(at: 1)
+
+        AssertSnapshot(makeView(), size: defaultScreenSize)
+    }
+
     // MARK: - Snack bars
 
     func test_scheduledMessageListView_stillSendingSnackBar() {

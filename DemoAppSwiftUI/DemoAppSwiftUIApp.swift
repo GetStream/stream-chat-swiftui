@@ -82,13 +82,7 @@ struct RootView: View {
     }
 
     func scheduledListView() -> ScheduledMessageListView<DemoAppFactory> {
-        ScheduledMessageListView(
-            viewFactory: DemoAppFactory.shared,
-            viewModel: ViewModelsFactory.makeScheduledMessageListViewModel(
-                scheduledMessageListController: appState.chatClient.scheduledMessageListController()
-            ),
-            title: "Scheduled"
-        )
+        ScheduledMessageListView(viewFactory: DemoAppFactory.shared, title: "Scheduled")
     }
 }
 

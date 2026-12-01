@@ -1107,6 +1107,11 @@ extension ViewFactory {
         .accessibilityIdentifier("EmptyScheduledMessagesView")
     }
 
+    public func makeScheduledMessageListDividerItem(options: ScheduledMessageListDividerItemOptions) -> some View {
+        Divider()
+            .overlay(Color(InjectedValues[\.colors].borderCoreSubtle))
+    }
+
     public func makeScheduledMessageListErrorView(options: ScheduledMessageListErrorViewOptions) -> some View {
         EmptyContentView(
             image: InjectedValues[\.images].scheduledMessagesLoadError,
@@ -1114,6 +1119,12 @@ extension ViewFactory {
             action: .init(title: L10n.ScheduledMessages.Error.retry, action: options.onRetry)
         )
         .accessibilityIdentifier("ScheduledMessageListErrorView")
+    }
+
+    public func makeScheduledMessageListHeaderViewModifier(
+        options: ScheduledMessageListHeaderViewModifierOptions
+    ) -> some ViewModifier {
+        ChatThreadListHeaderViewModifier(title: options.title)
     }
 
     public func makeScheduledMessageListItem(options: ScheduledMessageListItemOptions) -> some View {

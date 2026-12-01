@@ -653,10 +653,24 @@ import SwiftUI
     /// - Parameter options: the options for creating the empty scheduled messages view.
     func makeEmptyScheduledMessagesView(options: EmptyScheduledMessagesViewOptions) -> EmptyScheduledMessagesViewType
 
+    associatedtype ScheduledMessageListDividerItemType: View
+    /// Creates the scheduled message list divider item.
+    /// - Parameter options: the options for creating the divider item.
+    func makeScheduledMessageListDividerItem(
+        options: ScheduledMessageListDividerItemOptions
+    ) -> ScheduledMessageListDividerItemType
+
     associatedtype ScheduledMessageListErrorViewType: View
     /// Creates the view shown when loading the scheduled messages failed and there are none to show.
     /// - Parameter options: the options for creating the view, with the action of the retry button.
     func makeScheduledMessageListErrorView(options: ScheduledMessageListErrorViewOptions) -> ScheduledMessageListErrorViewType
+
+    associatedtype ScheduledMessageListHeaderViewModifierType: ViewModifier
+    /// Creates the scheduled message list navigation header view modifier.
+    /// - Parameter options: the options for creating the scheduled message list header view modifier.
+    func makeScheduledMessageListHeaderViewModifier(
+        options: ScheduledMessageListHeaderViewModifierOptions
+    ) -> ScheduledMessageListHeaderViewModifierType
 
     associatedtype ScheduledMessageListItemType: View
     /// Creates a row of the scheduled message list.

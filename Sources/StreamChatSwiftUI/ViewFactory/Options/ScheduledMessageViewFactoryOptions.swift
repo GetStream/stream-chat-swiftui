@@ -43,6 +43,11 @@ public final class EmptyScheduledMessagesViewOptions: Sendable {
     public init() {}
 }
 
+/// Options for creating the scheduled message list divider item.
+public final class ScheduledMessageListDividerItemOptions: Sendable {
+    public init() {}
+}
+
 /// Options for creating the view shown when loading the scheduled messages failed.
 public final class ScheduledMessageListErrorViewOptions: Sendable {
     /// Called when the retry button is tapped.
@@ -50,6 +55,16 @@ public final class ScheduledMessageListErrorViewOptions: Sendable {
 
     public init(onRetry: @escaping @MainActor () -> Void) {
         self.onRetry = onRetry
+    }
+}
+
+/// Options for creating the scheduled message list header view modifier.
+public final class ScheduledMessageListHeaderViewModifierOptions: Sendable {
+    /// The title to display in the header.
+    public let title: String
+
+    public init(title: String) {
+        self.title = title
     }
 }
 

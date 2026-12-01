@@ -953,6 +953,17 @@ import XCTest
         XCTAssert(view is ModifiedContent<EmptyContentView, AccessibilityAttachmentModifier>)
     }
 
+    func test_viewFactory_makeScheduledMessageListDividerItem() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeScheduledMessageListDividerItem(options: ScheduledMessageListDividerItemOptions())
+
+        // Then
+        XCTAssert(String(describing: type(of: view)).contains("Divider"))
+    }
+
     func test_viewFactory_makeScheduledMessageListErrorView() {
         // Given
         let viewFactory = DefaultViewFactory.shared
@@ -962,6 +973,19 @@ import XCTest
 
         // Then
         XCTAssert(view is ModifiedContent<EmptyContentView, AccessibilityAttachmentModifier>)
+    }
+
+    func test_viewFactory_makeScheduledMessageListHeaderViewModifier() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let modifier = viewFactory.makeScheduledMessageListHeaderViewModifier(
+            options: ScheduledMessageListHeaderViewModifierOptions(title: "Scheduled")
+        )
+
+        // Then
+        XCTAssert(modifier is ChatThreadListHeaderViewModifier)
     }
 
     func test_viewFactory_makeScheduledMessageListItem() {

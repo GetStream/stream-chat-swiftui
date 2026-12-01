@@ -24,7 +24,6 @@ import UIKit
 
     private let scheduledMessageListController: ScheduledMessageListController
     private var hasStartedLoading = false
-    private var isLoadingMoreScheduledMessages = false
     private var actionPendingSheetDismissal: (@MainActor () -> Void)?
     private var scheduledMessageToDelete: ScheduledMessage?
 
@@ -39,6 +38,9 @@ import UIKit
 
     /// What the list shows: the loading view, the scheduled messages, the empty view or the error view.
     @Published public var viewState = ViewState.loading
+
+    /// A Boolean value indicating whether the next page of scheduled messages is loading.
+    @Published public private(set) var isLoadingMoreScheduledMessages = false
 
     /// The scheduled message whose actions are shown in a sheet.
     ///
@@ -70,9 +72,11 @@ import UIKit
     /// Creates a view model for the `ScheduledMessageListView`.
     ///
     /// - Parameter scheduledMessageListController: A controller providing the scheduled messages. Its query decides
-    /// which ones are listed, for example the ones of a single channel.
-    public init(scheduledMessageListController: ScheduledMessageListController) {
+    /// which ones are listed, for example the ones of a single channel. A controller listing all the scheduled messages
+    /// of the current user is created when `nil`.
+    public init(scheduledMessageListController: ScheduledMessageListController? = nil) {
         self.scheduledMessageListController = scheduledMessageListController
+            ?? InjectedValues[\.chatClient].scheduledMessageListController()
     }
 
     /// Called when the view appears on screen.

@@ -24,7 +24,8 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View {
     ///
     /// - Parameters:
     ///   - viewFactory: The view factory used for creating views used by the scheduled message list.
-    ///   - viewModel: The view model providing the data. It is created once, when the view first appears.
+    ///   - viewModel: The view model providing the data. It is created once, when the view first appears. A view model
+    ///   listing all the scheduled messages of the current user is created when `nil`.
     ///   - title: A custom title used as the navigation bar title.
     ///   - embedInNavigationView: True, if the scheduled message list view should be embedded in a navigation stack.
     ///
@@ -32,11 +33,11 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View {
     /// message list view by assigning a custom identity.
     public init(
         viewFactory: Factory = DefaultViewFactory.shared,
-        viewModel: @autoclosure @escaping () -> ScheduledMessageListViewModel,
+        viewModel: @autoclosure @escaping () -> ScheduledMessageListViewModel? = nil,
         title: String? = nil,
         embedInNavigationView: Bool = true
     ) {
-        _viewModel = StateObject(wrappedValue: viewModel())
+        _viewModel = StateObject(wrappedValue: viewModel() ?? ViewModelsFactory.makeScheduledMessageListViewModel())
         self.viewFactory = viewFactory
         self.title = title ?? L10n.ScheduledMessages.title
         self.embedInNavigationView = embedInNavigationView
@@ -63,8 +64,13 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View {
                                         viewModel.didAppearScheduledMessage(at: index)
                                     }
                                 }
-                                Divider()
-                                    .overlay(Color(colors.borderCoreSubtle))
+                                viewFactory.makeScheduledMessageListDividerItem(
+                                    options: ScheduledMessageListDividerItemOptions()
+                                )
+                            }
+                            if viewModel.isLoadingMoreScheduledMessages {
+                                LoadingView()
+                                    .frame(height: 40)
                             }
                         }
                     }
@@ -79,7 +85,11 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(colors.backgroundCoreApp).ignoresSafeArea(edges: .bottom))
-            .modifier(ChatThreadListHeaderViewModifier(title: title))
+            .modifier(
+                viewFactory.makeScheduledMessageListHeaderViewModifier(
+                    options: ScheduledMessageListHeaderViewModifierOptions(title: title)
+                )
+            )
             .onAppear {
                 viewModel.viewDidAppear()
             }
@@ -137,6 +147,13 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View {
         viewFactory.styles.makeSearchableModifier(
             options: SearchableModifierOptions(searchText: $viewModel.searchText)
         )
+    }
+}
+
+extension ScheduledMessageListView where Factory == DefaultViewFactory {
+    /// Creates a scheduled message list view listing all the scheduled messages of the current user.
+    public init() {
+        self.init(viewFactory: DefaultViewFactory.shared)
     }
 }
 

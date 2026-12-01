@@ -32,6 +32,13 @@ import XCTest
         super.tearDown()
     }
 
+    func test_init_withoutAController_startsInTheLoadingState() {
+        let viewModel = ViewModelsFactory.makeScheduledMessageListViewModel()
+
+        XCTAssertEqual(viewModel.viewState, .loading)
+        XCTAssertTrue(viewModel.scheduledMessages.isEmpty)
+    }
+
     func test_viewDidAppear_showsTheFirstPage() {
         viewModel.viewDidAppear()
         controller.scheduledMessages_mock = [.mock(id: "first")]
@@ -79,6 +86,18 @@ import XCTest
         viewModel.didAppearScheduledMessage(at: 6)
 
         XCTAssertEqual(controller.loadMoreScheduledMessages_callCount, 1)
+    }
+
+    func test_didAppearScheduledMessage_nearTheEnd_isLoadingMoreUntilTheNextPageLoads() {
+        loadFirstPage(count: 10)
+
+        viewModel.didAppearScheduledMessage(at: 9)
+
+        XCTAssertTrue(viewModel.isLoadingMoreScheduledMessages)
+
+        controller.loadMoreScheduledMessages_completion?(.success([]))
+
+        XCTAssertFalse(viewModel.isLoadingMoreScheduledMessages)
     }
 
     func test_didAppearScheduledMessage_awayFromTheEnd_doesNotLoad() {
