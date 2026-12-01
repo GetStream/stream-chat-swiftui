@@ -89,7 +89,7 @@ import XCTest
     }
 
     private func makeView(for scheduledMessage: ScheduledMessage) -> some View {
-        ScheduledMessageActionsSheetView(actions: defaultActions(for: scheduledMessage), onDismiss: {})
+        ScheduledMessageActionsSheetView(actions: defaultActions(for: scheduledMessage))
             .frame(width: size.width, height: size.height)
     }
 

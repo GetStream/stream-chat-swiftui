@@ -9,27 +9,15 @@ public struct ScheduledMessageActionsSheetView: View {
     @Injected(\.tokens) private var tokens
 
     private let actions: [ScheduledMessageListAction]
-    private let onDismiss: @MainActor () -> Void
 
     /// Creates the sheet.
-    /// - Parameters:
-    ///   - actions: The actions of the scheduled message.
-    ///   - onDismiss: Called when the close button is tapped. The sheet only has one before iOS 16, where it covers
-    ///   the screen.
-    public init(
-        actions: [ScheduledMessageListAction],
-        onDismiss: @escaping @MainActor () -> Void
-    ) {
+    /// - Parameter actions: The actions of the scheduled message.
+    public init(actions: [ScheduledMessageListAction]) {
         self.actions = actions
-        self.onDismiss = onDismiss
     }
 
     public var body: some View {
-        SheetView(
-            title: "",
-            estimatedContentHeight: CGFloat(actions.count) * tokens.buttonHitTargetMinHeight,
-            onClose: onDismiss
-        ) {
+        VStack(spacing: 0) {
             ForEach(actions) { action in
                 Button(action: action.action) {
                     ListItemView(icon: action.icon, title: action.title, destructive: action.isDestructive)
@@ -38,6 +26,8 @@ public struct ScheduledMessageActionsSheetView: View {
                 .accessibilityIdentifier("ScheduledMessageListAction-\(action.id)")
             }
         }
+        .padding(.top, tokens.spacingXl)
+        .fittingSheetHeight(estimated: tokens.spacingXl + CGFloat(actions.count) * tokens.buttonHitTargetMinHeight)
         .accessibilityIdentifier("ScheduledMessageActionsSheetView")
     }
 }

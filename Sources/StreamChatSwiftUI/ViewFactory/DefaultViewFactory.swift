@@ -1095,7 +1095,7 @@ extension ViewFactory {
                 onSendNow: options.onSendNow
             )
         )
-        return ScheduledMessageActionsSheetView(actions: actions, onDismiss: options.onDismiss)
+        return ScheduledMessageActionsSheetView(actions: actions)
     }
 
     public func makeScheduledMessageListEmptyView(options: ScheduledMessageListEmptyViewOptions) -> some View {

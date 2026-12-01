@@ -133,7 +133,7 @@ import XCTest
 
         let view = makeView(usage: nil, preview: preview, scheduledMessage: .mock(status: .scheduled))
 
-        AssertSnapshot(view, size: size)
+        assertSnapshotWithoutVisualEffects(view, size: size)
     }
 
     func test_viewModel_whenReschedulingToATimeThatIsTooSoon_keepsItAndShowsTheEditError() {
