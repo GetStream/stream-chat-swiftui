@@ -23,7 +23,7 @@ import XCTest
             .frame(width: size.width, height: size.height)
 
         // Then
-        AssertSnapshot(view, size: size)
+        assertSnapshotWithoutVisualEffects(view, size: size)
     }
 
     func test_scheduleMessageSheetView_whenTheLimitIsReached_snapshot() {
@@ -38,7 +38,7 @@ import XCTest
             .frame(width: size.width, height: size.height)
 
         // Then
-        AssertSnapshot(view, size: size)
+        assertSnapshotWithoutVisualEffects(view, size: size)
     }
 
     func test_defaultActions_leaveOutTimesBeyondTheMaxLeadTime() {

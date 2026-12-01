@@ -6,6 +6,9 @@ import SwiftUI
 
 /// The sheet for picking when to send a scheduled message.
 public struct ScheduleMessageSheetView: View {
+    @Injected(\.colors) private var colors
+    @Injected(\.fonts) private var fonts
+    @Injected(\.images) private var images
     @Injected(\.tokens) private var tokens
 
     private let actions: [ScheduleMessageAction]
@@ -28,23 +31,41 @@ public struct ScheduleMessageSheetView: View {
     }
 
     public var body: some View {
-        SheetView(
-            title: title,
-            estimatedContentHeight: CGFloat(actions.count) * tokens.buttonHitTargetMinHeight,
-            onClose: onDismiss
-        ) {
-            ForEach(actions) { action in
-                Button(action: action.action) {
-                    ListItemView(
-                        icon: action.icon,
-                        title: action.title,
-                        showsChevron: action.showsChevron
-                    )
+        NavigationContainerView {
+            VStack(spacing: 0) {
+                ForEach(actions) { action in
+                    Button(action: action.action) {
+                        ListItemView(
+                            icon: action.icon,
+                            title: action.title,
+                            showsChevron: action.showsChevron
+                        )
+                    }
+                    .buttonStyle(ListItemButtonStyle())
+                    .accessibilityIdentifier("ScheduleMessageAction-\(action.id)")
                 }
-                .buttonStyle(ListItemButtonStyle())
-                .accessibilityIdentifier("ScheduleMessageAction-\(action.id)")
+                .disabled(reachedLimit != nil)
             }
-            .disabled(reachedLimit != nil)
+            .fittingSheetHeight(estimated: CGFloat(actions.count) * tokens.buttonHitTargetMinHeight)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarThemed {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button(action: onDismiss) {
+                        Image(uiImage: images.close)
+                            .renderingMode(.template)
+                            .foregroundColor(Color(colors.buttonSecondaryText))
+                    }
+                    .accessibilityLabel(Text(L10n.Alert.Actions.cancel))
+                    .accessibilityIdentifier("SheetHeaderCloseButton")
+                }
+
+                ToolbarItem(placement: .principal) {
+                    Text(title)
+                        .font(fonts.bodyBold)
+                        .foregroundColor(Color(colors.navigationBarTitle))
+                        .accessibilityAddTraits(.isHeader)
+                }
+            }
         }
         .accessibilityIdentifier("ScheduleMessageSheetView")
     }

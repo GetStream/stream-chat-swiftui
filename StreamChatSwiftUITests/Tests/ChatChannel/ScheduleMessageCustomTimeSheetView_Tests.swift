@@ -26,13 +26,13 @@ import XCTest
     func test_scheduleMessageCustomTimeSheetView_snapshot() {
         let view = makeView(usage: usage, preview: textPreview)
 
-        AssertSnapshot(view, size: size)
+        assertSnapshotWithoutVisualEffects(view, size: size)
     }
 
     func test_scheduleMessageCustomTimeSheetView_whenThereIsNoChannelLimit_snapshot() {
         let view = makeView(usage: nil, preview: textPreview)
 
-        AssertSnapshot(view, size: size)
+        assertSnapshotWithoutVisualEffects(view, size: size)
     }
 
     func test_scheduleMessageCustomTimeSheetView_whenTheMessageHasACommand_snapshot() {
@@ -40,13 +40,13 @@ import XCTest
 
         let view = makeView(usage: usage, preview: preview, error: ClientError.ScheduledMessageHasACommand())
 
-        AssertSnapshot(view, size: size)
+        assertSnapshotWithoutVisualEffects(view, size: size)
     }
 
     func test_scheduleMessageCustomTimeSheetView_whenTheTimeIsTooSoon_snapshot() {
         let view = makeView(usage: usage, preview: textPreview, error: ClientError.ScheduledMessageIsTooSoon(minLeadTime: 60))
 
-        AssertSnapshot(view, size: size)
+        assertSnapshotWithoutVisualEffects(view, size: size)
     }
 
     func test_scheduleMessageCustomTimeSheetView_whenTheUserLimitIsReached_snapshot() {
@@ -57,7 +57,7 @@ import XCTest
             error: ClientError.ScheduledMessagesUserLimitReached(limit: 100)
         )
 
-        AssertSnapshot(view, size: size)
+        assertSnapshotWithoutVisualEffects(view, size: size)
     }
 
     func test_scheduleMessageCustomTimeSheetView_whenTheMessageHasAnAttachment_snapshot() {
@@ -70,7 +70,7 @@ import XCTest
 
         let view = makeView(usage: usage, preview: preview)
 
-        AssertSnapshot(view, size: size)
+        assertSnapshotWithoutVisualEffects(view, size: size)
     }
 
     // The date picker picks the earliest time when today is tapped after the time it shows has passed.
