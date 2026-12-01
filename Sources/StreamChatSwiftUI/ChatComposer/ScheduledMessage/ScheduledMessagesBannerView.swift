@@ -55,23 +55,18 @@ extension ScheduledMessagesBannerState {
 /// ```swift
 /// ScheduledMessagesBannerView(state: .multiple(count: 3), onView: { showList() })
 /// ```
-public struct ScheduledMessagesBannerView: View {
+struct ScheduledMessagesBannerView: View {
     @Injected(\.colors) private var colors
     @Injected(\.fonts) private var fonts
     @Injected(\.images) private var images
     @Injected(\.tokens) private var tokens
 
     /// What the banner shows.
-    public let state: ScheduledMessagesBannerState
+    let state: ScheduledMessagesBannerState
     /// Opens the scheduled message list.
-    public let onView: @MainActor () -> Void
+    let onView: @MainActor () -> Void
 
-    public init(state: ScheduledMessagesBannerState, onView: @escaping @MainActor () -> Void) {
-        self.state = state
-        self.onView = onView
-    }
-
-    public var body: some View {
+    var body: some View {
         Button(action: onView) {
             HStack(spacing: tokens.spacingSm) {
                 Image(uiImage: state.isFailed ? images.scheduledMessagesBannerFailed : images.scheduledMessagesBanner)
