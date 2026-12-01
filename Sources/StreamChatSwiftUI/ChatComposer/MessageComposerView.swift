@@ -312,7 +312,7 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
                         text: $viewModel.snackBarText,
                         icon: viewModel.snackBarShowsErrorIcon ? images.snackBarError : nil,
                         action: viewModel.snackBarActionTitle.map { title in
-                            SnackBarView.Action(title: title) { viewModel.snackBarActionTapped() }
+                            SnackBarAction(title: title) { viewModel.snackBarActionTapped() }
                         },
                         bottomOffset: tokens.spacingMd
                     )
