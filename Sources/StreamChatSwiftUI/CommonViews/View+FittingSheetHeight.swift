@@ -26,28 +26,24 @@ private struct FittingSheetHeightModifier: ViewModifier {
     let estimatedHeight: CGFloat
 
     func body(content: Content) -> some View {
-        ScrollView {
-            content
-                .padding(.bottom, tokens.spacingMd)
-                .background(
-                    GeometryReader { proxy in
-                        Color.clear
-                            .onAppear { contentHeight = proxy.size.height }
-                            .onChange(of: proxy.size.height) { contentHeight = $0 }
-                    }
-                )
-        }
-        // The scroll view reaches under a navigation bar, which shows up as its top safe area inset.
-        .background(
-            GeometryReader { proxy in
-                Color.clear
-                    .onAppear { topInset = proxy.safeAreaInsets.top }
-                    .onChange(of: proxy.safeAreaInsets.top) { topInset = $0 }
+        Group {
+            if #available(iOS 16.0, *) {
+                ScrollView {
+                    content
+                        .padding(.bottom, tokens.spacingMd)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+                }
+                // The navigation bar is outside the measured content and contributes to the scroll view's top inset.
+                .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
+                .presentationDetents([.height(sheetHeight)])
+                .presentationDragIndicator(.visible)
+            } else {
+                ScrollView {
+                    content.padding(.bottom, tokens.spacingMd)
+                }
             }
-        )
+        }
         .background(Color(colors.backgroundCoreElevation1).edgesIgnoringSafeArea(.all))
-        .modifier(PresentationDetentsModifier(sheetSizes: [.custom(sheetHeight)]))
-        .compatibility.presentationDragIndicatorVisible()
     }
 
     private var sheetHeight: CGFloat {

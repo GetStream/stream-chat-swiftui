@@ -15,7 +15,6 @@ public struct SnackBarView: View {
 
     public let text: String
     /// The icon shown in front of the text, such as `images.snackBarError` for an error. There is no icon when `nil`.
-    /// The spinner replaces it while ``showsSpinner`` is `true`.
     public let icon: UIImage?
     /// A Boolean value indicating whether a spinner is shown in front of the text, for something still in progress.
     /// It replaces the icon.
@@ -43,20 +42,17 @@ public struct SnackBarView: View {
 
     public var body: some View {
         HStack(spacing: tokens.spacingXs) {
-            if showsSpinner {
-                LoadingView()
-                    .frame(width: tokens.iconSizeMd, height: tokens.iconSizeMd)
-                    .padding(.leading, -tokens.spacingXxs)
-                    .accessibilityHidden(true)
-            } else if let icon {
-                Image(uiImage: icon)
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: tokens.iconSizeMd, height: tokens.iconSizeMd)
-                    .padding(.leading, -tokens.spacingXxs)
-                    .accessibilityHidden(true)
+            Group {
+                if showsSpinner {
+                    LoadingView()
+                } else if let icon {
+                    Image(uiImage: icon)
+                        .customizable()
+                }
             }
+            .frame(width: tokens.iconSizeMd, height: tokens.iconSizeMd)
+            .padding(.leading, -tokens.spacingXxs)
+            .accessibilityHidden(true)
             Text(text)
                 .font(fonts.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
@@ -68,8 +64,8 @@ public struct SnackBarView: View {
                 } label: {
                     Text(action.title)
                         .font(fonts.bodyBold)
-                        .padding(.horizontal, tokens.spacingMd)
-                        .frame(minHeight: 32)
+                        .padding(.horizontal, tokens.buttonPaddingXWithLabelSm)
+                        .frame(minHeight: tokens.buttonVisualHeightSm)
                         .overlay(Capsule().strokeBorder(Color(colors.borderCoreOnInverse), lineWidth: 1))
                         .frame(minHeight: tokens.buttonHitTargetMinHeight)
                         .contentShape(Rectangle())
@@ -153,12 +149,11 @@ extension SnackBarView {
 extension View {
     /// Presents a floating snack bar above this view.
     ///
-    /// The snack bar auto-dismisses after `duration` seconds, or after at least 5 seconds while VoiceOver is running.
+    /// The snack bar auto-dismisses after `duration` seconds.
     /// - Parameters:
     ///   - text: A binding to the text. Set to a non-nil value to show;
     ///     the modifier resets it to `nil` when the snack bar dismisses.
-    ///   - icon: The icon shown in front of the text. There is no icon when `nil`. The spinner replaces it while
-    ///     `showsSpinner` is `true`.
+    ///   - icon: The icon shown in front of the text. There is no icon when `nil`.
     ///   - showsSpinner: Whether a spinner is shown in front of the text. It replaces the icon.
     ///   - duration: How long the snack bar stays visible. While VoiceOver is running, it stays at least 5 seconds.
     ///   - action: The action button at the end of the snack bar. There is no button when `nil`.
