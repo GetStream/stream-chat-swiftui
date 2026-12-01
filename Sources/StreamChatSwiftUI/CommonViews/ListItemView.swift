@@ -10,6 +10,7 @@ struct ListItemView: View {
     @Environment(\.isEnabled) private var isEnabled
     @Injected(\.colors) private var colors
     @Injected(\.fonts) private var fonts
+    @Injected(\.images) private var images
     @Injected(\.tokens) private var tokens
 
     /// The icon before the title.
@@ -31,11 +32,12 @@ struct ListItemView: View {
             Text(title)
                 .font(fonts.body)
                 .foregroundColor(Color(color(destructive ? colors.accentError : colors.textPrimary)))
-                // A button centers the lines of its label otherwise.
                 .multilineTextAlignment(.leading)
             Spacer(minLength: 0)
             if showsChevron {
-                Image(systemName: "chevron.forward")
+                Image(uiImage: images.chevronRight)
+                    .renderingMode(.template)
+                    .flipsForRightToLeftLayoutDirection(true)
                     .foregroundColor(Color(color(colors.textSecondary)))
                     .accessibilityHidden(true)
             }
