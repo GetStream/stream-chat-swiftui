@@ -1111,8 +1111,7 @@ extension ViewFactory {
         EmptyContentView(
             image: InjectedValues[\.images].scheduledMessagesLoadError,
             description: L10n.ScheduledMessages.Error.message,
-            actionTitle: L10n.ScheduledMessages.Error.retry,
-            action: options.onRetry
+            action: .init(title: L10n.ScheduledMessages.Error.retry, action: options.onRetry)
         )
         .accessibilityIdentifier("ScheduledMessageListErrorView")
     }
