@@ -311,8 +311,9 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
                     .snackBar(
                         text: $viewModel.snackBarText,
                         icon: viewModel.snackBarShowsErrorIcon ? images.snackBarError : nil,
-                        actionTitle: viewModel.snackBarActionTitle,
-                        onAction: { viewModel.snackBarActionTapped() },
+                        action: viewModel.snackBarActionTitle.map { title in
+                            SnackBarView.Action(title: title) { viewModel.snackBarActionTapped() }
+                        },
                         bottomOffset: tokens.spacingMd
                     )
                 scheduledMessagesBanner
