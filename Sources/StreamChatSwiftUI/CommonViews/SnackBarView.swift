@@ -22,7 +22,7 @@ public struct SnackBarView: View {
     public let duration: TimeInterval
     public var onDismiss: (() -> Void)?
     /// The action button at the end of the snack bar. There is no button when `nil`.
-    public let action: Action?
+    public let action: SnackBarAction?
 
     public init(
         text: String,
@@ -30,7 +30,7 @@ public struct SnackBarView: View {
         showsSpinner: Bool = false,
         duration: TimeInterval = 3,
         onDismiss: (() -> Void)? = nil,
-        action: Action? = nil
+        action: SnackBarAction? = nil
     ) {
         self.text = text
         self.icon = icon
@@ -97,27 +97,27 @@ public struct SnackBarView: View {
     }
 }
 
-extension SnackBarView {
-    /// A button shown at the end of a snack bar.
-    public struct Action {
-        /// The title of the button.
-        public let title: String
-        /// Called when the button is tapped, before the snack bar is dismissed.
-        public let action: @MainActor () -> Void
+/// A button shown at the end of a snack bar.
+public struct SnackBarAction {
+    /// The title of the button.
+    public let title: String
+    /// Called when the button is tapped, before the snack bar is dismissed.
+    public let action: @MainActor () -> Void
 
-        /// Creates a snack bar action with a title and the closure called when it is tapped.
-        public init(title: String, action: @escaping @MainActor () -> Void) {
-            self.title = title
-            self.action = action
-        }
-
-        /// Calls the action.
-        @MainActor
-        public func callAsFunction() {
-            action()
-        }
+    /// Creates a snack bar action with a title and the closure called when it is tapped.
+    public init(title: String, action: @escaping @MainActor () -> Void) {
+        self.title = title
+        self.action = action
     }
 
+    /// Calls the action.
+    @MainActor
+    public func callAsFunction() {
+        action()
+    }
+}
+
+extension SnackBarView {
     /// The spinning `Icon/loading` glyph of the `Core / iOS / Snackbar` component.
     private struct LoadingView: View {
         @Injected(\.colors) private var colors
@@ -163,7 +163,7 @@ extension View {
         icon: UIImage? = nil,
         showsSpinner: Bool = false,
         duration: TimeInterval = 3,
-        action: SnackBarView.Action? = nil,
+        action: SnackBarAction? = nil,
         bottomOffset: CGFloat = 0
     ) -> some View {
         overlay(

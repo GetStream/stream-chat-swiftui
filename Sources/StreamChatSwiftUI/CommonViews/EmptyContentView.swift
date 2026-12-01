@@ -15,7 +15,7 @@ struct EmptyContentView: View {
     var description: String
     var shouldRotateImage: Bool = false
     var size: CGSize = CGSize(width: 32, height: 32)
-    var action: Action?
+    var action: EmptyContentAction?
 
     public var body: some View {
         VStack(spacing: 8) {
@@ -61,14 +61,12 @@ struct EmptyContentView: View {
     }
 }
 
-extension EmptyContentView {
-    struct Action {
-        let title: String
-        let action: @MainActor () -> Void
+struct EmptyContentAction {
+    let title: String
+    let action: @MainActor () -> Void
 
-        @MainActor
-        func callAsFunction() {
-            action()
-        }
+    @MainActor
+    func callAsFunction() {
+        action()
     }
 }
