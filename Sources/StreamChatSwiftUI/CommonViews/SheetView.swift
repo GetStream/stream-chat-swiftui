@@ -4,8 +4,8 @@
 
 import SwiftUI
 
-/// A sheet as tall as its content, from the `Core / iOS / Sheet` component. Its header has a close button, a title and
-/// an optional confirm button.
+/// The content of a `.sheet`, from the `Core / iOS / Sheet` component. It sets a presentation detent as tall as the
+/// content, and its header has a close button, a title and an optional confirm button.
 struct SheetView<Content: View>: View {
     @Injected(\.colors) private var colors
     @Injected(\.fonts) private var fonts
@@ -14,7 +14,7 @@ struct SheetView<Content: View>: View {
 
     @State private var contentHeight: CGFloat?
 
-    /// The title of the header. With an empty title, the sheet has no header from iOS 16 on, where it has a grabber.
+    /// The title of the header. With an empty title, the sheet has no header.
     let title: String
     /// The height used until the content is measured, so the sheet doesn't open at a different height first.
     let estimatedContentHeight: CGFloat
@@ -98,13 +98,7 @@ struct SheetView<Content: View>: View {
         (showsHeader ? headerMinHeight : tokens.spacingXl) + estimatedContentHeight + tokens.spacingMd
     }
 
-    // The presentation detents API is not available before iOS 16, so the sheet covers the screen without a grabber
-    // and keeps the header with the close button.
     private var showsHeader: Bool {
-        if #available(iOS 16.0, *) {
-            !title.isEmpty
-        } else {
-            true
-        }
+        !title.isEmpty
     }
 }
