@@ -6,8 +6,8 @@ import SwiftUI
 
 /// A floating snack bar that displays a transient message.
 ///
-/// The snack bar automatically triggers `onDismiss` after `duration` seconds, 2 seconds later when it has an action,
-/// or after at least 10 seconds when it has an action and VoiceOver is running. Tapping the action also triggers it.
+/// The snack bar automatically triggers `onDismiss` after `duration` seconds, or after at least 5 seconds while
+/// VoiceOver is running. Tapping the action also triggers it.
 public struct SnackBarView: View {
     @Injected(\.colors) private var colors
     @Injected(\.fonts) private var fonts
@@ -15,8 +15,10 @@ public struct SnackBarView: View {
 
     public let text: String
     /// The icon shown in front of the text, such as `images.snackBarError` for an error. There is no icon when `nil`.
+    /// The spinner replaces it while ``showsSpinner`` is `true`.
     public let icon: UIImage?
     /// A Boolean value indicating whether a spinner is shown in front of the text, for something still in progress.
+    /// It replaces the icon.
     public let showsSpinner: Bool
     public let duration: TimeInterval
     public var onDismiss: (() -> Void)?
@@ -27,7 +29,7 @@ public struct SnackBarView: View {
         text: String,
         icon: UIImage? = nil,
         showsSpinner: Bool = false,
-        duration: TimeInterval = 5,
+        duration: TimeInterval = 3,
         onDismiss: (() -> Void)? = nil,
         action: Action? = nil
     ) {
@@ -46,8 +48,7 @@ public struct SnackBarView: View {
                     .frame(width: tokens.iconSizeMd, height: tokens.iconSizeMd)
                     .padding(.leading, -tokens.spacingXxs)
                     .accessibilityHidden(true)
-            }
-            if let icon {
+            } else if let icon {
                 Image(uiImage: icon)
                     .renderingMode(.template)
                     .resizable()
@@ -88,13 +89,8 @@ public struct SnackBarView: View {
             y: tokens.lightElevation3.y
         )
         .onAppear {
-            let visibleDuration: TimeInterval
-            if action == nil {
-                visibleDuration = duration
-            } else {
-                // Reaching the action with VoiceOver takes longer than tapping it.
-                visibleDuration = UIAccessibility.isVoiceOverRunning ? max(duration + 2, 10) : duration + 2
-            }
+            // Reading the text and reaching the action with VoiceOver takes longer than a glance and a tap.
+            let visibleDuration = UIAccessibility.isVoiceOverRunning ? max(duration, 5) : duration
             DispatchQueue.main.asyncAfter(deadline: .now() + visibleDuration) {
                 onDismiss?()
             }
@@ -157,21 +153,21 @@ extension SnackBarView {
 extension View {
     /// Presents a floating snack bar above this view.
     ///
-    /// The snack bar auto-dismisses after `duration` seconds, 2 seconds later when it has an action.
+    /// The snack bar auto-dismisses after `duration` seconds, or after at least 5 seconds while VoiceOver is running.
     /// - Parameters:
     ///   - text: A binding to the text. Set to a non-nil value to show;
     ///     the modifier resets it to `nil` when the snack bar dismisses.
-    ///   - icon: The icon shown in front of the text. There is no icon when `nil`.
-    ///   - showsSpinner: Whether a spinner is shown in front of the text.
-    ///   - duration: How long the snack bar stays visible. With an action, it stays 2 seconds longer, and with
-    ///     VoiceOver running at least 10 seconds.
+    ///   - icon: The icon shown in front of the text. There is no icon when `nil`. The spinner replaces it while
+    ///     `showsSpinner` is `true`.
+    ///   - showsSpinner: Whether a spinner is shown in front of the text. It replaces the icon.
+    ///   - duration: How long the snack bar stays visible. While VoiceOver is running, it stays at least 5 seconds.
     ///   - action: The action button at the end of the snack bar. There is no button when `nil`.
     ///   - bottomOffset: Extra offset from the bottom of this view.
     public func snackBar(
         text: Binding<String?>,
         icon: UIImage? = nil,
         showsSpinner: Bool = false,
-        duration: TimeInterval = 5,
+        duration: TimeInterval = 3,
         action: SnackBarView.Action? = nil,
         bottomOffset: CGFloat = 0
     ) -> some View {

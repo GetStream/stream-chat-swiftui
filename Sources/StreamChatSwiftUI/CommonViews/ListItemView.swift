@@ -28,15 +28,12 @@ struct ListItemView: View {
                 .frame(width: tokens.iconSizeMd, height: tokens.iconSizeMd)
                 .foregroundColor(Color(color(destructive ? colors.accentError : colors.textSecondary)))
                 .accessibilityHidden(true)
-
             Text(title)
                 .font(fonts.body)
                 .foregroundColor(Color(color(destructive ? colors.accentError : colors.textPrimary)))
                 // A button centers the lines of its label otherwise.
                 .multilineTextAlignment(.leading)
-
             Spacer(minLength: 0)
-
             if showsChevron {
                 Image(systemName: "chevron.forward")
                     .foregroundColor(Color(color(colors.textSecondary)))

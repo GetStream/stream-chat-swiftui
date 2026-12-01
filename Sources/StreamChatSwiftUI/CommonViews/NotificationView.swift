@@ -34,7 +34,6 @@ struct NotificationView: View {
                 .frame(width: tokens.iconSizeMd, height: tokens.iconSizeMd)
                 .foregroundColor(Color(style == .error ? colors.accentError : colors.accentPrimary))
                 .accessibilityHidden(true)
-
             VStack(alignment: .leading, spacing: tokens.spacingXxxs) {
                 Text(title)
                     .font(fonts.footnoteBold)
@@ -46,7 +45,6 @@ struct NotificationView: View {
             .foregroundColor(Color(colors.textPrimary))
             .padding(.vertical, tokens.spacingSm)
             .padding(.trailing, tokens.spacingXs)
-
             Spacer(minLength: 0)
         }
         .padding(.leading, tokens.spacingSm)

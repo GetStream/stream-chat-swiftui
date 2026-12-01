@@ -54,7 +54,7 @@ final class SnackBarView_Tests: StreamChatTestCase {
     }
 
     func test_snackBarView_spinner() {
-        let view = SnackBarView(text: "Still sending. Try again in a moment.", showsSpinner: true)
+        let view = SnackBarView(text: "Still sending. Try again in a moment.", icon: images.snackBarError, showsSpinner: true)
             .frame(width: 375)
 
         AssertSnapshot(view)
