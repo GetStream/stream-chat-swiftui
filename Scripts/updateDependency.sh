@@ -39,7 +39,7 @@ cd "$dependency_directory"
 ensure_clean_git
 
 git fetch --tags
-git checkout $version
+git checkout "$version" || exit 1
 
 ensure_clean_git
 
@@ -58,3 +58,5 @@ do
 done
 
 rm -rf $dependency_directory
+
+./Scripts/setVendoredVersion.sh "$(basename "$dependency_directory")" "$version"

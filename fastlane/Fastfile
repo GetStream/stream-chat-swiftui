@@ -160,6 +160,8 @@ lane :update_stream_chat do |options|
     requirement = /(stream-chat-swift\.git";\s*requirement = \{)[^}]*\n(\s*)\};/
     UI.user_error!("Could not find the StreamChat package reference in #{file}") unless content.match?(requirement)
     File.write(file, content.sub(requirement) { "#{$1}\n#{$2}\tkind = upToNextMajorVersion;\n#{$2}\tminimumVersion = #{version};\n#{$2}};" })
+
+    sh('xcodebuild -resolvePackageDependencies -project StreamChatSwiftUI.xcodeproj')
   end
 
   pr_create(
