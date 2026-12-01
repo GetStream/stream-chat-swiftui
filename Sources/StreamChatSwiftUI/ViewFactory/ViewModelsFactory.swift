@@ -121,11 +121,12 @@ import SwiftUI
     /// Creates the `ScheduledMessageListViewModel`.
     ///
     /// - Parameters:
-    ///    - scheduledMessageListController: The controller that manages the scheduled messages.
+    ///    - scheduledMessageListController: The controller that manages the scheduled messages. A controller listing
+    ///    all the scheduled messages of the current user is created when `nil`.
     ///    - parentMessageId: The thread whose scheduled replies are listed, `nil` for all the scheduled messages.
     /// - Returns: `ScheduledMessageListViewModel`.
     public static func makeScheduledMessageListViewModel(
-        scheduledMessageListController: ScheduledMessageListController,
+        scheduledMessageListController: ScheduledMessageListController? = nil,
         parentMessageId: MessageId? = nil
     ) -> ScheduledMessageListViewModel {
         ScheduledMessageListViewModel(

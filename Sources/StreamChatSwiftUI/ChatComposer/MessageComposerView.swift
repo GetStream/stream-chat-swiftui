@@ -323,8 +323,8 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
             alignment: .top
         )
         .background(scheduledMessageListLink)
-        .sheet(isPresented: $viewModel.scheduleMessageSheetShown) {
-            scheduleMessageSheet
+        .sheet(isPresented: $viewModel.scheduledMessageTimeActionsSheetShown) {
+            scheduledMessageTimeActionsSheet
         }
         .overlay(
             factory.styles.composerPlacement == .docked ? composerDivider : nil,

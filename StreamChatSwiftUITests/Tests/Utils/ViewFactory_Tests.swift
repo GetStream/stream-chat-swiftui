@@ -970,7 +970,7 @@ import XCTest
         XCTAssert(view is ScheduledMessagesBannerView)
     }
 
-    func test_viewFactory_makeScheduledMessageListEmptyView() {
+    func test_viewFactory_makeEmptyScheduledMessagesView() {
         // Given
         let viewFactory = DefaultViewFactory.shared
 

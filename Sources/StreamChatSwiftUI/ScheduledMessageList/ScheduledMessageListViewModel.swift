@@ -76,11 +76,13 @@ import UIKit
     ///
     /// - Parameters:
     ///   - scheduledMessageListController: A controller providing the scheduled messages. Its query decides
-    ///   which ones are listed, for example the ones of a single channel.
+    ///   which ones are listed, for example the ones of a single channel. A controller listing all the scheduled
+    ///   messages of the current user is created when `nil`.
     ///   - parentMessageId: The thread whose scheduled replies are listed. All the scheduled messages of the
     ///   controller are listed when `nil`.
-    public init(scheduledMessageListController: ScheduledMessageListController, parentMessageId: MessageId? = nil) {
+    public init(scheduledMessageListController: ScheduledMessageListController? = nil, parentMessageId: MessageId? = nil) {
         self.scheduledMessageListController = scheduledMessageListController
+            ?? InjectedValues[\.chatClient].scheduledMessageListController()
         self.parentMessageId = parentMessageId
     }
 

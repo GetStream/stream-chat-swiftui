@@ -202,7 +202,7 @@ import SwiftUI
 
     /// The preview of the message in the custom time sheet. It is kept while the sheet is shown, because the composer is
     /// cleared before the sheet is gone.
-    public private(set) var scheduleMessagePreview = ScheduleMessagePreview(title: "", subtitle: "")
+    public private(set) var scheduledMessagePreview = ScheduledMessagePreview(title: "", subtitle: "")
     private var sentScheduledMessageId: MessageId?
 
     /// When `true`, the next completed recording is automatically sent via `sendMessage()`.
