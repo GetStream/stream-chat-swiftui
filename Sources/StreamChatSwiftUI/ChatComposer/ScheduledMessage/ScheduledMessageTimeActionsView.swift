@@ -5,7 +5,7 @@
 import SwiftUI
 
 /// The sheet for picking when to send a scheduled message.
-public struct ScheduledMessageTimeActionsView: View {
+struct ScheduledMessageTimeActionsView: View {
     @Injected(\.colors) private var colors
     @Injected(\.fonts) private var fonts
     @Injected(\.images) private var images
@@ -20,7 +20,7 @@ public struct ScheduledMessageTimeActionsView: View {
     ///   - actions: The actions to pick from.
     ///   - reachedLimit: The limit of scheduled messages that was reached. The actions are disabled when it is set.
     ///   - onDismiss: Called when the close button is tapped.
-    public init(
+    init(
         actions: [ScheduledMessageTimeAction],
         reachedLimit: Int?,
         onDismiss: @escaping @MainActor () -> Void
@@ -30,7 +30,7 @@ public struct ScheduledMessageTimeActionsView: View {
         self.onDismiss = onDismiss
     }
 
-    public var body: some View {
+    var body: some View {
         NavigationContainerView {
             VStack(spacing: 0) {
                 ForEach(actions) { action in

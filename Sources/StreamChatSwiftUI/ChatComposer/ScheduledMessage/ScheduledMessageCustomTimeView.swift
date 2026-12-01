@@ -7,7 +7,7 @@ import StreamChat
 import SwiftUI
 
 /// The sheet for picking a custom date and time to send a scheduled message at.
-public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
+struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
     @Injected(\.colors) private var colors
     @Injected(\.fonts) private var fonts
     @Injected(\.images) private var images
@@ -27,7 +27,7 @@ public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
     ///   - factory: The view factory to create the icon and the thumbnail of the message preview.
     ///   - options: The options of the sheet.
     ///   - viewModel: The view model of the sheet. It is created from the options when `nil`.
-    public init(
+    init(
         factory: Factory,
         options: ScheduledMessageCustomTimeViewOptions,
         viewModel: ScheduledMessageCustomTimeViewModel? = nil
@@ -45,7 +45,7 @@ public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
         )
     }
 
-    public var body: some View {
+    var body: some View {
         NavigationContainerView {
             VStack(spacing: tokens.spacingMd) {
                 previewView
