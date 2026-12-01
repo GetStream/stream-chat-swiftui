@@ -5,12 +5,10 @@
 import SwiftUI
 
 /// The default scheduled message list loading view.
-public struct ScheduledMessageListLoadingView: View {
+struct ScheduledMessageListLoadingView: View {
     @Injected(\.colors) private var colors
 
-    public init() {}
-
-    public var body: some View {
+    var body: some View {
         ScrollView {
             LazyVStack(spacing: 0) {
                 ForEach(0..<10) { _ in

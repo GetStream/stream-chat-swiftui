@@ -5,18 +5,18 @@
 import SwiftUI
 
 /// The sheet with the actions of a scheduled message.
-public struct ScheduledMessageActionsView: View {
+struct ScheduledMessageActionsView: View {
     @Injected(\.tokens) private var tokens
 
     private let actions: [ScheduledMessageAction]
 
     /// Creates the sheet.
     /// - Parameter actions: The actions of the scheduled message.
-    public init(actions: [ScheduledMessageAction]) {
+    init(actions: [ScheduledMessageAction]) {
         self.actions = actions
     }
 
-    public var body: some View {
+    var body: some View {
         VStack(spacing: 0) {
             ForEach(actions) { action in
                 Button(action: action.action) {

@@ -9,7 +9,7 @@ import SwiftUI
 /// when there is one, why it failed or that it is being sent.
 ///
 /// Part of the design system, where it is the `Chat / Mobile / Scheduled Message List Item` component.
-public struct ScheduledMessageListItem: View {
+struct ScheduledMessageListItem: View {
     @Injected(\.chatClient) private var chatClient
     @Injected(\.utils) private var utils
 
@@ -17,11 +17,11 @@ public struct ScheduledMessageListItem: View {
 
     /// Creates the row.
     /// - Parameter scheduledMessage: The scheduled message of the row.
-    public init(scheduledMessage: ScheduledMessage) {
+    init(scheduledMessage: ScheduledMessage) {
         self.scheduledMessage = scheduledMessage
     }
 
-    public var body: some View {
+    var body: some View {
         let channel = scheduledMessage.channel
         ScheduledMessageListItemContentView(
             sendAtText: L10n.ScheduledMessages.Item.sendAt(
