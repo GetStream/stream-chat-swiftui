@@ -307,8 +307,8 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
             icon: viewModel.snackBarShowsErrorIcon ? images.snackBarError : nil,
             bottomOffset: composerHeight + tokens.spacingMd
         )
-        .sheet(isPresented: $viewModel.scheduleMessageSheetShown) {
-            scheduleMessageSheet
+        .sheet(isPresented: $viewModel.scheduledMessageTimeActionsSheetShown) {
+            scheduledMessageTimeActionsSheet
         }
         .overlay(
             factory.styles.composerPlacement == .docked ? composerDivider : nil,
@@ -373,29 +373,29 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
     
     private var onSendMessageLongPress: (@MainActor () -> Void)? {
         guard viewModel.canScheduleMessage else { return nil }
-        return { viewModel.showScheduleMessageSheet() }
+        return { viewModel.showScheduledMessageTimeActionsSheet() }
     }
 
-    @ViewBuilder private var scheduleMessageSheet: some View {
+    @ViewBuilder private var scheduledMessageTimeActionsSheet: some View {
         if let channel = viewModel.channelController.channel {
-            factory.makeScheduleMessageSheet(
-                options: ScheduleMessageSheetOptions(
+            factory.makeScheduledMessageTimeActionsView(
+                options: ScheduledMessageTimeActionsViewOptions(
                     channel: channel,
                     reachedLimit: viewModel.reachedScheduledMessagesLimit,
                     onSchedule: { viewModel.scheduleMessage(at: $0) },
-                    onCustomTime: { viewModel.showScheduleMessageCustomTimeSheet() },
-                    onDismiss: { viewModel.scheduleMessageSheetShown = false }
+                    onCustomTime: { viewModel.showScheduledMessageCustomTimeSheet() },
+                    onDismiss: { viewModel.scheduledMessageTimeActionsSheetShown = false }
                 )
             )
-            .sheet(isPresented: $viewModel.scheduleMessageCustomTimeSheetShown) {
-                factory.makeScheduleMessageCustomTimeSheet(
-                    options: ScheduleMessageCustomTimeSheetOptions(
+            .sheet(isPresented: $viewModel.scheduledMessageCustomTimeSheetShown) {
+                factory.makeScheduledMessageCustomTimeView(
+                    options: ScheduledMessageCustomTimeViewOptions(
                         channel: channel,
                         usage: viewModel.scheduledMessagesUsage,
-                        preview: viewModel.scheduleMessagePreview,
+                        preview: viewModel.scheduledMessagePreview,
                         validate: { viewModel.validateForScheduling(at: $0, completion: $1) },
                         onSchedule: { viewModel.scheduleMessage(at: $0) },
-                        onDismiss: { viewModel.scheduleMessageCustomTimeSheetShown = false }
+                        onDismiss: { viewModel.scheduledMessageCustomTimeSheetShown = false }
                     )
                 )
             }

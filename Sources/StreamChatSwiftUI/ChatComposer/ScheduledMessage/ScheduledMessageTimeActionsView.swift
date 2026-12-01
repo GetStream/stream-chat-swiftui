@@ -5,13 +5,13 @@
 import SwiftUI
 
 /// The sheet for picking when to send a scheduled message.
-public struct ScheduleMessageSheetView: View {
+public struct ScheduledMessageTimeActionsView: View {
     @Injected(\.colors) private var colors
     @Injected(\.fonts) private var fonts
     @Injected(\.images) private var images
     @Injected(\.tokens) private var tokens
 
-    private let actions: [ScheduleMessageAction]
+    private let actions: [ScheduledMessageTimeAction]
     private let reachedLimit: Int?
     private let onDismiss: @MainActor () -> Void
 
@@ -21,7 +21,7 @@ public struct ScheduleMessageSheetView: View {
     ///   - reachedLimit: The limit of scheduled messages that was reached. The actions are disabled when it is set.
     ///   - onDismiss: Called when the close button is tapped.
     public init(
-        actions: [ScheduleMessageAction],
+        actions: [ScheduledMessageTimeAction],
         reachedLimit: Int?,
         onDismiss: @escaping @MainActor () -> Void
     ) {
@@ -42,7 +42,7 @@ public struct ScheduleMessageSheetView: View {
                         )
                     }
                     .buttonStyle(ListItemButtonStyle())
-                    .accessibilityIdentifier("ScheduleMessageAction-\(action.id)")
+                    .accessibilityIdentifier("ScheduledMessageTimeAction-\(action.id)")
                 }
                 .disabled(reachedLimit != nil)
             }
@@ -67,7 +67,7 @@ public struct ScheduleMessageSheetView: View {
                 }
             }
         }
-        .accessibilityIdentifier("ScheduleMessageSheetView")
+        .accessibilityIdentifier("ScheduledMessageTimeActionsView")
     }
 
     private var title: String {

@@ -7,7 +7,7 @@ import StreamChat
 import SwiftUI
 
 /// The sheet for picking a custom date and time to send a scheduled message at.
-public struct ScheduleMessageCustomTimeSheetView<Factory: ViewFactory>: View {
+public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
     @Injected(\.colors) private var colors
     @Injected(\.fonts) private var fonts
     @Injected(\.images) private var images
@@ -16,10 +16,10 @@ public struct ScheduleMessageCustomTimeSheetView<Factory: ViewFactory>: View {
 
     @Environment(\.timeZone) private var timeZone
 
-    @StateObject private var viewModel: ScheduleMessageCustomTimeViewModel
+    @StateObject private var viewModel: ScheduledMessageCustomTimeViewModel
 
     private let factory: Factory
-    private let preview: ScheduleMessagePreview
+    private let preview: ScheduledMessagePreview
     private let onDismiss: @MainActor () -> Void
 
     /// Creates the sheet.
@@ -29,14 +29,14 @@ public struct ScheduleMessageCustomTimeSheetView<Factory: ViewFactory>: View {
     ///   - viewModel: The view model of the sheet. It is created from the options when `nil`.
     public init(
         factory: Factory,
-        options: ScheduleMessageCustomTimeSheetOptions,
-        viewModel: ScheduleMessageCustomTimeViewModel? = nil
+        options: ScheduledMessageCustomTimeViewOptions,
+        viewModel: ScheduledMessageCustomTimeViewModel? = nil
     ) {
         self.factory = factory
         preview = options.preview
         onDismiss = options.onDismiss
         _viewModel = StateObject(
-            wrappedValue: viewModel ?? ScheduleMessageCustomTimeViewModel(
+            wrappedValue: viewModel ?? ScheduledMessageCustomTimeViewModel(
                 channel: options.channel,
                 usage: options.usage,
                 validate: options.validate,
@@ -51,7 +51,7 @@ public struct ScheduleMessageCustomTimeSheetView<Factory: ViewFactory>: View {
                 previewView
                 if let errorText = viewModel.errorText {
                     NotificationView(style: .error, title: errorText)
-                        .accessibilityIdentifier("ScheduleMessageCustomTimeError")
+                        .accessibilityIdentifier("ScheduledMessageCustomTimeError")
                 }
                 DatePicker(
                     L10n.Composer.ScheduleMessage.title,
@@ -104,7 +104,7 @@ public struct ScheduleMessageCustomTimeSheetView<Factory: ViewFactory>: View {
                 }
             }
         }
-        .accessibilityIdentifier("ScheduleMessageCustomTimeSheetView")
+        .accessibilityIdentifier("ScheduledMessageCustomTimeView")
     }
 
     private var previewView: some View {

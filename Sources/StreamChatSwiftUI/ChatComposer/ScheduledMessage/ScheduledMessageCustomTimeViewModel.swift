@@ -7,7 +7,7 @@ import Foundation
 import StreamChat
 
 /// The view model of the sheet for picking a custom time to send a scheduled message at.
-@MainActor open class ScheduleMessageCustomTimeViewModel: ObservableObject {
+@MainActor open class ScheduledMessageCustomTimeViewModel: ObservableObject {
     /// The picked date and time.
     ///
     /// A picked time at or before the earliest time moves to a minute after it. The date picker picks the earliest time
@@ -69,7 +69,7 @@ import StreamChat
     /// The error to show, for example that the picked time is too soon or too far ahead. The SDK checks the message at
     /// the picked time on the device, like before saving it.
     public var errorText: String? {
-        validationError.map { ScheduleMessageErrorText.text(for: $0, config: channel.config) }
+        validationError.map { ScheduledMessageErrorText.text(for: $0, config: channel.config) }
     }
 
     /// A Boolean value indicating whether the message can be scheduled at the picked time.

@@ -10,10 +10,10 @@ import StreamSwiftTestHelpers
 import SwiftUI
 import XCTest
 
-@MainActor final class ScheduleMessageCustomTimeSheetView_Tests: StreamChatTestCase {
+@MainActor final class ScheduledMessageCustomTimeView_Tests: StreamChatTestCase {
     private let size = CGSize(width: defaultScreenSize.width, height: 880)
     private let usage = ScheduledMessagesUsage(channelCount: 2, channelLimit: 10, userCount: 2, userLimit: 100)
-    private let textPreview = ScheduleMessagePreview(
+    private let textPreview = ScheduledMessagePreview(
         title: "Message to Maya Ross",
         subtitle: "Heads up: the launch moved to Monday."
     )
@@ -23,33 +23,33 @@ import XCTest
         streamChat?.utils.scheduledMessagesConfig.dateFormatter = DefaultScheduledMessageDateFormatter(locale: Locale(identifier: "en_US"))
     }
 
-    func test_scheduleMessageCustomTimeSheetView_snapshot() {
+    func test_scheduledMessageCustomTimeView_snapshot() {
         let view = makeView(usage: usage, preview: textPreview)
 
         assertSnapshotWithoutVisualEffects(view, size: size)
     }
 
-    func test_scheduleMessageCustomTimeSheetView_whenThereIsNoChannelLimit_snapshot() {
+    func test_scheduledMessageCustomTimeView_whenThereIsNoChannelLimit_snapshot() {
         let view = makeView(usage: nil, preview: textPreview)
 
         assertSnapshotWithoutVisualEffects(view, size: size)
     }
 
-    func test_scheduleMessageCustomTimeSheetView_whenTheMessageHasACommand_snapshot() {
-        let preview = ScheduleMessagePreview(title: "Message to SDK Design", subtitle: "/giphy launch day")
+    func test_scheduledMessageCustomTimeView_whenTheMessageHasACommand_snapshot() {
+        let preview = ScheduledMessagePreview(title: "Message to SDK Design", subtitle: "/giphy launch day")
 
         let view = makeView(usage: usage, preview: preview, error: ClientError.ScheduledMessageHasACommand())
 
         assertSnapshotWithoutVisualEffects(view, size: size)
     }
 
-    func test_scheduleMessageCustomTimeSheetView_whenTheTimeIsTooSoon_snapshot() {
+    func test_scheduledMessageCustomTimeView_whenTheTimeIsTooSoon_snapshot() {
         let view = makeView(usage: usage, preview: textPreview, error: ClientError.ScheduledMessageIsTooSoon(minLeadTime: 60))
 
         assertSnapshotWithoutVisualEffects(view, size: size)
     }
 
-    func test_scheduleMessageCustomTimeSheetView_whenTheUserLimitIsReached_snapshot() {
+    func test_scheduledMessageCustomTimeView_whenTheUserLimitIsReached_snapshot() {
         let view = makeView(
             usage: usage,
             preview: textPreview,
@@ -60,8 +60,8 @@ import XCTest
         assertSnapshotWithoutVisualEffects(view, size: size)
     }
 
-    func test_scheduleMessageCustomTimeSheetView_whenTheMessageHasAnAttachment_snapshot() {
-        let preview = ScheduleMessagePreview(
+    func test_scheduledMessageCustomTimeView_whenTheMessageHasAnAttachment_snapshot() {
+        let preview = ScheduledMessagePreview(
             title: "Message to Maya Ross",
             subtitle: "Venue options for the offsite",
             icon: .photo,
@@ -136,13 +136,13 @@ import XCTest
     private func makeViewModel(
         validate: @escaping @MainActor (Date, @escaping @MainActor (Error?) -> Void) -> Void = { _, completion in completion(nil) },
         onSchedule: @escaping @MainActor (Date) -> Void = { _ in }
-    ) -> ScheduleMessageCustomTimeViewModel {
-        ScheduleMessageCustomTimeViewModel(channel: .mock(cid: .unique), usage: usage, validate: validate, onSchedule: onSchedule)
+    ) -> ScheduledMessageCustomTimeViewModel {
+        ScheduledMessageCustomTimeViewModel(channel: .mock(cid: .unique), usage: usage, validate: validate, onSchedule: onSchedule)
     }
 
     private func makeView(
         usage: ScheduledMessagesUsage?,
-        preview: ScheduleMessagePreview,
+        preview: ScheduledMessagePreview,
         config: ChannelConfig = .mock(),
         error: Error? = nil
     ) -> some View {
@@ -150,7 +150,7 @@ import XCTest
         let channel = ChatChannel.mock(cid: .unique, config: config)
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 2 * 3600)!
-        let options = ScheduleMessageCustomTimeSheetOptions(
+        let options = ScheduledMessageCustomTimeViewOptions(
             channel: channel,
             usage: usage,
             preview: preview,
@@ -158,14 +158,14 @@ import XCTest
             onSchedule: { _ in },
             onDismiss: {}
         )
-        let viewModel = ScheduleMessageCustomTimeViewModel(
+        let viewModel = ScheduledMessageCustomTimeViewModel(
             channel: channel,
             usage: usage,
             validate: options.validate,
             onSchedule: options.onSchedule
         )
         viewModel.date = calendar.date(from: DateComponents(year: 2030, month: 1, day: 15, hour: 9))!
-        return ScheduleMessageCustomTimeSheetView(factory: DefaultViewFactory.shared, options: options, viewModel: viewModel)
+        return ScheduledMessageCustomTimeView(factory: DefaultViewFactory.shared, options: options, viewModel: viewModel)
             .environment(\.calendar, calendar)
             .environment(\.locale, Locale(identifier: "en_US"))
             .environment(\.timeZone, calendar.timeZone)

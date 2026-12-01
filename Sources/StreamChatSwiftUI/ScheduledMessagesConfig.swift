@@ -13,13 +13,13 @@ import StreamChatCommonUI
     public var dateFormatter: ScheduledMessageDateFormatter
 
     /// Returns the actions shown in the schedule message sheet, which opens with a long press on the send message button.
-    public var supportedScheduleMessageActions: @MainActor (SupportedScheduleMessageActionsOptions) -> [ScheduleMessageAction]
+    public var supportedScheduledMessageTimeActions: @MainActor (SupportedScheduledMessageTimeActionsOptions) -> [ScheduledMessageTimeAction]
 
     public init(
         dateFormatter: ScheduledMessageDateFormatter = DefaultScheduledMessageDateFormatter(),
-        supportedScheduleMessageActions: @escaping @MainActor (SupportedScheduleMessageActionsOptions) -> [ScheduleMessageAction] = ScheduleMessageAction.defaultActions(for:)
+        supportedScheduledMessageTimeActions: @escaping @MainActor (SupportedScheduledMessageTimeActionsOptions) -> [ScheduledMessageTimeAction] = ScheduledMessageTimeAction.defaultActions(for:)
     ) {
         self.dateFormatter = dateFormatter
-        self.supportedScheduleMessageActions = supportedScheduleMessageActions
+        self.supportedScheduledMessageTimeActions = supportedScheduledMessageTimeActions
     }
 }

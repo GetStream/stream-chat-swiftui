@@ -363,7 +363,7 @@ import SwiftUI
     /// - Returns: view displayed in the confirm edit button slot.
     func makeConfirmEditButton(options: ConfirmEditButtonOptions) -> ConfirmEditButtonType
     
-    associatedtype ScheduleMessageSheetType: View
+    associatedtype ScheduledMessageTimeActionsViewType: View
     /// Creates the sheet for picking when to send a scheduled message.
     ///
     /// - Important: Scheduled messages are disabled by default and need to be requested for your app.
@@ -372,16 +372,16 @@ import SwiftUI
     ///
     /// - Parameter options: the options for creating the schedule message sheet.
     /// - Returns: view displayed in the sheet shown after long pressing the send message button.
-    func makeScheduleMessageSheet(options: ScheduleMessageSheetOptions) -> ScheduleMessageSheetType
+    func makeScheduledMessageTimeActionsView(options: ScheduledMessageTimeActionsViewOptions) -> ScheduledMessageTimeActionsViewType
 
-    associatedtype ScheduleMessageCustomTimeSheetType: View
+    associatedtype ScheduledMessageCustomTimeViewType: View
     /// Creates the sheet for picking a custom date and time to send a scheduled message at.
     ///
     /// - Parameter options: the options for creating the schedule message custom time sheet.
     /// - Returns: view displayed in the sheet shown on top of the schedule message sheet.
-    func makeScheduleMessageCustomTimeSheet(
-        options: ScheduleMessageCustomTimeSheetOptions
-    ) -> ScheduleMessageCustomTimeSheetType
+    func makeScheduledMessageCustomTimeView(
+        options: ScheduledMessageCustomTimeViewOptions
+    ) -> ScheduledMessageCustomTimeViewType
 
     associatedtype ComposerVoiceRecordingInputViewType: View
     /// Creates a unified voice recording input view shown when the composer

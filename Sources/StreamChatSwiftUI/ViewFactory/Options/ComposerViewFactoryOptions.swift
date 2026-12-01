@@ -308,7 +308,7 @@ public final class SendMessageButtonOptions: Sendable {
 // MARK: - Schedule Message Options
 
 /// Options for creating the list of actions in the schedule message sheet.
-public final class SupportedScheduleMessageActionsOptions: Sendable {
+public final class SupportedScheduledMessageTimeActionsOptions: Sendable {
     /// The channel the message is scheduled in.
     public let channel: ChatChannel
     /// Schedules the message at the given date.
@@ -328,7 +328,7 @@ public final class SupportedScheduleMessageActionsOptions: Sendable {
 }
 
 /// Options for creating the schedule message sheet.
-public final class ScheduleMessageSheetOptions: Sendable {
+public final class ScheduledMessageTimeActionsViewOptions: Sendable {
     /// The channel the message is scheduled in.
     public let channel: ChatChannel
     /// The limit of scheduled messages that was reached. When `nil`, a message can be scheduled.
@@ -356,7 +356,7 @@ public final class ScheduleMessageSheetOptions: Sendable {
 }
 
 /// The preview of the message shown in the schedule message custom time sheet.
-public struct ScheduleMessagePreview: Sendable {
+public struct ScheduledMessagePreview: Sendable {
     /// The title, for example "Message to General".
     public let title: String
     /// The text of the message, or a description of its attachments.
@@ -380,13 +380,13 @@ public struct ScheduleMessagePreview: Sendable {
 }
 
 /// Options for creating the sheet for picking a custom time to send a scheduled message at.
-public final class ScheduleMessageCustomTimeSheetOptions: Sendable {
+public final class ScheduledMessageCustomTimeViewOptions: Sendable {
     /// The channel the message is scheduled in.
     public let channel: ChatChannel
     /// How many scheduled messages the current user has, next to the limits of the app.
     public let usage: ScheduledMessagesUsage?
     /// The preview of the message.
-    public let preview: ScheduleMessagePreview
+    public let preview: ScheduledMessagePreview
     /// Checks the message at the given date with the checks the SDK runs on the device before saving it, for example
     /// with `ChatChannelController.validateForScheduling`, and completes with the error, if there is one.
     public let validate: @MainActor (Date, @escaping @MainActor (Error?) -> Void) -> Void
@@ -398,7 +398,7 @@ public final class ScheduleMessageCustomTimeSheetOptions: Sendable {
     public init(
         channel: ChatChannel,
         usage: ScheduledMessagesUsage?,
-        preview: ScheduleMessagePreview,
+        preview: ScheduledMessagePreview,
         validate: @escaping @MainActor (Date, @escaping @MainActor (Error?) -> Void) -> Void,
         onSchedule: @escaping @MainActor (Date) -> Void,
         onDismiss: @escaping @MainActor () -> Void

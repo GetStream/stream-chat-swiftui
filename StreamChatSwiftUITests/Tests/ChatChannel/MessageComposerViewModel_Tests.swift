@@ -2833,7 +2833,7 @@ import XCTest
         XCTAssertTrue(viewModel.canScheduleMessage)
     }
 
-    func test_showScheduleMessageSheet_showsTheSheetWithoutALimit() {
+    func test_showScheduledMessageTimeActionsSheet_showsTheSheetWithoutALimit() {
         let channelController = makeChannelController()
         channelController.scheduledMessagesUsage_result = .success(
             .init(channelCount: 9, channelLimit: 10, userCount: 99, userLimit: 100)
@@ -2841,23 +2841,23 @@ import XCTest
         let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
         viewModel.text = "Later"
 
-        viewModel.showScheduleMessageSheet()
+        viewModel.showScheduledMessageTimeActionsSheet()
 
         XCTAssertEqual(channelController.validateForScheduling_text, "Later")
         XCTAssertNil(channelController.validateForScheduling_scheduledMessageId)
-        XCTAssertTrue(viewModel.scheduleMessageSheetShown)
+        XCTAssertTrue(viewModel.scheduledMessageTimeActionsSheetShown)
         XCTAssertNil(viewModel.reachedScheduledMessagesLimit)
     }
 
-    func test_showScheduleMessageSheet_whenTheMessageCantBeScheduled_showsWhyInsteadOfTheSheet() {
+    func test_showScheduledMessageTimeActionsSheet_whenTheMessageCantBeScheduled_showsWhyInsteadOfTheSheet() {
         let channelController = makeChannelController()
         channelController.validateForScheduling_error = ClientError.ScheduledMessageHasACommand()
         let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
         viewModel.text = "/giphy hello"
 
-        viewModel.showScheduleMessageSheet()
+        viewModel.showScheduledMessageTimeActionsSheet()
 
-        XCTAssertFalse(viewModel.scheduleMessageSheetShown)
+        XCTAssertFalse(viewModel.scheduledMessageTimeActionsSheetShown)
         XCTAssertEqual(viewModel.snackBarText, "Commands can't be scheduled")
         XCTAssertTrue(viewModel.snackBarShowsErrorIcon)
     }
@@ -2867,14 +2867,14 @@ import XCTest
         channelController.validateForScheduling_error = ClientError.ScheduledMessageHasACommand()
         let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
         viewModel.text = "/giphy hello"
-        viewModel.showScheduleMessageSheet()
+        viewModel.showScheduledMessageTimeActionsSheet()
 
         viewModel.snackBarText = "Muted"
 
         XCTAssertFalse(viewModel.snackBarShowsErrorIcon)
     }
 
-    func test_showScheduleMessageSheet_whenTheChannelLimitIsReached_showsTheSheetWithTheLimit() {
+    func test_showScheduledMessageTimeActionsSheet_whenTheChannelLimitIsReached_showsTheSheetWithTheLimit() {
         let channelController = makeChannelController()
         channelController.validateForScheduling_error = ClientError.ScheduledMessagesChannelLimitReached(limit: 10)
         channelController.scheduledMessagesUsage_result = .success(
@@ -2882,22 +2882,22 @@ import XCTest
         )
         let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
 
-        viewModel.showScheduleMessageSheet()
+        viewModel.showScheduledMessageTimeActionsSheet()
 
-        XCTAssertTrue(viewModel.scheduleMessageSheetShown)
+        XCTAssertTrue(viewModel.scheduledMessageTimeActionsSheetShown)
         XCTAssertEqual(viewModel.reachedScheduledMessagesLimit, 10)
     }
 
-    func test_showScheduleMessageSheet_whenTheUserLimitIsReached_showsTheSheetWithTheLimit() {
+    func test_showScheduledMessageTimeActionsSheet_whenTheUserLimitIsReached_showsTheSheetWithTheLimit() {
         let channelController = makeChannelController()
         channelController.scheduledMessagesUsage_result = .success(
             .init(channelCount: 1, channelLimit: 10, userCount: 100, userLimit: 100)
         )
         let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
 
-        viewModel.showScheduleMessageSheet()
+        viewModel.showScheduledMessageTimeActionsSheet()
 
-        XCTAssertTrue(viewModel.scheduleMessageSheetShown)
+        XCTAssertTrue(viewModel.scheduledMessageTimeActionsSheetShown)
         XCTAssertEqual(viewModel.reachedScheduledMessagesLimit, 100)
     }
 
@@ -2939,7 +2939,7 @@ import XCTest
         XCTAssertEqual(messageController.scheduleReply_scheduledAt, date)
     }
 
-    func test_showScheduleMessageCustomTimeSheet_withAQuotedMessage_previewsTheReply() {
+    func test_showScheduledMessageCustomTimeSheet_withAQuotedMessage_previewsTheReply() {
         let quoted = ChatMessage.mock(id: .unique, cid: .unique, text: "Quoted", author: .mock(id: .unique, name: "Alex Ross"))
         let viewModel = MessageComposerViewModel(
             channelController: makeChannelController(),
@@ -2948,11 +2948,11 @@ import XCTest
         )
         viewModel.text = "@Maya Ross, can you check the final plan?"
 
-        viewModel.showScheduleMessageCustomTimeSheet()
+        viewModel.showScheduledMessageCustomTimeSheet()
 
-        XCTAssertEqual(viewModel.scheduleMessagePreview.title, L10n.Composer.Quoted.replyTo("Alex Ross"))
-        XCTAssertEqual(viewModel.scheduleMessagePreview.subtitle, "@Maya Ross, can you check the final plan?")
-        XCTAssertTrue(viewModel.scheduleMessageCustomTimeSheetShown)
+        XCTAssertEqual(viewModel.scheduledMessagePreview.title, L10n.Composer.Quoted.replyTo("Alex Ross"))
+        XCTAssertEqual(viewModel.scheduledMessagePreview.subtitle, "@Maya Ross, can you check the final plan?")
+        XCTAssertTrue(viewModel.scheduledMessageCustomTimeSheetShown)
     }
 
     func test_scheduleMessage_clearsTheInputAndClosesBothSheetsWithoutWaitingForTheServer() {
@@ -2960,15 +2960,15 @@ import XCTest
         let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
         viewModel.text = "Later"
         viewModel.composerAssets.append(.addedFile(mockURL))
-        viewModel.scheduleMessageSheetShown = true
-        viewModel.showScheduleMessageCustomTimeSheet()
+        viewModel.scheduledMessageTimeActionsSheetShown = true
+        viewModel.showScheduledMessageCustomTimeSheet()
 
         viewModel.scheduleMessage(at: Date().addingTimeInterval(3600))
 
         XCTAssertEqual(channelController.scheduleMessageCallCount, 1)
         XCTAssertTrue(viewModel.composerAssets.isEmpty)
-        XCTAssertFalse(viewModel.scheduleMessageSheetShown)
-        XCTAssertFalse(viewModel.scheduleMessageCustomTimeSheetShown)
+        XCTAssertFalse(viewModel.scheduledMessageTimeActionsSheetShown)
+        XCTAssertFalse(viewModel.scheduledMessageCustomTimeSheetShown)
         XCTAssertFalse(viewModel.errorShown)
     }
 

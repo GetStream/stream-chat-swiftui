@@ -6,7 +6,7 @@ import StreamChat
 import UIKit
 
 /// An action in the schedule message sheet.
-public final class ScheduleMessageAction: Identifiable, Sendable {
+public final class ScheduledMessageTimeAction: Identifiable, Sendable {
     public var id: String {
         title
     }
@@ -30,14 +30,14 @@ public final class ScheduleMessageAction: Identifiable, Sendable {
     }
 }
 
-extension ScheduleMessageAction {
+extension ScheduledMessageTimeAction {
     /// Returns the default actions of the schedule message sheet: tomorrow morning, tomorrow afternoon, Monday morning
     /// and picking a custom time.
     ///
     /// The Monday action is left out when Monday is tomorrow. Times beyond the app's maximum lead time are left out.
     @MainActor public static func defaultActions(
-        for options: SupportedScheduleMessageActionsOptions
-    ) -> [ScheduleMessageAction] {
+        for options: SupportedScheduledMessageTimeActionsOptions
+    ) -> [ScheduledMessageTimeAction] {
         let calendar = Calendar.current
         let formatter = InjectedValues[\.utils].scheduledMessagesConfig.dateFormatter
         let icon = InjectedValues[\.images].scheduleMessageTime
@@ -52,14 +52,14 @@ extension ScheduleMessageAction {
         )
         let dates = [tomorrowMorning, tomorrowAfternoon, mondayMorning == tomorrowMorning ? nil : mondayMorning]
         let latestDate = options.channel.config.scheduledMessagesMaxLeadTime.map { Date().addingTimeInterval($0) }
-        let customTime = ScheduleMessageAction(
+        let customTime = ScheduledMessageTimeAction(
             title: L10n.Composer.ScheduleMessage.customTime,
             icon: icon,
             showsChevron: true,
             action: options.onCustomTime
         )
         return dates.compactMap { $0 }.filter { $0 <= latestDate ?? .distantFuture }.map { date in
-            ScheduleMessageAction(title: formatter.format(date), icon: icon) {
+            ScheduledMessageTimeAction(title: formatter.format(date), icon: icon) {
                 options.onSchedule(date)
             }
         } + [customTime]
