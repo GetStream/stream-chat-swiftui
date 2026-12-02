@@ -21,7 +21,7 @@ sources_directory=$4
 dependency_url=""
 
 if [[ $dependency_directory == *"SwiftyGif"* ]]; then
-	dependency_url="git@github.com:kirualex/SwiftyGif.git"
+	dependency_url="git@github.com:alexiscreuzot/SwiftyGif.git"
 else
 	echo "→ Unknown dependency at $dependency_directory"
 	exit 1
@@ -29,12 +29,12 @@ fi
 
 if ! [[ -d "$dependency_directory" ]]; then
     echo "→ $dependency_directory does not exist in your filesystem. Cloning the repo"
-    git clone $dependency_url $dependency_directory
+    git clone $dependency_url $dependency_directory || exit 1
 fi
 
 current_directory=$(pwd)
 
-cd "$dependency_directory"
+cd "$dependency_directory" || exit 1
 
 ensure_clean_git
 
@@ -48,7 +48,7 @@ cd "$current_directory"
 echo "→ Copying source files"
 rm -rf $output_directory
 mkdir $output_directory
-cp -r "$dependency_directory/$sources_directory/." $output_directory
+cp -r "$dependency_directory/$sources_directory/." $output_directory || exit 1
 
 
 for f in `find $output_directory -type f \( -iname \*.h -o -iname \*.plist \)`

@@ -162,17 +162,21 @@ pkg:gem/xcpretty-travis-formatter
 pkg:gem/xcsize
 pkg:gem/xctest_list
 pkg:githubactions/8398a7/action-slack
+pkg:githubactions/actions/cache
 pkg:githubactions/actions/checkout
 pkg:githubactions/actions/create-github-app-token
 pkg:githubactions/actions/dependency-review-action
 pkg:githubactions/actions/download-artifact
 pkg:githubactions/actions/github-script
 pkg:githubactions/actions/upload-artifact
+pkg:githubactions/ruby/setup-ruby
 pkg:swift/github.com/alexiscreuzot/swiftygif
 pkg:swift/github.com/alisoftware/ohhttpstubs
+pkg:swift/github.com/apple/swift-docc-plugin
 pkg:swift/github.com/getsentry/sentry-cocoa
 pkg:swift/github.com/getstream/stream-chat-swift
 pkg:swift/github.com/getstream/stream-chat-swift-test-helpers
 pkg:swift/github.com/getstream/stream-core-swift
 pkg:swift/github.com/getstream/stream-logs-ui-swift
 pkg:swift/github.com/pointfreeco/swift-snapshot-testing
+pkg:swift/github.com/swiftlang/swift-docc-plugin  # Where apple/swift-docc-plugin moved to.
