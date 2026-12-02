@@ -363,7 +363,7 @@ import SwiftUI
     /// - Returns: view displayed in the confirm edit button slot.
     func makeConfirmEditButton(options: ConfirmEditButtonOptions) -> ConfirmEditButtonType
     
-    associatedtype ScheduledMessageTimeActionsViewType: View
+    associatedtype ScheduledMessageComposerActionsViewType: View
     /// Creates the sheet for picking when to send a scheduled message.
     ///
     /// - Important: Scheduled messages are disabled by default and need to be requested for your app.
@@ -372,7 +372,7 @@ import SwiftUI
     ///
     /// - Parameter options: the options for creating the schedule message sheet.
     /// - Returns: view displayed in the sheet shown after long pressing the send message button.
-    func makeScheduledMessageTimeActionsView(options: ScheduledMessageTimeActionsViewOptions) -> ScheduledMessageTimeActionsViewType
+    func makeScheduledMessageComposerActionsView(options: ScheduledMessageComposerActionsViewOptions) -> ScheduledMessageComposerActionsViewType
 
     associatedtype ScheduledMessageCustomTimeViewType: View
     /// Creates the sheet for picking a custom date and time to send a scheduled message at.

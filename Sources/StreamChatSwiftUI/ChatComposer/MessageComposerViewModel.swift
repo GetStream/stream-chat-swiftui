@@ -139,7 +139,7 @@ import SwiftUI
     @Published public var filePickerShown = false
     @Published public var cameraPickerShown = false
     /// A Boolean value indicating whether the schedule message sheet is shown.
-    @Published public var scheduledMessageTimeActionsSheetShown = false
+    @Published public var scheduledMessageComposerActionsSheetShown = false
     /// A Boolean value indicating whether the sheet for picking a custom time is shown on top of the schedule message sheet.
     @Published public var scheduledMessageCustomTimeSheetShown = false
     /// The scheduled messages usage read when the schedule message sheet was opened.
@@ -651,7 +651,7 @@ import SwiftUI
     ///
     /// A message which can't be scheduled, for example a slash command, shows why in the snack bar instead. A reached
     /// limit shows the sheet with its options disabled.
-    open func showScheduledMessageTimeActionsSheet() {
+    open func showScheduledMessageComposerActionsSheet() {
         channelController.validateForScheduling(
             text: messageText,
             quotedMessageId: quotedMessage?.wrappedValue?.id
@@ -659,19 +659,19 @@ import SwiftUI
             guard let self else { return }
             switch error {
             case nil, is ClientError.ScheduledMessagesChannelLimitReached, is ClientError.ScheduledMessagesUserLimitReached:
-                showScheduledMessageTimeActionsSheetWithUsage()
+                showScheduledMessageComposerActionsSheetWithUsage()
             case let error?:
                 showScheduleMessageError(error)
             }
         }
     }
 
-    private func showScheduledMessageTimeActionsSheetWithUsage() {
+    private func showScheduledMessageComposerActionsSheetWithUsage() {
         channelController.scheduledMessagesUsage { [weak self] result in
             guard let self else { return }
             // Without the usage the sheet opens with no limit. Scheduling still checks the limits.
             scheduledMessagesUsage = try? result.get()
-            scheduledMessageTimeActionsSheetShown = true
+            scheduledMessageComposerActionsSheetShown = true
         }
     }
 
@@ -790,7 +790,7 @@ import SwiftUI
         }
 
         scheduledMessageCustomTimeSheetShown = false
-        scheduledMessageTimeActionsSheetShown = false
+        scheduledMessageComposerActionsSheetShown = false
         clearInputData()
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.clearTextDelay) { [weak self] in
             self?.quotedMessage?.wrappedValue = nil
@@ -802,7 +802,7 @@ import SwiftUI
     private func failScheduling(_ error: Error) {
         isSendingMessage = false
         scheduledMessageCustomTimeSheetShown = false
-        scheduledMessageTimeActionsSheetShown = false
+        scheduledMessageComposerActionsSheetShown = false
         showScheduleMessageError(error)
     }
 

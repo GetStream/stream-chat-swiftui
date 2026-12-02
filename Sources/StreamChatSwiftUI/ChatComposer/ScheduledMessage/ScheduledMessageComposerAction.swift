@@ -6,7 +6,7 @@ import StreamChat
 import UIKit
 
 /// An action in the schedule message sheet.
-public final class ScheduledMessageTimeAction: Identifiable, Sendable {
+public final class ScheduledMessageComposerAction: Identifiable, Sendable {
     public var id: String {
         title
     }
@@ -30,14 +30,14 @@ public final class ScheduledMessageTimeAction: Identifiable, Sendable {
     }
 }
 
-extension ScheduledMessageTimeAction {
+extension ScheduledMessageComposerAction {
     /// Returns the default actions of the schedule message sheet: tomorrow morning, tomorrow afternoon, Monday morning
     /// and picking a custom time.
     ///
     /// The Monday action is left out when Monday is tomorrow. Times beyond the app's maximum lead time are left out.
     @MainActor public static func defaultActions(
-        for options: SupportedScheduledMessageTimeActionsOptions
-    ) -> [ScheduledMessageTimeAction] {
+        for options: SupportedScheduledMessageComposerActionsOptions
+    ) -> [ScheduledMessageComposerAction] {
         let calendar = Calendar.current
         let formatter = InjectedValues[\.utils].scheduledMessagesConfig.dateFormatter
         let icon = InjectedValues[\.images].scheduleMessageTime
@@ -52,14 +52,14 @@ extension ScheduledMessageTimeAction {
         )
         let dates = [tomorrowMorning, tomorrowAfternoon, mondayMorning == tomorrowMorning ? nil : mondayMorning]
         let latestDate = options.channel.config.scheduledMessagesMaxLeadTime.map { Date().addingTimeInterval($0) }
-        let customTime = ScheduledMessageTimeAction(
+        let customTime = ScheduledMessageComposerAction(
             title: L10n.Composer.ScheduleMessage.customTime,
             icon: icon,
             showsChevron: true,
             action: options.onCustomTime
         )
         return dates.compactMap { $0 }.filter { $0 <= latestDate ?? .distantFuture }.map { date in
-            ScheduledMessageTimeAction(title: formatter.format(date), icon: icon) {
+            ScheduledMessageComposerAction(title: formatter.format(date), icon: icon) {
                 options.onSchedule(date)
             }
         } + [customTime]

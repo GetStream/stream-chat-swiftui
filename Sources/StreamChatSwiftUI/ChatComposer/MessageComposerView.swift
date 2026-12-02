@@ -307,8 +307,8 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
             icon: viewModel.snackBarShowsErrorIcon ? images.snackBarError : nil,
             bottomOffset: composerHeight + tokens.spacingMd
         )
-        .sheet(isPresented: $viewModel.scheduledMessageTimeActionsSheetShown) {
-            scheduledMessageTimeActionsSheet
+        .sheet(isPresented: $viewModel.scheduledMessageComposerActionsSheetShown) {
+            scheduledMessageComposerActionsSheet
         }
         .overlay(
             factory.styles.composerPlacement == .docked ? composerDivider : nil,
@@ -373,18 +373,18 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
     
     private var onSendMessageLongPress: (@MainActor () -> Void)? {
         guard viewModel.canScheduleMessage else { return nil }
-        return { viewModel.showScheduledMessageTimeActionsSheet() }
+        return { viewModel.showScheduledMessageComposerActionsSheet() }
     }
 
-    @ViewBuilder private var scheduledMessageTimeActionsSheet: some View {
+    @ViewBuilder private var scheduledMessageComposerActionsSheet: some View {
         if let channel = viewModel.channelController.channel {
-            factory.makeScheduledMessageTimeActionsView(
-                options: ScheduledMessageTimeActionsViewOptions(
+            factory.makeScheduledMessageComposerActionsView(
+                options: ScheduledMessageComposerActionsViewOptions(
                     channel: channel,
                     reachedLimit: viewModel.reachedScheduledMessagesLimit,
                     onSchedule: { viewModel.scheduleMessage(at: $0) },
                     onCustomTime: { viewModel.showScheduledMessageCustomTimeSheet() },
-                    onDismiss: { viewModel.scheduledMessageTimeActionsSheetShown = false }
+                    onDismiss: { viewModel.scheduledMessageComposerActionsSheetShown = false }
                 )
             )
             .sheet(isPresented: $viewModel.scheduledMessageCustomTimeSheetShown) {

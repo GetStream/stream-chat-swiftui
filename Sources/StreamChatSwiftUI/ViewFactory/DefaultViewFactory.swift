@@ -612,17 +612,17 @@ extension ViewFactory {
         )
     }
     
-    public func makeScheduledMessageTimeActionsView(
-        options: ScheduledMessageTimeActionsViewOptions
+    public func makeScheduledMessageComposerActionsView(
+        options: ScheduledMessageComposerActionsViewOptions
     ) -> some View {
-        let actions = InjectedValues[\.utils].scheduledMessagesConfig.supportedScheduledMessageTimeActions(
-            SupportedScheduledMessageTimeActionsOptions(
+        let actions = InjectedValues[\.utils].scheduledMessagesConfig.supportedScheduledMessageComposerActions(
+            SupportedScheduledMessageComposerActionsOptions(
                 channel: options.channel,
                 onSchedule: options.onSchedule,
                 onCustomTime: options.onCustomTime
             )
         )
-        return ScheduledMessageTimeActionsView(
+        return ScheduledMessageComposerActionsView(
             actions: actions,
             reachedLimit: options.reachedLimit,
             onDismiss: options.onDismiss

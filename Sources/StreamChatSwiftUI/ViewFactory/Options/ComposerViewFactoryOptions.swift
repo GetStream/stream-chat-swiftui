@@ -308,7 +308,7 @@ public final class SendMessageButtonOptions: Sendable {
 // MARK: - Schedule Message Options
 
 /// Options for creating the list of actions in the schedule message sheet.
-public final class SupportedScheduledMessageTimeActionsOptions: Sendable {
+public final class SupportedScheduledMessageComposerActionsOptions: Sendable {
     /// The channel the message is scheduled in.
     public let channel: ChatChannel
     /// Schedules the message at the given date.
@@ -328,7 +328,7 @@ public final class SupportedScheduledMessageTimeActionsOptions: Sendable {
 }
 
 /// Options for creating the schedule message sheet.
-public final class ScheduledMessageTimeActionsViewOptions: Sendable {
+public final class ScheduledMessageComposerActionsViewOptions: Sendable {
     /// The channel the message is scheduled in.
     public let channel: ChatChannel
     /// The limit of scheduled messages that was reached. When `nil`, a message can be scheduled.
