@@ -8,7 +8,7 @@ extension View {
     /// Makes a sheet as tall as this view, from the `Core / iOS / Sheet` component.
     ///
     /// The view scrolls when it is taller than the screen, under a navigation bar that stays in place. The sheet gets
-    /// the sheet background and the grabber.
+    /// the sheet background.
     func fittingSheetHeight() -> some View {
         modifier(FittingSheetHeightModifier())
     }
@@ -32,7 +32,6 @@ private struct FittingSheetHeightModifier: ViewModifier {
                 // The navigation bar is outside the measured content and contributes to the scroll view's top inset.
                 .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
                 .presentationDetents([.height(topInset + contentHeight)])
-                .presentationDragIndicator(.visible)
             } else {
                 ScrollView {
                     content.padding(.bottom, tokens.spacingMd)
