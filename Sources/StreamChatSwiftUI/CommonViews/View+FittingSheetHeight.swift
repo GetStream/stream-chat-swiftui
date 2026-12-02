@@ -9,10 +9,8 @@ extension View {
     ///
     /// The view scrolls when it is taller than the screen, under a navigation bar that stays in place. The sheet gets
     /// the sheet background and the grabber.
-    /// - Parameter estimated: The height of this view until it is measured, so the sheet doesn't open at a different
-    ///   height first.
-    func fittingSheetHeight(estimated: CGFloat) -> some View {
-        modifier(FittingSheetHeightModifier(estimatedHeight: estimated))
+    func fittingSheetHeight() -> some View {
+        modifier(FittingSheetHeightModifier())
     }
 }
 
@@ -20,10 +18,8 @@ private struct FittingSheetHeightModifier: ViewModifier {
     @Injected(\.colors) private var colors
     @Injected(\.tokens) private var tokens
 
-    @State private var contentHeight: CGFloat?
+    @State private var contentHeight: CGFloat = 0
     @State private var topInset: CGFloat = 0
-
-    let estimatedHeight: CGFloat
 
     func body(content: Content) -> some View {
         Group {
@@ -35,7 +31,7 @@ private struct FittingSheetHeightModifier: ViewModifier {
                 }
                 // The navigation bar is outside the measured content and contributes to the scroll view's top inset.
                 .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
-                .presentationDetents([.height(sheetHeight)])
+                .presentationDetents([.height(topInset + contentHeight)])
                 .presentationDragIndicator(.visible)
             } else {
                 ScrollView {
@@ -43,10 +39,11 @@ private struct FittingSheetHeightModifier: ViewModifier {
                 }
             }
         }
-        .background(Color(colors.backgroundCoreElevation1).edgesIgnoringSafeArea(.all))
-    }
-
-    private var sheetHeight: CGFloat {
-        topInset + (contentHeight ?? estimatedHeight + tokens.spacingMd)
+        .background(
+            Color(colors.backgroundCoreElevation1)
+                // While the sheet slides in, it is taller than this view by up to the bottom safe area it adds when it lands.
+                .padding(.bottom, -content.bottomSafeArea)
+                .edgesIgnoringSafeArea(.all)
+        )
     }
 }
