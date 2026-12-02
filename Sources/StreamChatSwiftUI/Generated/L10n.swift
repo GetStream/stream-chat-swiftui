@@ -798,6 +798,8 @@ internal enum L10n {
       internal static var resend: String { L10n.tr("Localizable", "message.actions.resend") }
       /// Thread Reply
       internal static var threadReply: String { L10n.tr("Localizable", "message.actions.thread-reply") }
+      /// Transcribe
+      internal static var transcribe: String { L10n.tr("Localizable", "message.actions.transcribe") }
       /// Unpin from conversation
       internal static var unpin: String { L10n.tr("Localizable", "message.actions.unpin") }
       /// Block User

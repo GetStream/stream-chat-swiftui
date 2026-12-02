@@ -48,6 +48,7 @@
 "message.actions.thread-reply" = "Thread Reply";
 "message.actions.edit" = "Edit Message";
 "message.actions.copy" = "Copy Message";
+"message.actions.transcribe" = "Transcribe";
 "message.actions.delete" = "Delete Message";
 "message.actions.pin" = "Pin to conversation";
 "message.actions.unpin" = "Unpin from conversation";

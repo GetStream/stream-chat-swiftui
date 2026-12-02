@@ -114,6 +114,17 @@ public extension MessageAction {
             messageActions.append(copyAction)
         }
 
+        if channel.canTranscribeVoiceMessage && message.canRequestVoiceTranscript {
+            let transcribeAction = transcribeMessageAction(
+                for: message,
+                channel: channel,
+                chatClient: chatClient,
+                onFinish: onFinish,
+                onError: onError
+            )
+            messageActions.append(transcribeAction)
+        }
+
         if message.isRootOfThread && isInsideThreadView {
             let markThreadUnreadAction = markThreadAsUnreadAction(
                 messageController: messageController,
@@ -251,6 +262,44 @@ public extension MessageAction {
         )
 
         return copyAction
+    }
+
+    /// The action to request a transcript of the voice recordings of the message.
+    @MainActor static func transcribeMessageAction(
+        for message: ChatMessage,
+        channel: ChatChannel,
+        chatClient: ChatClient,
+        onFinish: @escaping @MainActor (MessageActionInfo) -> Void,
+        onError: @escaping @MainActor (Error) -> Void
+    ) -> MessageAction {
+        let messageController = chatClient.messageController(
+            cid: channel.cid,
+            messageId: message.id
+        )
+
+        let transcribe: @MainActor () -> Void = {
+            messageController.transcribe { error in
+                if let error {
+                    onError(error)
+                } else {
+                    onFinish(
+                        MessageActionInfo(
+                            message: message,
+                            identifier: "transcribe"
+                        )
+                    )
+                }
+            }
+        }
+
+        return MessageAction(
+            id: MessageActionId.transcribe,
+            title: L10n.Message.Actions.transcribe,
+            iconName: "sparkles",
+            action: transcribe,
+            confirmationPopup: nil,
+            isDestructive: false
+        )
     }
 
     /// The action to edit the message.
@@ -843,4 +892,5 @@ public enum MessageActionId {
     public static let markUnread = "mark_unread_action"
     public static let block = "block_user_action"
     public static let unblock = "unblock_user_action"
+    public static let transcribe = "transcribe_message_action"
 }
