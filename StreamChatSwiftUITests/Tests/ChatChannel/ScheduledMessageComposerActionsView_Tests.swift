@@ -19,8 +19,11 @@ import XCTest
         let actions = allActions.prefix(2) + allActions.suffix(1)
 
         // When
-        let view = ScheduledMessageComposerActionsView(actions: Array(actions), reachedLimit: nil, onDismiss: {})
-            .frame(width: size.width, height: size.height)
+        let view = NavigationContainerView {
+            ScheduledMessageComposerActionsView(actions: Array(actions), reachedLimit: nil, onDismiss: {})
+                .fittingSheetHeight()
+        }
+        .frame(width: size.width, height: size.height)
 
         // Then
         assertSnapshotWithoutVisualEffects(view, size: size)
@@ -34,8 +37,11 @@ import XCTest
         let actions = allActions.prefix(2) + allActions.suffix(1)
 
         // When
-        let view = ScheduledMessageComposerActionsView(actions: Array(actions), reachedLimit: 10, onDismiss: {})
-            .frame(width: size.width, height: size.height)
+        let view = NavigationContainerView {
+            ScheduledMessageComposerActionsView(actions: Array(actions), reachedLimit: 10, onDismiss: {})
+                .fittingSheetHeight()
+        }
+        .frame(width: size.width, height: size.height)
 
         // Then
         assertSnapshotWithoutVisualEffects(view, size: size)

@@ -165,10 +165,13 @@ import XCTest
             onSchedule: options.onSchedule
         )
         viewModel.date = calendar.date(from: DateComponents(year: 2030, month: 1, day: 15, hour: 9))!
-        return ScheduledMessageCustomTimeView(factory: DefaultViewFactory.shared, options: options, viewModel: viewModel)
-            .environment(\.calendar, calendar)
-            .environment(\.locale, Locale(identifier: "en_US"))
-            .environment(\.timeZone, calendar.timeZone)
-            .frame(width: size.width, height: size.height)
+        return NavigationContainerView {
+            ScheduledMessageCustomTimeView(factory: DefaultViewFactory.shared, options: options, viewModel: viewModel)
+                .fittingSheetHeight(estimated: 540)
+        }
+        .environment(\.calendar, calendar)
+        .environment(\.locale, Locale(identifier: "en_US"))
+        .environment(\.timeZone, calendar.timeZone)
+        .frame(width: size.width, height: size.height)
     }
 }

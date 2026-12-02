@@ -4,8 +4,10 @@
 
 import SwiftUI
 
-/// The sheet for picking when to send a scheduled message.
-struct ScheduledMessageComposerActionsView: View {
+/// The content of the sheet for picking when to send a scheduled message.
+///
+/// It sets a title and a toolbar item, so it is shown inside a navigation container.
+public struct ScheduledMessageComposerActionsView: View {
     @Injected(\.colors) private var colors
     @Injected(\.fonts) private var fonts
     @Injected(\.images) private var images
@@ -15,7 +17,22 @@ struct ScheduledMessageComposerActionsView: View {
     private let reachedLimit: Int?
     private let onDismiss: @MainActor () -> Void
 
-    /// Creates the sheet.
+    /// Creates the content of the sheet with the actions that ``ScheduledMessagesConfig`` returns for the options.
+    public init(options: ScheduledMessageComposerActionsViewOptions) {
+        self.init(
+            actions: InjectedValues[\.utils].scheduledMessagesConfig.supportedScheduledMessageComposerActions(
+                SupportedScheduledMessageComposerActionsOptions(
+                    channel: options.channel,
+                    onSchedule: options.onSchedule,
+                    onCustomTime: options.onCustomTime
+                )
+            ),
+            reachedLimit: options.reachedLimit,
+            onDismiss: options.onDismiss
+        )
+    }
+
+    /// Creates the content of the sheet.
     /// - Parameters:
     ///   - actions: The actions to pick from.
     ///   - reachedLimit: The limit of scheduled messages that was reached. The actions are disabled when it is set.
@@ -30,43 +47,41 @@ struct ScheduledMessageComposerActionsView: View {
         self.onDismiss = onDismiss
     }
 
-    var body: some View {
-        NavigationContainerView {
-            VStack(spacing: 0) {
-                ForEach(actions) { action in
-                    Button(action: action.action) {
-                        ListItemView(
-                            icon: action.icon,
-                            title: action.title,
-                            showsChevron: action.showsChevron
-                        )
-                    }
-                    .buttonStyle(ListItemButtonStyle())
-                    .accessibilityIdentifier("ScheduledMessageComposerAction-\(action.id)")
+    public var body: some View {
+        VStack(spacing: 0) {
+            ForEach(actions) { action in
+                Button(action: action.action) {
+                    ListItemView(
+                        icon: action.icon,
+                        title: action.title,
+                        showsChevron: action.showsChevron
+                    )
                 }
-                .disabled(reachedLimit != nil)
+                .buttonStyle(ListItemButtonStyle())
+                .accessibilityIdentifier("ScheduledMessageComposerAction-\(action.id)")
             }
-            .fittingSheetHeight(estimated: CGFloat(actions.count) * tokens.buttonHitTargetMinHeight)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarThemed {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button(action: onDismiss) {
-                        Image(uiImage: images.close)
-                            .renderingMode(.template)
-                            .foregroundColor(Color(colors.buttonSecondaryText))
-                    }
-                    .accessibilityLabel(Text(L10n.Alert.Actions.cancel))
-                    .accessibilityIdentifier("SheetHeaderCloseButton")
+            .disabled(reachedLimit != nil)
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarThemed {
+            ToolbarItem(placement: .navigationBarLeading) {
+                Button(action: onDismiss) {
+                    Image(uiImage: images.close)
+                        .renderingMode(.template)
+                        .foregroundColor(Color(colors.buttonSecondaryText))
                 }
+                .accessibilityLabel(Text(L10n.Alert.Actions.cancel))
+                .accessibilityIdentifier("SheetHeaderCloseButton")
+            }
 
-                ToolbarItem(placement: .principal) {
-                    Text(title)
-                        .font(fonts.bodyBold)
-                        .foregroundColor(Color(colors.navigationBarTitle))
-                        .accessibilityAddTraits(.isHeader)
-                }
+            ToolbarItem(placement: .principal) {
+                Text(title)
+                    .font(fonts.bodyBold)
+                    .foregroundColor(Color(colors.navigationBarTitle))
+                    .accessibilityAddTraits(.isHeader)
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ScheduledMessageComposerActionsView")
     }
 
@@ -76,5 +91,12 @@ struct ScheduledMessageComposerActionsView: View {
         } else {
             L10n.Composer.ScheduleMessage.title
         }
+    }
+}
+
+extension ScheduledMessageComposerActionsView {
+    /// Makes the sheet as tall as the actions.
+    func fittingSheetHeight() -> some View {
+        fittingSheetHeight(estimated: CGFloat(actions.count) * InjectedValues[\.tokens].buttonHitTargetMinHeight)
     }
 }

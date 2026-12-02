@@ -6,8 +6,10 @@ import Combine
 import StreamChat
 import SwiftUI
 
-/// The sheet for picking a custom date and time to send a scheduled message at.
-struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
+/// The content of the sheet for picking a custom date and time to send a scheduled message at.
+///
+/// It sets a title and toolbar items, so it is shown inside a navigation container.
+public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
     @Injected(\.colors) private var colors
     @Injected(\.fonts) private var fonts
     @Injected(\.images) private var images
@@ -22,12 +24,12 @@ struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
     private let preview: ScheduledMessagePreview
     private let onDismiss: @MainActor () -> Void
 
-    /// Creates the sheet.
+    /// Creates the content of the sheet.
     /// - Parameters:
     ///   - factory: The view factory to create the icon and the thumbnail of the message preview.
     ///   - options: The options of the sheet.
     ///   - viewModel: The view model of the sheet. It is created from the options when `nil`.
-    init(
+    public init(
         factory: Factory,
         options: ScheduledMessageCustomTimeViewOptions,
         viewModel: ScheduledMessageCustomTimeViewModel? = nil
@@ -45,65 +47,63 @@ struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
         )
     }
 
-    var body: some View {
-        NavigationContainerView {
-            VStack(spacing: tokens.spacingMd) {
-                previewView
-                if let errorText = viewModel.errorText {
-                    NotificationView(style: .error, title: errorText)
-                        .accessibilityIdentifier("ScheduledMessageCustomTimeError")
-                }
-                DatePicker(
-                    L10n.Composer.ScheduleMessage.title,
-                    selection: $viewModel.date,
-                    in: viewModel.dateRange,
-                    displayedComponents: [.date, .hourAndMinute]
-                )
-                .datePickerStyle(GraphicalDatePickerStyle())
-                .labelsHidden()
-                .accentColor(Color(colors.accentPrimary))
-                NotificationView(
-                    style: .info,
-                    title: countText ?? timeZoneText,
-                    description: countText == nil ? nil : timeZoneText
-                )
+    public var body: some View {
+        VStack(spacing: tokens.spacingMd) {
+            previewView
+            if let errorText = viewModel.errorText {
+                NotificationView(style: .error, title: errorText)
+                    .accessibilityIdentifier("ScheduledMessageCustomTimeError")
             }
-            .padding(.horizontal, tokens.spacingMd)
-            .padding(.top, tokens.spacingXs)
-            .fittingSheetHeight(estimated: 540)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarThemed {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button(action: onDismiss) {
-                        Image(uiImage: images.close)
-                            .renderingMode(.template)
-                            .foregroundColor(Color(colors.buttonSecondaryText))
-                    }
-                    .accessibilityLabel(Text(L10n.Alert.Actions.cancel))
-                    .accessibilityIdentifier("SheetHeaderCloseButton")
+            DatePicker(
+                L10n.Composer.ScheduleMessage.title,
+                selection: $viewModel.date,
+                in: viewModel.dateRange,
+                displayedComponents: [.date, .hourAndMinute]
+            )
+            .datePickerStyle(GraphicalDatePickerStyle())
+            .labelsHidden()
+            .accentColor(Color(colors.accentPrimary))
+            NotificationView(
+                style: .info,
+                title: countText ?? timeZoneText,
+                description: countText == nil ? nil : timeZoneText
+            )
+        }
+        .padding(.horizontal, tokens.spacingMd)
+        .padding(.top, tokens.spacingXs)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarThemed {
+            ToolbarItem(placement: .navigationBarLeading) {
+                Button(action: onDismiss) {
+                    Image(uiImage: images.close)
+                        .renderingMode(.template)
+                        .foregroundColor(Color(colors.buttonSecondaryText))
                 }
+                .accessibilityLabel(Text(L10n.Alert.Actions.cancel))
+                .accessibilityIdentifier("SheetHeaderCloseButton")
+            }
 
-                ToolbarItem(placement: .principal) {
-                    Text(L10n.Composer.ScheduleMessage.title)
-                        .font(fonts.bodyBold)
-                        .foregroundColor(Color(colors.navigationBarTitle))
-                        .accessibilityAddTraits(.isHeader)
-                }
+            ToolbarItem(placement: .principal) {
+                Text(L10n.Composer.ScheduleMessage.title)
+                    .font(fonts.bodyBold)
+                    .foregroundColor(Color(colors.navigationBarTitle))
+                    .accessibilityAddTraits(.isHeader)
+            }
 
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { viewModel.confirm() } label: {
-                        Image(uiImage: images.whiteCheckmark)
-                            .customizable()
-                            .frame(width: tokens.iconSizeMd, height: tokens.iconSizeMd)
-                            .foregroundColor(Color(colors.buttonPrimaryTextOnAccent))
-                    }
-                    .modifier(factory.styles.makeToolbarConfirmActionModifier(options: .init()))
-                    .disabled(!viewModel.canConfirm)
-                    .accessibilityLabel(Text(L10n.Composer.ScheduleMessage.title))
-                    .accessibilityIdentifier("SheetHeaderConfirmButton")
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { viewModel.confirm() } label: {
+                    Image(uiImage: images.whiteCheckmark)
+                        .customizable()
+                        .frame(width: tokens.iconSizeMd, height: tokens.iconSizeMd)
+                        .foregroundColor(Color(colors.buttonPrimaryTextOnAccent))
                 }
+                .modifier(factory.styles.makeToolbarConfirmActionModifier(options: .init()))
+                .disabled(!viewModel.canConfirm)
+                .accessibilityLabel(Text(L10n.Composer.ScheduleMessage.title))
+                .accessibilityIdentifier("SheetHeaderConfirmButton")
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ScheduledMessageCustomTimeView")
     }
 

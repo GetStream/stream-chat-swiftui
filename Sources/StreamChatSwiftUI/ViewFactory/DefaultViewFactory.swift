@@ -615,24 +615,19 @@ extension ViewFactory {
     public func makeScheduledMessageComposerActionsView(
         options: ScheduledMessageComposerActionsViewOptions
     ) -> some View {
-        let actions = InjectedValues[\.utils].scheduledMessagesConfig.supportedScheduledMessageComposerActions(
-            SupportedScheduledMessageComposerActionsOptions(
-                channel: options.channel,
-                onSchedule: options.onSchedule,
-                onCustomTime: options.onCustomTime
-            )
-        )
-        return ScheduledMessageComposerActionsView(
-            actions: actions,
-            reachedLimit: options.reachedLimit,
-            onDismiss: options.onDismiss
-        )
+        NavigationContainerView {
+            ScheduledMessageComposerActionsView(options: options)
+                .fittingSheetHeight()
+        }
     }
 
     public func makeScheduledMessageCustomTimeView(
         options: ScheduledMessageCustomTimeViewOptions
     ) -> some View {
-        ScheduledMessageCustomTimeView(factory: self, options: options)
+        NavigationContainerView {
+            ScheduledMessageCustomTimeView(factory: self, options: options)
+                .fittingSheetHeight(estimated: 540)
+        }
     }
 
     public func makeComposerVoiceRecordingInputView(
