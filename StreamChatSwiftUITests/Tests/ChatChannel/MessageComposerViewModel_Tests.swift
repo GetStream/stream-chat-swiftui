@@ -2972,44 +2972,34 @@ import XCTest
         XCTAssertFalse(viewModel.errorShown)
     }
 
-    func test_scheduleMessage_whenTheMessageIsNotSaved_showsTheErrorInTheSnackBar() {
+    func test_scheduleMessage_checksTheMessageBeforeScheduling() {
         let channelController = makeChannelController()
         let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
         viewModel.text = "Later"
 
         viewModel.scheduleMessage(at: Date().addingTimeInterval(3600))
-        channelController.scheduleMessage_completion?(.failure(ClientError.ScheduledMessageHasACommand()))
 
+        XCTAssertEqual(channelController.validateForScheduling_text, "Later")
+        XCTAssertEqual(channelController.scheduleMessageCallCount, 1)
+        XCTAssertNil(viewModel.snackBarText)
+    }
+
+    func test_scheduleMessage_whenTheMessageCantBeScheduled_showsTheErrorWithoutScheduling() {
+        let channelController = makeChannelController()
+        channelController.validateForScheduling_error = ClientError.ScheduledMessageHasACommand()
+        let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
+        viewModel.text = "Later"
+        viewModel.scheduledMessageComposerActionsSheetShown = true
+
+        viewModel.scheduleMessage(at: Date().addingTimeInterval(3600))
+
+        XCTAssertEqual(channelController.scheduleMessageCallCount, 0)
+        XCTAssertEqual(viewModel.text, "Later")
+        XCTAssertFalse(viewModel.isSendingMessage)
+        XCTAssertFalse(viewModel.scheduledMessageComposerActionsSheetShown)
         XCTAssertFalse(viewModel.errorShown)
         XCTAssertEqual(viewModel.snackBarText, "Commands can't be scheduled. Remove the / command to continue.")
         XCTAssertTrue(viewModel.snackBarShowsErrorIcon)
-    }
-
-    func test_scheduleMessage_whenTheServerFailsToScheduleTheSavedMessage_showsNoSnackBar() throws {
-        let channelController = makeChannelController()
-        let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
-        viewModel.text = "Later"
-        viewModel.scheduleMessage(at: Date().addingTimeInterval(3600))
-        let messageId = try XCTUnwrap(channelController.scheduleMessage_messageId)
-        channelController.channel_mock = .mock(
-            cid: channelController.cid ?? .unique,
-            scheduledMessages: [.mock(id: messageId, status: .failed)]
-        )
-
-        channelController.scheduleMessage_completion?(.failure(ClientError()))
-
-        XCTAssertNil(viewModel.snackBarText)
-    }
-
-    func test_scheduleMessage_whenOffline_showsNoSnackBar() {
-        let channelController = makeChannelController()
-        let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
-        viewModel.text = "Later"
-
-        viewModel.scheduleMessage(at: Date().addingTimeInterval(3600))
-        channelController.scheduleMessage_completion?(.failure(ClientError.ConnectionError()))
-
-        XCTAssertNil(viewModel.snackBarText)
     }
 
     func test_validateForScheduling_checksTheMessageInTheComposer() {
@@ -3030,7 +3020,6 @@ import XCTest
         let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
         viewModel.text = "Later"
         viewModel.scheduleMessage(at: Date().addingTimeInterval(3600))
-        let messageId = channelController.scheduleMessage_messageId
         let sendingFinished = expectation(description: "sending finished")
         let cancellable = viewModel.$isSendingMessage.first { !$0 }.sink { _ in sendingFinished.fulfill() }
         wait(for: [sendingFinished], timeout: defaultTimeout)
@@ -3039,7 +3028,7 @@ import XCTest
 
         viewModel.scheduleMessage(at: Date().addingTimeInterval(7200))
 
-        XCTAssertNotEqual(channelController.scheduleMessage_messageId, messageId)
+        XCTAssertEqual(channelController.scheduleMessageCallCount, 2)
     }
 
     // MARK: - private

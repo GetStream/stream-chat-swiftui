@@ -722,10 +722,10 @@ import SwiftUI
 
     /// Schedules the message in the composer to be sent at the given date.
     ///
-    /// The message is saved on the device first, so the sheets close and the composer is cleared without waiting for
-    /// the server. A message the server fails to schedule stays with the scheduled messages of the channel as failed.
-    /// Without a connection, it is scheduled once connected, or sent right away when its time has passed. The snack bar
-    /// shows why a message couldn't be saved.
+    /// The message is checked with `validateForScheduling(at:completion:)` first. The snack bar shows why a message
+    /// can't be scheduled. Then it is saved on the device, so the sheets close and the composer is cleared without
+    /// waiting for the server. A message the server fails to schedule stays with the scheduled messages of the channel
+    /// as failed. Without a connection, it is scheduled once connected, or sent right away when its time has passed.
     open func scheduleMessage(
         at date: Date,
         silent: Bool = false,
@@ -734,7 +734,22 @@ import SwiftUI
     ) {
         guard !isSendingMessage else { return }
         isSendingMessage = true
+        validateForScheduling(at: date) { [weak self] error in
+            guard let self else { return }
+            if let error {
+                failScheduling(error)
+            } else {
+                scheduleValidatedMessage(at: date, silent: silent, skipPush: skipPush, extraData: extraData)
+            }
+        }
+    }
 
+    private func scheduleValidatedMessage(
+        at date: Date,
+        silent: Bool,
+        skipPush: Bool,
+        extraData: [String: RawJSON]
+    ) {
         stopPreviewPlaybackIfNeeded()
         clearRemovedMentions()
         let attachments: [AnyAttachmentPayload]
@@ -745,16 +760,8 @@ import SwiftUI
             return
         }
 
-        let messageId = UUID().uuidString.lowercased()
-        let handleResult: @MainActor (Result<ScheduledMessage, Error>) -> Void = { [weak self] result in
-            // A message saved on the device stays with the scheduled messages of the channel as failed.
-            guard let self, case let .failure(error) = result, !(error is ClientError.ConnectionError),
-                  channelController.channel?.scheduledMessages.contains(where: { $0.id == messageId }) != true else { return }
-            showScheduleMessageError(error)
-        }
         if let messageController {
             messageController.scheduleReply(
-                messageId: messageId,
                 text: messageText,
                 attachments: attachments,
                 mentionedUserIds: mentionedUsers.map(\.id),
@@ -767,12 +774,10 @@ import SwiftUI
                 quotedMessageId: quotedMessage?.wrappedValue?.id,
                 skipPush: skipPush,
                 scheduledAt: date,
-                extraData: extraData,
-                completion: handleResult
+                extraData: extraData
             )
         } else {
             channelController.scheduleMessage(
-                messageId: messageId,
                 text: messageText,
                 silent: silent,
                 attachments: attachments,
@@ -784,8 +789,7 @@ import SwiftUI
                 quotedMessageId: quotedMessage?.wrappedValue?.id,
                 skipPush: skipPush,
                 scheduledAt: date,
-                extraData: extraData,
-                completion: handleResult
+                extraData: extraData
             )
         }
 
