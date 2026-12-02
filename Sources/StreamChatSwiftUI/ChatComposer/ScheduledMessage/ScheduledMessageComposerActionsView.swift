@@ -11,7 +11,6 @@ public struct ScheduledMessageComposerActionsView: View {
     @Injected(\.colors) private var colors
     @Injected(\.fonts) private var fonts
     @Injected(\.images) private var images
-    @Injected(\.tokens) private var tokens
 
     private let actions: [ScheduledMessageComposerAction]
     private let reachedLimit: Int?
