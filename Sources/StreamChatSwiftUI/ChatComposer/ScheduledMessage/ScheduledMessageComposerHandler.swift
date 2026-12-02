@@ -11,7 +11,16 @@ import StreamChat
 @MainActor final class ScheduledMessageComposerHandler: ObservableObject {
     @Published var actionsShown = false
     @Published var customTimeShown = false
-    private(set) var usage: ScheduledMessagesUsage?
+    @Published var listShown = false
+    @Published private(set) var usage: ScheduledMessagesUsage?
+    @Published private(set) var bannerState: ScheduledMessagesBannerState? {
+        didSet {
+            // A message that fails at its send time is only shown in the banner otherwise.
+            guard case let .failed(count) = bannerState else { return }
+            if case let .failed(oldCount) = oldValue, oldCount >= count { return }
+            ComposerAccessibilityAnnouncer.announce(L10n.Composer.ScheduledMessagesBanner.failed(count))
+        }
+    }
 
     // It is kept while the custom time view is shown, because the composer is cleared before the view is dismissed.
     private(set) var preview = ScheduledMessagePreview(title: "", subtitle: "")
@@ -20,9 +29,14 @@ import StreamChat
     @Injected(\.utils) private var utils
 
     private let channelController: ChatChannelController
+    // The thread of the composer, `nil` in the channel.
+    var threadId: MessageId?
+    private var sentMessageId: MessageId?
 
-    init(channelController: ChatChannelController) {
+    init(channelController: ChatChannelController, threadId: MessageId?) {
         self.channelController = channelController
+        self.threadId = threadId
+        bannerState = makeBannerState()
     }
 
     // MARK: - Scheduling
@@ -103,5 +117,96 @@ import StreamChat
 
     private func errorText(for error: Error) -> String {
         utils.scheduledMessagesConfig.failureFormatter.format(error, channel: channelController.channel, editing: false)
+    }
+
+    // MARK: - Banner
+
+    var listParentMessageId: MessageId? {
+        if case .limitReached = bannerState {
+            return nil
+        }
+        return threadId
+    }
+
+    func snackBarActionTitle(for snackBarText: String?) -> String? {
+        snackBarText == L10n.Composer.ScheduledMessagesBanner.sent ? L10n.Composer.ScheduledMessagesBanner.view : nil
+    }
+
+    func makeListViewModel() -> ScheduledMessageListViewModel? {
+        guard let cid = channelController.cid else { return nil }
+        return ViewModelsFactory.makeScheduledMessageListViewModel(
+            scheduledMessageListController: channelController.client.scheduledMessageListController(
+                query: .init(filter: .equal(.cid, to: cid))
+            ),
+            parentMessageId: listParentMessageId
+        )
+    }
+
+    func updateBannerState() {
+        let state = makeBannerState()
+        if state != bannerState {
+            bannerState = state
+        }
+    }
+
+    /// Returns what the composer shows for the event, `nil` when it shows nothing.
+    func eventReceived(_ event: any Event) -> EventNotice? {
+        if let event = event as? ScheduledMessageSentEvent, event.isSentNow, event.cid == channelController.cid {
+            return sentMessageNotice(for: event)
+        }
+        return nil
+    }
+
+    func jumpToSentMessage() {
+        guard let sentMessageId else { return }
+        let request = JumpToMessageRequest(
+            cid: channelController.cid,
+            parentMessageId: threadId,
+            messageId: sentMessageId
+        )
+        NotificationCenter.default.post(name: .jumpToMessageNotification, object: request)
+    }
+
+    private func makeBannerState() -> ScheduledMessagesBannerState? {
+        guard let channel = channelController.channel else { return nil }
+        let scheduledMessages = channel.scheduledMessages.filter {
+            threadId == nil || $0.message.parentMessageId == threadId
+        }
+        let pending = scheduledMessages.filter { $0.status != .failed }
+        if pending.count < scheduledMessages.count {
+            return .failed(count: scheduledMessages.count - pending.count)
+        }
+        // Failed messages show without the capability too, for example in a frozen channel, so they stay reachable.
+        guard channel.canScheduleMessage else { return nil }
+        // The limit is for the whole channel, also in a thread.
+        let channelCount = channel.scheduledMessages.filter { $0.status != .failed }.count
+        if let limit = channel.config.scheduledMessagesMaxPerChannel, channelCount > 0, channelCount >= limit {
+            return .limitReached(count: channelCount, limit: limit)
+        }
+        if pending.count > 1 {
+            return .multiple(count: pending.count)
+        }
+        return pending.first.map { .single(scheduledAt: $0.scheduledAt) }
+    }
+
+    private func sentMessageNotice(for event: ScheduledMessageSentEvent) -> EventNotice? {
+        let message = event.scheduledMessage.message
+        let isInMessageList: Bool
+        if let threadId {
+            isInMessageList = message.parentMessageId == threadId
+        } else {
+            isInMessageList = message.parentMessageId == nil || message.showReplyInChannel
+        }
+        guard isInMessageList else { return nil }
+        sentMessageId = event.messageId
+        return .sent
+    }
+}
+
+extension ScheduledMessageComposerHandler {
+    /// What the composer shows for an event of a scheduled message.
+    enum EventNotice {
+        /// A scheduled message of the message list was sent.
+        case sent
     }
 }
