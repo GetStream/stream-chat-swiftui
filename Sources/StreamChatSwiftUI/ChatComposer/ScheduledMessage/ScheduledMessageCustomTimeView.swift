@@ -37,9 +37,10 @@ public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
         onDismiss = options.onDismiss
         _viewModel = StateObject(
             wrappedValue: viewModel ?? ScheduledMessageCustomTimeViewModel(
-                channel: options.channel,
                 usage: options.usage,
-                validate: options.validate,
+                channelController: options.channelController,
+                text: options.text,
+                quotedMessageId: options.quotedMessageId,
                 onSchedule: options.onSchedule
             )
         )

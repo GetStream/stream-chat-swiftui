@@ -6,6 +6,7 @@ import SnapshotTesting
 @testable import StreamChat
 import StreamChatCommonUI
 @testable import StreamChatSwiftUI
+@testable import StreamChatTestTools
 import StreamSwiftTestHelpers
 import SwiftUI
 import XCTest
@@ -17,6 +18,11 @@ import XCTest
         title: "Message to Maya Ross",
         subtitle: "Heads up: the launch moved to Monday."
     )
+    private lazy var channelController: ChannelControllerSpy = {
+        let controller = ChannelControllerSpy(channelQuery: .init(cid: .unique), channelListQuery: nil, client: chatClient)
+        controller.channel_mock = .mock(cid: .unique)
+        return controller
+    }()
 
     override func setUp() {
         super.setUp()
@@ -90,21 +96,30 @@ import XCTest
     }
 
     func test_viewModel_whenTheDateChanges_checksTheNewTime() {
-        var checkedDates: [Date] = []
-        let newTimeChecked = expectation(description: "new time checked")
-        let viewModel = makeViewModel(validate: { date, completion in
-            checkedDates.append(date)
-            if checkedDates.count == 2 {
-                newTimeChecked.fulfill()
-            }
-            completion(nil)
-        })
+        let viewModel = makeViewModel()
         let date = Date().addingTimeInterval(7200).roundedToMinute(.down)
+        let newTimeChecked = expectation(description: "new time checked")
+        let cancellable = channelController.$validateForScheduling_dates
+            .first { $0.last == date }
+            .sink { _ in newTimeChecked.fulfill() }
 
         viewModel.date = date
 
         wait(for: [newTimeChecked], timeout: defaultTimeout)
-        XCTAssertEqual(checkedDates.last, date)
+        cancellable.cancel()
+    }
+
+    func test_viewModel_checksTheTextAndTheQuotedMessage() {
+        _ = ScheduledMessageCustomTimeViewModel(
+            usage: usage,
+            channelController: channelController,
+            text: "Later",
+            quotedMessageId: "quoted",
+            onSchedule: { _ in }
+        )
+
+        XCTAssertEqual(channelController.validateForScheduling_text, "Later")
+        XCTAssertEqual(channelController.validateForScheduling_quotedMessageId, "quoted")
     }
 
     func test_viewModel_confirm_whenTheSDKAcceptsTheTime_schedulesAtThePickedMinute() {
@@ -118,12 +133,11 @@ import XCTest
     }
 
     func test_viewModel_confirm_whenTheSDKRefusesTheTime_showsTheErrorWithoutScheduling() {
-        var error: Error?
         var scheduledDate: Date?
-        let viewModel = makeViewModel(validate: { _, completion in completion(error) }, onSchedule: { scheduledDate = $0 })
+        let viewModel = makeViewModel(onSchedule: { scheduledDate = $0 })
         XCTAssertTrue(viewModel.canConfirm)
 
-        error = ClientError.ScheduledMessageIsTooFarAhead(maxLeadTime: 3600)
+        channelController.validateForScheduling_error = ClientError.ScheduledMessageIsTooFarAhead(maxLeadTime: 3600)
         viewModel.confirm()
 
         XCTAssertNil(scheduledDate)
@@ -133,10 +147,9 @@ import XCTest
 
     func test_viewModel_errorText_usesTheValidationErrorFormatter() {
         streamChat?.utils.scheduledMessagesConfig.validationErrorFormatter = ValidationErrorFormatter_Mock()
+        channelController.validateForScheduling_error = ClientError.ScheduledMessageIsTooFarAhead(maxLeadTime: 3600)
 
-        let viewModel = makeViewModel(validate: { _, completion in
-            completion(ClientError.ScheduledMessageIsTooFarAhead(maxLeadTime: 3600))
-        })
+        let viewModel = makeViewModel()
 
         XCTAssertEqual(viewModel.errorText, "Formatted error")
     }
@@ -151,9 +164,8 @@ import XCTest
 
     func test_viewModel_note_withoutAChannelLimit_isTheTimeZone() {
         let viewModel = ScheduledMessageCustomTimeViewModel(
-            channel: .mock(cid: .unique),
             usage: nil,
-            validate: { _, completion in completion(nil) },
+            channelController: channelController,
             onSchedule: { _ in }
         )
         let timeZone = TimeZone(secondsFromGMT: 2 * 3600)!
@@ -164,11 +176,12 @@ import XCTest
 
     // MARK: - private
 
-    private func makeViewModel(
-        validate: @escaping @MainActor (Date, @escaping @MainActor (Error?) -> Void) -> Void = { _, completion in completion(nil) },
-        onSchedule: @escaping @MainActor (Date) -> Void = { _ in }
-    ) -> ScheduledMessageCustomTimeViewModel {
-        ScheduledMessageCustomTimeViewModel(channel: .mock(cid: .unique), usage: usage, validate: validate, onSchedule: onSchedule)
+    private func makeViewModel(onSchedule: @escaping @MainActor (Date) -> Void = { _ in }) -> ScheduledMessageCustomTimeViewModel {
+        ScheduledMessageCustomTimeViewModel(
+            usage: usage,
+            channelController: channelController,
+            onSchedule: onSchedule
+        )
     }
 
     private func makeView(
@@ -178,21 +191,20 @@ import XCTest
         error: Error? = nil
     ) -> some View {
         // The mocked config has no max lead time. A date in a far month keeps today out of the calendar.
-        let channel = ChatChannel.mock(cid: .unique, config: config)
+        channelController.channel_mock = .mock(cid: .unique, config: config)
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 2 * 3600)!
+        channelController.validateForScheduling_error = error
         let options = ScheduledMessageCustomTimeViewOptions(
-            channel: channel,
             usage: usage,
             preview: preview,
-            validate: { _, completion in completion(error) },
+            channelController: channelController,
             onSchedule: { _ in },
             onDismiss: {}
         )
         let viewModel = ScheduledMessageCustomTimeViewModel(
-            channel: channel,
             usage: usage,
-            validate: options.validate,
+            channelController: options.channelController,
             onSchedule: options.onSchedule
         )
         viewModel.date = calendar.date(from: DateComponents(year: 2030, month: 1, day: 15, hour: 9))!
@@ -210,5 +222,26 @@ import XCTest
 private final class ValidationErrorFormatter_Mock: ScheduledMessageValidationErrorFormatter {
     func format(_ error: Error, channel: ChatChannel) -> String {
         "Formatted error"
+    }
+}
+
+private final class ChannelControllerSpy: ChatChannelController_Mock {
+    @Published var validateForScheduling_dates: [Date?] = []
+
+    override func validateForScheduling(
+        text: String? = nil,
+        quotedMessageId: MessageId? = nil,
+        scheduledAt: Date? = nil,
+        editing scheduledMessageId: String? = nil,
+        completion: @escaping @MainActor (Error?) -> Void
+    ) {
+        validateForScheduling_dates.append(scheduledAt)
+        super.validateForScheduling(
+            text: text,
+            quotedMessageId: quotedMessageId,
+            scheduledAt: scheduledAt,
+            editing: scheduledMessageId,
+            completion: completion
+        )
     }
 }

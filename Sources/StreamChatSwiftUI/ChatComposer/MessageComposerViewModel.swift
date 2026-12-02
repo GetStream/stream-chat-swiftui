@@ -264,7 +264,7 @@ import SwiftUI
     /// Whether the message mentions everyone in the channel (`@channel`).
     public var mentionsChannel = false
     
-    private var messageText: String {
+    var messageText: String {
         if let composerCommand,
            let displayInfo = composerCommand.displayInfo,
            displayInfo.isInstant == true {

@@ -390,10 +390,11 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
             .sheet(isPresented: $viewModel.scheduledMessageCustomTimeShown) {
                 factory.makeScheduledMessageCustomTimeView(
                     options: ScheduledMessageCustomTimeViewOptions(
-                        channel: channel,
                         usage: viewModel.scheduledMessagesUsage,
                         preview: viewModel.scheduledMessagePreview,
-                        validate: { viewModel.validateForScheduling(at: $0, completion: $1) },
+                        channelController: viewModel.channelController,
+                        text: viewModel.messageText,
+                        quotedMessageId: viewModel.quotedMessage?.wrappedValue?.id,
                         onSchedule: { viewModel.scheduleMessage(at: $0) },
                         onDismiss: { viewModel.scheduledMessageCustomTimeShown = false }
                     )
