@@ -307,13 +307,13 @@ public final class SendMessageButtonOptions: Sendable {
 
 // MARK: - Schedule Message Options
 
-/// Options for creating the list of actions in the schedule message sheet.
+/// Options for getting the supported scheduled message composer actions.
 public final class SupportedScheduledMessageComposerActionsOptions: Sendable {
     /// The channel the message is scheduled in.
     public let channel: ChatChannel
     /// Schedules the message at the given date.
     public let onSchedule: @MainActor (Date) -> Void
-    /// Shows the sheet for picking a custom time.
+    /// Shows the view for picking a custom time.
     public let onCustomTime: @MainActor () -> Void
 
     public init(
@@ -327,7 +327,7 @@ public final class SupportedScheduledMessageComposerActionsOptions: Sendable {
     }
 }
 
-/// Options for creating the schedule message sheet.
+/// Options for creating the scheduled message composer actions view.
 public final class ScheduledMessageComposerActionsViewOptions: Sendable {
     /// The channel the message is scheduled in.
     public let channel: ChatChannel
@@ -335,9 +335,9 @@ public final class ScheduledMessageComposerActionsViewOptions: Sendable {
     public let reachedLimit: Int?
     /// Schedules the message at the given date.
     public let onSchedule: @MainActor (Date) -> Void
-    /// Shows the sheet for picking a custom time.
+    /// Shows the view for picking a custom time.
     public let onCustomTime: @MainActor () -> Void
-    /// Callback when the sheet is dismissed.
+    /// Dismisses the view.
     public let onDismiss: @MainActor () -> Void
 
     public init(
@@ -355,7 +355,7 @@ public final class ScheduledMessageComposerActionsViewOptions: Sendable {
     }
 }
 
-/// The preview of the message shown in the schedule message custom time sheet.
+/// The preview of the message shown in the scheduled message custom time view.
 public struct ScheduledMessagePreview: Sendable {
     /// The title, for example "Message to General".
     public let title: String
@@ -379,20 +379,21 @@ public struct ScheduledMessagePreview: Sendable {
     }
 }
 
-/// Options for creating the sheet for picking a custom time to send a scheduled message at.
+/// Options for creating the scheduled message custom time view.
 public final class ScheduledMessageCustomTimeViewOptions: Sendable {
     /// The channel the message is scheduled in.
     public let channel: ChatChannel
-    /// How many scheduled messages the current user has, next to the limits of the app.
+    /// How many scheduled messages the current user has, and the limits of the app.
     public let usage: ScheduledMessagesUsage?
     /// The preview of the message.
     public let preview: ScheduledMessagePreview
-    /// Checks the message at the given date with the checks the SDK runs on the device before saving it, for example
-    /// with `ChatChannelController.validateForScheduling`, and completes with the error, if there is one.
+    /// Validates the message for scheduling at the given date, for example with
+    /// `ChatChannelController.validateForScheduling`, and completes with the error, or `nil` when the message can be
+    /// scheduled.
     public let validate: @MainActor (Date, @escaping @MainActor (Error?) -> Void) -> Void
-    /// Schedules the message at the given date and closes the sheet, without waiting for the server.
+    /// Schedules the message at the given date and dismisses the view, without waiting for the server.
     public let onSchedule: @MainActor (Date) -> Void
-    /// Callback when the sheet is dismissed.
+    /// Dismisses the view.
     public let onDismiss: @MainActor () -> Void
 
     public init(

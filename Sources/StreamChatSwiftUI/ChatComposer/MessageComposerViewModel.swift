@@ -138,11 +138,12 @@ import SwiftUI
 
     @Published public var filePickerShown = false
     @Published public var cameraPickerShown = false
-    /// A Boolean value indicating whether the schedule message sheet is shown.
-    @Published public var scheduledMessageComposerActionsSheetShown = false
-    /// A Boolean value indicating whether the sheet for picking a custom time is shown on top of the schedule message sheet.
-    @Published public var scheduledMessageCustomTimeSheetShown = false
-    /// The scheduled messages usage read when the schedule message sheet was opened.
+    /// A Boolean value indicating whether the view for picking when to send the message is shown.
+    @Published public var scheduledMessageComposerActionsShown = false
+    /// A Boolean value indicating whether the view for picking a custom time is shown.
+    @Published public var scheduledMessageCustomTimeShown = false
+    /// How many scheduled messages the current user has, and the limits of the app. It is read when
+    /// `showScheduledMessageComposerActions()` is called.
     @Published public private(set) var scheduledMessagesUsage: ScheduledMessagesUsage?
     @Published public var errorShown = false
     @Published public var showReplyInChannel = false
@@ -177,7 +178,7 @@ import SwiftUI
     
     @Published public var audioRecordingInfo = AudioRecordingInfo.initial
     @Published public var snackBarText: String?
-    /// A Boolean value indicating whether the snack bar shows the error icon, for an error.
+    /// A Boolean value indicating whether the snack bar text is an error, which adds the error icon.
     public var snackBarShowsErrorIcon: Bool {
         snackBarText != nil && snackBarText == errorSnackBarText
     }
@@ -193,8 +194,8 @@ import SwiftUI
     public var editedMessage: Binding<ChatMessage?>?
     public var willSendMessage: (() -> Void)?
 
-    /// The preview of the message in the custom time sheet. It is kept while the sheet is shown, because the composer is
-    /// cleared before the sheet is gone.
+    /// The preview of the message in the custom time view. It is kept while the view is shown, because the composer is
+    /// cleared before the view is dismissed.
     public private(set) var scheduledMessagePreview = ScheduledMessagePreview(title: "", subtitle: "")
 
     /// When `true`, the next completed recording is automatically sent via `sendMessage()`.
@@ -642,16 +643,16 @@ import SwiftUI
 
     // MARK: - Scheduling
 
-    /// A Boolean value indicating whether the current user has capability to schedule messages.
+    /// A Boolean value indicating whether the current user can schedule messages in the channel.
     public var canScheduleMessage: Bool {
         channelController.channel?.canScheduleMessage ?? false
     }
 
-    /// Shows the sheet for picking when the message in the composer is sent.
+    /// Shows the view for picking when the message in the composer is sent.
     ///
-    /// A message which can't be scheduled, for example a slash command, shows why in the snack bar instead. A reached
-    /// limit shows the sheet with its options disabled.
-    open func showScheduledMessageComposerActionsSheet() {
+    /// When the message can't be scheduled, for example a slash command, the snack bar shows why and the view isn't
+    /// shown. When the limit of scheduled messages is reached, the view is shown with its actions disabled.
+    open func showScheduledMessageComposerActions() {
         channelController.validateForScheduling(
             text: messageText,
             quotedMessageId: quotedMessage?.wrappedValue?.id
@@ -659,23 +660,23 @@ import SwiftUI
             guard let self else { return }
             switch error {
             case nil, is ClientError.ScheduledMessagesChannelLimitReached, is ClientError.ScheduledMessagesUserLimitReached:
-                showScheduledMessageComposerActionsSheetWithUsage()
+                showScheduledMessageComposerActionsWithUsage()
             case let error?:
                 showScheduleMessageError(error)
             }
         }
     }
 
-    private func showScheduledMessageComposerActionsSheetWithUsage() {
+    private func showScheduledMessageComposerActionsWithUsage() {
         channelController.scheduledMessagesUsage { [weak self] result in
             guard let self else { return }
             // Without the usage the sheet opens with no limit. Scheduling still checks the limits.
             scheduledMessagesUsage = try? result.get()
-            scheduledMessageComposerActionsSheetShown = true
+            scheduledMessageComposerActionsShown = true
         }
     }
 
-    /// The limit of scheduled messages that was reached when the schedule message sheet was opened.
+    /// The limit of scheduled messages that `scheduledMessagesUsage` has reached. `nil` when a message can be scheduled.
     public var reachedScheduledMessagesLimit: Int? {
         guard let usage = scheduledMessagesUsage else { return nil }
         if let limit = usage.channelLimit, usage.channelCount >= limit {
@@ -687,8 +688,8 @@ import SwiftUI
         return nil
     }
 
-    /// Shows the sheet for picking a custom time on top of the schedule message sheet.
-    open func showScheduledMessageCustomTimeSheet() {
+    /// Shows the view for picking a custom time.
+    open func showScheduledMessageCustomTime() {
         let resolver = MessageAttachmentPreviewResolver(assets: totalAddedAssets)
         let text = messageText.trimmingCharacters(in: .whitespacesAndNewlines)
         let title: String
@@ -706,11 +707,12 @@ import SwiftUI
             icon: resolver.previewIcon,
             thumbnail: resolver.previewThumbnail
         )
-        scheduledMessageCustomTimeSheetShown = true
+        scheduledMessageCustomTimeShown = true
     }
 
-    /// Checks the message in the composer at the given date with the checks the SDK runs on the device before
-    /// scheduling it, and completes with the error, if there is one.
+    /// Validates the message in the composer for scheduling at the given date. These are the checks the SDK runs on
+    /// the device before it saves a scheduled message. Completes with the error, or `nil` when the message can be
+    /// scheduled.
     open func validateForScheduling(at date: Date, completion: @escaping @MainActor (Error?) -> Void) {
         channelController.validateForScheduling(
             text: messageText,
@@ -722,10 +724,10 @@ import SwiftUI
 
     /// Schedules the message in the composer to be sent at the given date.
     ///
-    /// The message is checked with `validateForScheduling(at:completion:)` first. The snack bar shows why a message
-    /// can't be scheduled. Then it is saved on the device, so the sheets close and the composer is cleared without
-    /// waiting for the server. A message the server fails to schedule stays with the scheduled messages of the channel
-    /// as failed. Without a connection, it is scheduled once connected, or sent right away when its time has passed.
+    /// The message is first checked with `validateForScheduling(at:completion:)`. When it can't be scheduled, the snack
+    /// bar shows why. Otherwise it is saved on the device, and the composer is cleared without waiting for the server.
+    /// A message the server fails to schedule stays with the scheduled messages of the channel as failed. Without a
+    /// connection, the message is scheduled once connected, or sent right away when its time has passed.
     open func scheduleMessage(
         at date: Date,
         silent: Bool = false,
@@ -793,8 +795,8 @@ import SwiftUI
             )
         }
 
-        scheduledMessageCustomTimeSheetShown = false
-        scheduledMessageComposerActionsSheetShown = false
+        scheduledMessageCustomTimeShown = false
+        scheduledMessageComposerActionsShown = false
         clearInputData()
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.clearTextDelay) { [weak self] in
             self?.quotedMessage?.wrappedValue = nil
@@ -805,8 +807,8 @@ import SwiftUI
 
     private func failScheduling(_ error: Error) {
         isSendingMessage = false
-        scheduledMessageCustomTimeSheetShown = false
-        scheduledMessageComposerActionsSheetShown = false
+        scheduledMessageCustomTimeShown = false
+        scheduledMessageComposerActionsShown = false
         showScheduleMessageError(error)
     }
 

@@ -6,7 +6,7 @@ import Combine
 import StreamChat
 import SwiftUI
 
-/// The content of the sheet for picking a custom date and time to send a scheduled message at.
+/// A view for picking a custom date and time to send a scheduled message at.
 ///
 /// It sets a title and toolbar items, so it is shown inside a navigation container.
 public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
@@ -24,11 +24,11 @@ public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
     private let preview: ScheduledMessagePreview
     private let onDismiss: @MainActor () -> Void
 
-    /// Creates the content of the sheet.
+    /// Creates the view.
     /// - Parameters:
     ///   - factory: The view factory to create the icon and the thumbnail of the message preview.
-    ///   - options: The options of the sheet.
-    ///   - viewModel: The view model of the sheet. It is created from the options when `nil`.
+    ///   - options: The options of the view.
+    ///   - viewModel: The view model. It is created from the options when `nil`.
     public init(
         factory: Factory,
         options: ScheduledMessageCustomTimeViewOptions,

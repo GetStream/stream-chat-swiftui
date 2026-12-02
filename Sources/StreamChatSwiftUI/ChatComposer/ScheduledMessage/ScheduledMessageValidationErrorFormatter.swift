@@ -11,7 +11,7 @@ public protocol ScheduledMessageValidationErrorFormatter {
     /// - Parameters:
     ///   - error: The error of checking or scheduling the message, for example from
     ///   `ChatChannelController.validateForScheduling`.
-    ///   - channel: The channel the message is scheduled in. Its config has the limits some texts name.
+    ///   - channel: The channel the message is scheduled in. Its config has the limits that some texts mention.
     func format(_ error: Error, channel: ChatChannel) -> String
 }
 

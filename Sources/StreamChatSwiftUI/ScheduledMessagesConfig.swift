@@ -12,13 +12,14 @@ import StreamChatCommonUI
     /// A formatter that converts the date a scheduled message is sent at to textual representation.
     public var dateFormatter: ScheduledMessageDateFormatter
 
-    /// Returns the actions shown in the schedule message sheet, which opens with a long press on the send message button.
+    /// Returns the actions for picking when to send a message, shown after a long press on the send message button.
     public var supportedScheduledMessageComposerActions: @MainActor (SupportedScheduledMessageComposerActionsOptions) -> [ScheduledMessageComposerAction]
 
     /// A formatter that converts why a message can't be scheduled to textual representation, for example that the
     /// picked time is too soon.
     public var validationErrorFormatter: ScheduledMessageValidationErrorFormatter
 
+    /// Creates the configuration. The SDK's default formatters and actions are used for the parameters that are left out.
     public init(
         dateFormatter: ScheduledMessageDateFormatter = DefaultScheduledMessageDateFormatter(),
         supportedScheduledMessageComposerActions: @escaping @MainActor (SupportedScheduledMessageComposerActionsOptions) -> [ScheduledMessageComposerAction] = ScheduledMessageComposerAction.defaultActions(for:),

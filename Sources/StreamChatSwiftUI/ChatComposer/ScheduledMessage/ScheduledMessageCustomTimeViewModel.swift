@@ -6,12 +6,12 @@ import Combine
 import Foundation
 import StreamChat
 
-/// The view model of the sheet for picking a custom time to send a scheduled message at.
+/// The view model of `ScheduledMessageCustomTimeView`.
 @MainActor open class ScheduledMessageCustomTimeViewModel: ObservableObject {
     /// The picked date and time.
     ///
-    /// A picked time at or before the earliest time moves to a minute after it. The date picker picks the earliest time
-    /// when today is tapped after the time it shows has passed.
+    /// A time at or before the earliest time is moved to a minute after the earliest time. The date picker picks such a
+    /// time when today is tapped after the time it shows has passed.
     @Published public var date: Date {
         didSet {
             // The date picker keeps showing the time of the tapped day. A date set after it handled the tap redraws it.
@@ -28,7 +28,7 @@ import StreamChat
 
     /// The channel the message is scheduled in.
     public let channel: ChatChannel
-    /// How many scheduled messages the current user has, next to the limits of the app.
+    /// How many scheduled messages the current user has, and the limits of the app.
     public let usage: ScheduledMessagesUsage?
 
     @Injected(\.utils) private var utils
@@ -39,10 +39,11 @@ import StreamChat
     /// Creates the view model.
     /// - Parameters:
     ///   - channel: The channel the message is scheduled in. Its config has the earliest and the latest time.
-    ///   - usage: How many scheduled messages the current user has, next to the limits of the app.
-    ///   - validate: Checks the message at the given date with the checks the SDK runs on the device before saving it,
-    ///   for example with `ChatChannelController.validateForScheduling`, and completes with the error, if there is one.
-    ///   - onSchedule: Schedules the message at the given date and closes the sheet, without waiting for the server.
+    ///   - usage: How many scheduled messages the current user has, and the limits of the app.
+    ///   - validate: Validates the message for scheduling at the given date, for example with
+    ///   `ChatChannelController.validateForScheduling`, and completes with the error, or `nil` when the message can be
+    ///   scheduled.
+    ///   - onSchedule: Schedules the message at the given date and dismisses the view, without waiting for the server.
     public init(
         channel: ChatChannel,
         usage: ScheduledMessagesUsage?,
@@ -66,8 +67,8 @@ import StreamChat
         earliestDate...max(earliestDate, latestDate)
     }
 
-    /// The error to show, for example that the picked time is too soon or too far ahead. The SDK checks the message at
-    /// the picked time on the device, like before saving it.
+    /// The error to show, for example that the picked time is too soon or too far ahead. It is the result of `validate`
+    /// for the picked time. `nil` when the message can be scheduled.
     public var errorText: String? {
         validationError.map { utils.scheduledMessagesConfig.validationErrorFormatter.format($0, channel: channel) }
     }
@@ -96,8 +97,8 @@ import StreamChat
         self.latestDate = latestDate
     }
 
-    /// Schedules the message at the picked time, unless the SDK refuses it, for example when the time became too soon
-    /// while the sheet was open. It doesn't wait for the server.
+    /// Schedules the message at the picked time, unless validation fails, for example when the time became too soon
+    /// while the view was shown. It doesn't wait for the server.
     open func confirm() {
         updateDateLimits()
         let date = pickedDate

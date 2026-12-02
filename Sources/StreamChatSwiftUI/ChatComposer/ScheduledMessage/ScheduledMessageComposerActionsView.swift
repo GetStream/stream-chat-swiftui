@@ -4,7 +4,7 @@
 
 import SwiftUI
 
-/// The content of the sheet for picking when to send a scheduled message.
+/// A view for picking when to send a scheduled message.
 ///
 /// It sets a title and a toolbar item, so it is shown inside a navigation container.
 public struct ScheduledMessageComposerActionsView: View {
@@ -17,7 +17,7 @@ public struct ScheduledMessageComposerActionsView: View {
     private let reachedLimit: Int?
     private let onDismiss: @MainActor () -> Void
 
-    /// Creates the content of the sheet with the actions that ``ScheduledMessagesConfig`` returns for the options.
+    /// Creates the view with the actions that ``ScheduledMessagesConfig`` returns for the options.
     public init(options: ScheduledMessageComposerActionsViewOptions) {
         self.init(
             actions: InjectedValues[\.utils].scheduledMessagesConfig.supportedScheduledMessageComposerActions(
@@ -32,7 +32,7 @@ public struct ScheduledMessageComposerActionsView: View {
         )
     }
 
-    /// Creates the content of the sheet.
+    /// Creates the view.
     /// - Parameters:
     ///   - actions: The actions to pick from.
     ///   - reachedLimit: The limit of scheduled messages that was reached. The actions are disabled when it is set.

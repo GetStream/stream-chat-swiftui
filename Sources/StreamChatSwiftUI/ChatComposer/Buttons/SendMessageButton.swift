@@ -15,6 +15,11 @@ public struct SendMessageButton: View {
     var onTap: () -> Void
     var onLongPress: (() -> Void)?
 
+    /// Creates the send message button.
+    /// - Parameters:
+    ///   - enabled: Whether the button can be tapped.
+    ///   - onTap: Called when the button is tapped.
+    ///   - onLongPress: Called when the button is long pressed. When `nil`, the button has no long press.
     public init(
         enabled: Bool,
         onTap: @escaping () -> Void,

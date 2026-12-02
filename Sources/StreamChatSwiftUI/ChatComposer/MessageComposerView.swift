@@ -307,7 +307,7 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
             icon: viewModel.snackBarShowsErrorIcon ? images.snackBarError : nil,
             bottomOffset: composerHeight + tokens.spacingMd
         )
-        .sheet(isPresented: $viewModel.scheduledMessageComposerActionsSheetShown) {
+        .sheet(isPresented: $viewModel.scheduledMessageComposerActionsShown) {
             scheduledMessageComposerActionsSheet
         }
         .overlay(
@@ -373,7 +373,7 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
     
     private var onSendMessageLongPress: (@MainActor () -> Void)? {
         guard viewModel.canScheduleMessage else { return nil }
-        return { viewModel.showScheduledMessageComposerActionsSheet() }
+        return { viewModel.showScheduledMessageComposerActions() }
     }
 
     @ViewBuilder private var scheduledMessageComposerActionsSheet: some View {
@@ -383,11 +383,11 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
                     channel: channel,
                     reachedLimit: viewModel.reachedScheduledMessagesLimit,
                     onSchedule: { viewModel.scheduleMessage(at: $0) },
-                    onCustomTime: { viewModel.showScheduledMessageCustomTimeSheet() },
-                    onDismiss: { viewModel.scheduledMessageComposerActionsSheetShown = false }
+                    onCustomTime: { viewModel.showScheduledMessageCustomTime() },
+                    onDismiss: { viewModel.scheduledMessageComposerActionsShown = false }
                 )
             )
-            .sheet(isPresented: $viewModel.scheduledMessageCustomTimeSheetShown) {
+            .sheet(isPresented: $viewModel.scheduledMessageCustomTimeShown) {
                 factory.makeScheduledMessageCustomTimeView(
                     options: ScheduledMessageCustomTimeViewOptions(
                         channel: channel,
@@ -395,7 +395,7 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
                         preview: viewModel.scheduledMessagePreview,
                         validate: { viewModel.validateForScheduling(at: $0, completion: $1) },
                         onSchedule: { viewModel.scheduleMessage(at: $0) },
-                        onDismiss: { viewModel.scheduledMessageCustomTimeSheetShown = false }
+                        onDismiss: { viewModel.scheduledMessageCustomTimeShown = false }
                     )
                 )
             }
