@@ -201,9 +201,9 @@ import XCTest
         onSchedule: @escaping @MainActor (Date) -> Void = { _ in }
     ) -> ScheduledMessageCustomTimeViewModel {
         ScheduledMessageCustomTimeViewModel(
+            channelController: channelController,
             usage: usage,
             scheduledMessage: scheduledMessage,
-            channelController: channelController,
             onSchedule: onSchedule
         )
     }
@@ -221,9 +221,9 @@ import XCTest
         calendar.timeZone = TimeZone(secondsFromGMT: 2 * 3600)!
         channelController.validateForScheduling_error = error
         let viewModel = ScheduledMessageCustomTimeViewModel(
+            channelController: channelController,
             usage: usage,
             scheduledMessage: scheduledMessage,
-            channelController: channelController,
             onSchedule: { _ in }
         )
         viewModel.date = calendar.date(from: DateComponents(year: 2030, month: 1, day: 15, hour: 9))!

@@ -127,10 +127,10 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View {
     private func rescheduleSheet(for scheduledMessage: ScheduledMessage) -> some View {
         viewFactory.makeScheduledMessageCustomTimeView(
             options: ScheduledMessageCustomTimeViewOptions(
+                channelController: viewModel.channelController(of: scheduledMessage),
                 usage: viewModel.rescheduleUsage,
                 preview: viewModel.reschedulePreview(for: scheduledMessage),
                 scheduledMessage: scheduledMessage,
-                channelController: viewModel.channelController(of: scheduledMessage),
                 onSchedule: { viewModel.rescheduleConfirmed(at: $0) },
                 onDismiss: { viewModel.rescheduledScheduledMessage = nil }
             )

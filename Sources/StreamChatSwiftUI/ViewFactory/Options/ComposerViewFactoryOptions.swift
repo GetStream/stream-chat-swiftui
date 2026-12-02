@@ -390,9 +390,6 @@ public final class ScheduledMessageCustomTimeViewOptions: Sendable {
     public let preview: ScheduledMessagePreview
     /// The scheduled message to reschedule. When `nil`, a new message is scheduled.
     public let scheduledMessage: ScheduledMessage?
-    /// The controller of the channel the message is scheduled in, which checks the message for scheduling at the
-    /// picked time.
-    public let channelController: ChatChannelController
     /// The text of the message, which can't be a slash command. `nil` checks the text and the quote of
     /// `scheduledMessage`, and nothing for a new message.
     public let text: String?
@@ -408,7 +405,6 @@ public final class ScheduledMessageCustomTimeViewOptions: Sendable {
         usage: ScheduledMessagesUsage?,
         preview: ScheduledMessagePreview,
         scheduledMessage: ScheduledMessage? = nil,
-        channelController: ChatChannelController,
         text: String? = nil,
         quotedMessageId: MessageId? = nil,
         onSchedule: @escaping @MainActor (Date) -> Void,
@@ -418,7 +414,6 @@ public final class ScheduledMessageCustomTimeViewOptions: Sendable {
         self.usage = usage
         self.preview = preview
         self.scheduledMessage = scheduledMessage
-        self.channelController = channelController
         self.text = text
         self.quotedMessageId = quotedMessageId
         self.onSchedule = onSchedule

@@ -36,27 +36,27 @@ import StreamChat
 
     /// Creates the view model.
     /// - Parameters:
+    ///   - channelController: The controller of the channel the message is scheduled in. The config of its channel has
+    ///   the earliest and the latest time, and it checks the message for scheduling at the picked time.
     ///   - usage: How many scheduled messages the current user has, and the limits of the app.
     ///   - scheduledMessage: The scheduled message to reschedule, `nil` for a new message. The picker starts at its date.
     ///   A date that is too soon is kept, so the view shows why it can't be confirmed. The picker starts at tomorrow
     ///   09:00 for a new message, and for a date in the past, like that of a failed message.
-    ///   - channelController: The controller of the channel the message is scheduled in. The config of its channel has
-    ///   the earliest and the latest time, and it checks the message for scheduling at the picked time.
     ///   - text: The text of the message, which can't be a slash command. `nil` checks the text and the quote of
     ///   `scheduledMessage`, and nothing for a new message.
     ///   - quotedMessageId: The quoted message, which can't be deleted. `nil` isn't checked.
     ///   - onSchedule: Schedules the message at the given date and dismisses the view, without waiting for the server.
     public init(
+        channelController: ChatChannelController,
         usage: ScheduledMessagesUsage?,
         scheduledMessage: ScheduledMessage? = nil,
-        channelController: ChatChannelController,
         text: String? = nil,
         quotedMessageId: MessageId? = nil,
         onSchedule: @escaping @MainActor (Date) -> Void
     ) {
+        self.channelController = channelController
         self.usage = usage
         scheduledMessageId = scheduledMessage?.id
-        self.channelController = channelController
         self.text = text
         self.quotedMessageId = quotedMessageId
         self.onSchedule = onSchedule
