@@ -25,25 +25,19 @@ public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
     /// Creates the view.
     /// - Parameters:
     ///   - factory: The view factory to create the icon and the thumbnail of the message preview.
-    ///   - options: The options of the view.
-    ///   - viewModel: The view model. It is created from the options when `nil`.
+    ///   - viewModel: The view model providing the data. It is created once, when the view first appears.
+    ///   - preview: The preview of the message.
+    ///   - onDismiss: Dismisses the view.
     public init(
         factory: Factory,
-        options: ScheduledMessageCustomTimeViewOptions,
-        viewModel: ScheduledMessageCustomTimeViewModel? = nil
+        viewModel: @autoclosure @escaping () -> ScheduledMessageCustomTimeViewModel,
+        preview: ScheduledMessagePreview,
+        onDismiss: @escaping @MainActor () -> Void
     ) {
         self.factory = factory
-        preview = options.preview
-        onDismiss = options.onDismiss
-        _viewModel = StateObject(
-            wrappedValue: viewModel ?? ScheduledMessageCustomTimeViewModel(
-                usage: options.usage,
-                channelController: options.channelController,
-                text: options.text,
-                quotedMessageId: options.quotedMessageId,
-                onSchedule: options.onSchedule
-            )
-        )
+        _viewModel = StateObject(wrappedValue: viewModel())
+        self.preview = preview
+        self.onDismiss = onDismiss
     }
 
     public var body: some View {

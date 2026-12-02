@@ -636,8 +636,19 @@ extension ViewFactory {
         options: ScheduledMessageCustomTimeViewOptions
     ) -> some View {
         NavigationContainerView {
-            ScheduledMessageCustomTimeView(factory: self, options: options)
-                .fittingSheetHeight()
+            ScheduledMessageCustomTimeView(
+                factory: self,
+                viewModel: ScheduledMessageCustomTimeViewModel(
+                    usage: options.usage,
+                    channelController: options.channelController,
+                    text: options.text,
+                    quotedMessageId: options.quotedMessageId,
+                    onSchedule: options.onSchedule
+                ),
+                preview: options.preview,
+                onDismiss: options.onDismiss
+            )
+            .fittingSheetHeight()
         }
     }
 

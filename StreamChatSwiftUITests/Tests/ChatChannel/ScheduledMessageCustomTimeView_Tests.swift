@@ -195,22 +195,20 @@ import XCTest
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 2 * 3600)!
         channelController.validateForScheduling_error = error
-        let options = ScheduledMessageCustomTimeViewOptions(
-            usage: usage,
-            preview: preview,
-            channelController: channelController,
-            onSchedule: { _ in },
-            onDismiss: {}
-        )
         let viewModel = ScheduledMessageCustomTimeViewModel(
             usage: usage,
-            channelController: options.channelController,
-            onSchedule: options.onSchedule
+            channelController: channelController,
+            onSchedule: { _ in }
         )
         viewModel.date = calendar.date(from: DateComponents(year: 2030, month: 1, day: 15, hour: 9))!
         return NavigationContainerView {
-            ScheduledMessageCustomTimeView(factory: DefaultViewFactory.shared, options: options, viewModel: viewModel)
-                .fittingSheetHeight()
+            ScheduledMessageCustomTimeView(
+                factory: DefaultViewFactory.shared,
+                viewModel: viewModel,
+                preview: preview,
+                onDismiss: {}
+            )
+            .fittingSheetHeight()
         }
         .environment(\.calendar, calendar)
         .environment(\.locale, Locale(identifier: "en_US"))
