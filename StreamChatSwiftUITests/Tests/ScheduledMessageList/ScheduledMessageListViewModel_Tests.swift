@@ -328,18 +328,17 @@ import XCTest
 
     // MARK: - Channel name
 
-    func test_channelName_followsTheDefaultChannelNamer() {
-        let me: ChatChannelMember = .mock(id: "me", name: "Me")
-        let ann: ChatChannelMember = .mock(id: "ann", name: "Ann")
-        let bob: ChatChannelMember = .mock(id: "bob", name: "Bob")
-        let cid: ChatChannelMember = .mock(id: "cid", name: "Cid")
-        XCTAssertEqual(channelName(name: "SDK Design", memberCount: 12, members: [me]), "SDK Design")
-        XCTAssertEqual(channelName(isDirectMessage: false, memberCount: 12, members: [me, ann]), "group")
-        XCTAssertEqual(channelName(memberCount: 2, members: [me, ann]), "Ann")
-        XCTAssertEqual(channelName(memberCount: 3, members: [me, bob, ann]), "Ann \(L10n.Channel.Name.and) Bob")
-        XCTAssertEqual(channelName(memberCount: 6, members: [me, cid, bob, ann]), "Ann, Bob \(L10n.Channel.Name.andXMore(3))")
-        XCTAssertEqual(channelName(memberCount: 1, members: [me]), "Me")
-        XCTAssertEqual(channelName(memberCount: 0, members: []), "")
+    func test_channelName_usesTheChannelNameFormatter() {
+        streamChat?.utils.channelNameFormatter = ScheduledChannelNameFormatter(name: "Ann and Bob")
+
+        XCTAssertEqual(ScheduledMessage.mock().channelName(currentUserId: "me"), "Ann and Bob")
+    }
+
+    func test_channelName_withoutAFormattedName_usesTheChannelId() {
+        streamChat?.utils.channelNameFormatter = ScheduledChannelNameFormatter(name: nil)
+        let scheduledMessage = ScheduledMessage.mock(cid: ChannelId(type: .messaging, id: "group"))
+
+        XCTAssertEqual(scheduledMessage.channelName(currentUserId: "me"), "group")
     }
 
     // MARK: - Reschedule
@@ -508,17 +507,6 @@ import XCTest
 
     // MARK: - Helpers
 
-    private func channelName(
-        isDirectMessage: Bool = true,
-        name: String? = nil,
-        memberCount: Int,
-        members: [ChatChannelMember]
-    ) -> String {
-        let cid = ChannelId(type: .messaging, id: isDirectMessage ? "!members-abc" : "group")
-        let scheduledMessage = ScheduledMessage.mock(cid: cid, channelName: name, channelMemberCount: memberCount, channelMembers: members)
-        return scheduledMessage.channelName(currentUserId: "me")
-    }
-
     private func load(_ scheduledMessages: [ScheduledMessage]) {
         controller.scheduledMessages_mock = scheduledMessages
         controller.hasLoadedAllScheduledMessages_mock = true
@@ -547,5 +535,17 @@ private final class ChannelControllerFactory_Mock: ChannelControllerFactory {
     override func makeChannelController(for channelId: ChannelId) -> ChatChannelController {
         makeChannelController_channelIds.append(channelId)
         return channelController ?? super.makeChannelController(for: channelId)
+    }
+}
+
+private struct ScheduledChannelNameFormatter: ChannelNameFormatter {
+    let name: String?
+
+    func format(channel: ChatChannel, forCurrentUserId currentUserId: UserId?) -> String? {
+        nil
+    }
+
+    func format(channel: ScheduledMessageChannel, forCurrentUserId currentUserId: UserId?) -> String? {
+        name
     }
 }
