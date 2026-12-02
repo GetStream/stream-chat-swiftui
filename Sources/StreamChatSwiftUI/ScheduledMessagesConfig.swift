@@ -15,11 +15,17 @@ import StreamChatCommonUI
     /// Returns the actions shown in the schedule message sheet, which opens with a long press on the send message button.
     public var supportedScheduledMessageComposerActions: @MainActor (SupportedScheduledMessageComposerActionsOptions) -> [ScheduledMessageComposerAction]
 
+    /// A formatter that converts why a message can't be scheduled to textual representation, for example that the
+    /// picked time is too soon.
+    public var validationErrorFormatter: ScheduledMessageValidationErrorFormatter
+
     public init(
         dateFormatter: ScheduledMessageDateFormatter = DefaultScheduledMessageDateFormatter(),
-        supportedScheduledMessageComposerActions: @escaping @MainActor (SupportedScheduledMessageComposerActionsOptions) -> [ScheduledMessageComposerAction] = ScheduledMessageComposerAction.defaultActions(for:)
+        supportedScheduledMessageComposerActions: @escaping @MainActor (SupportedScheduledMessageComposerActionsOptions) -> [ScheduledMessageComposerAction] = ScheduledMessageComposerAction.defaultActions(for:),
+        validationErrorFormatter: ScheduledMessageValidationErrorFormatter = DefaultScheduledMessageValidationErrorFormatter()
     ) {
         self.dateFormatter = dateFormatter
         self.supportedScheduledMessageComposerActions = supportedScheduledMessageComposerActions
+        self.validationErrorFormatter = validationErrorFormatter
     }
 }

@@ -807,9 +807,7 @@ import SwiftUI
     }
 
     private func showScheduleMessageError(_ error: Error) {
-        let text = error is ClientError.ScheduledMessageHasACommand
-            ? L10n.Composer.ScheduleMessage.Error.commandSnackBar
-            : channelController.channel.map { ScheduledMessageErrorText.text(for: error, config: $0.config) }
+        let text = channelController.channel.map { utils.scheduledMessagesConfig.validationErrorFormatter.format(error, channel: $0) }
         showErrorSnackBar(text ?? L10n.Composer.ScheduleMessage.Error.generic)
     }
 

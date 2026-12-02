@@ -2858,7 +2858,7 @@ import XCTest
         viewModel.showScheduledMessageComposerActionsSheet()
 
         XCTAssertFalse(viewModel.scheduledMessageComposerActionsSheetShown)
-        XCTAssertEqual(viewModel.snackBarText, "Commands can't be scheduled")
+        XCTAssertEqual(viewModel.snackBarText, "Commands can't be scheduled. Remove the / command to continue.")
         XCTAssertTrue(viewModel.snackBarShowsErrorIcon)
     }
 
@@ -2981,7 +2981,7 @@ import XCTest
         channelController.scheduleMessage_completion?(.failure(ClientError.ScheduledMessageHasACommand()))
 
         XCTAssertFalse(viewModel.errorShown)
-        XCTAssertEqual(viewModel.snackBarText, "Commands can't be scheduled")
+        XCTAssertEqual(viewModel.snackBarText, "Commands can't be scheduled. Remove the / command to continue.")
         XCTAssertTrue(viewModel.snackBarShowsErrorIcon)
     }
 

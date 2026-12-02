@@ -31,6 +31,8 @@ import StreamChat
     /// How many scheduled messages the current user has, next to the limits of the app.
     public let usage: ScheduledMessagesUsage?
 
+    @Injected(\.utils) private var utils
+
     private let validate: @MainActor (Date, @escaping @MainActor (Error?) -> Void) -> Void
     private let onSchedule: @MainActor (Date) -> Void
 
@@ -67,7 +69,7 @@ import StreamChat
     /// The error to show, for example that the picked time is too soon or too far ahead. The SDK checks the message at
     /// the picked time on the device, like before saving it.
     public var errorText: String? {
-        validationError.map { ScheduledMessageErrorText.text(for: $0, config: channel.config) }
+        validationError.map { utils.scheduledMessagesConfig.validationErrorFormatter.format($0, channel: channel) }
     }
 
     /// A Boolean value indicating whether the message can be scheduled at the picked time.
