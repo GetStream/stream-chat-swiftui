@@ -18,23 +18,19 @@ public final class ScheduledMessageListActionsViewOptions: Sendable {
     public let onReschedule: (@MainActor () -> Void)?
     /// Sends the scheduled message right away.
     public let onSendNow: @MainActor () -> Void
-    /// Dismisses the view.
-    public let onDismiss: @MainActor () -> Void
 
     public init(
         scheduledMessage: ScheduledMessage,
         onCopyText: @escaping @MainActor () -> Void,
         onDelete: @escaping @MainActor () -> Void,
         onReschedule: (@MainActor () -> Void)?,
-        onSendNow: @escaping @MainActor () -> Void,
-        onDismiss: @escaping @MainActor () -> Void
+        onSendNow: @escaping @MainActor () -> Void
     ) {
         self.scheduledMessage = scheduledMessage
         self.onCopyText = onCopyText
         self.onDelete = onDelete
         self.onReschedule = onReschedule
         self.onSendNow = onSendNow
-        self.onDismiss = onDismiss
     }
 }
 

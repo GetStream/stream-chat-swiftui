@@ -122,8 +122,7 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View {
             onCopyText: { viewModel.copyText(of: scheduledMessage) },
             onDelete: { viewModel.delete(scheduledMessage) },
             onReschedule: onReschedule,
-            onSendNow: { viewModel.sendNow(scheduledMessage) },
-            onDismiss: { viewModel.selectedScheduledMessage = nil }
+            onSendNow: { viewModel.sendNow(scheduledMessage) }
         )
     }
 

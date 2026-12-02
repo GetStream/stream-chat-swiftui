@@ -932,8 +932,7 @@ import XCTest
                 onCopyText: {},
                 onDelete: {},
                 onReschedule: {},
-                onSendNow: {},
-                onDismiss: {}
+                onSendNow: {}
             )
         )
 
