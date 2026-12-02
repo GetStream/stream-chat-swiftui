@@ -5,6 +5,7 @@
 import Combine
 import Foundation
 import StreamChat
+import SwiftUI
 
 /// Holds the scheduled message state of `MessageComposerViewModel` and works out what the composer shows. The view
 /// model runs the actions that need the content of the composer and passes its values here.
@@ -24,6 +25,21 @@ import StreamChat
     // It is kept while the custom time view is shown, because the composer is cleared before the view is dismissed.
     private(set) var preview = ScheduledMessagePreview(title: "", subtitle: "")
 
+    var editedMessage: Binding<ScheduledMessage?>? {
+        didSet { updateBannerState() }
+    }
+
+    @Published var editedMessageTimeShown = false
+    @Published private(set) var editedMessageWasSent = false
+    // The quote of the edited message, `nil` once it is removed.
+    @Published private(set) var editedMessageQuotedMessageId: MessageId?
+    // Why the SDK refuses to save the edited message, `nil` when it can be saved.
+    @Published private var editedMessageValidationError: Error?
+    @Published private var isLoadingEditedMessageAttachments = false
+    // Set once the composer is filled with the edited message. It stays set after the edit ends, so the composer is
+    // filled once and never saves or deletes a draft.
+    private(set) var isFilledWithEditedMessage = false
+
     @Injected(\.chatClient) private var chatClient
     @Injected(\.utils) private var utils
 
@@ -41,7 +57,7 @@ import StreamChat
     // MARK: - Scheduling
 
     var canSchedule: Bool {
-        channelController.channel?.canScheduleMessage ?? false
+        !isEditing && channelController.channel?.canScheduleMessage == true
     }
 
     var reachedLimit: Int? {
@@ -97,6 +113,7 @@ import StreamChat
     /// Hides the views for scheduling and returns the error text.
     func schedulingFailed(_ error: Error) -> String {
         hideViews()
+        editedMessageTimeShown = false
         return errorText(for: error)
     }
 
@@ -147,7 +164,9 @@ import StreamChat
 
     /// Returns what the composer shows for the event, `nil` when it shows nothing.
     func eventReceived(_ event: any Event) -> EventNotice? {
-        if let event = event as? ScheduledMessageSentEvent, event.isSentNow, event.cid == channelController.cid {
+        if let id = editedMessage?.wrappedValue?.id {
+            return editedMessageEventReceived(event, id: id)
+        } else if let event = event as? ScheduledMessageSentEvent, event.isSentNow, event.cid == channelController.cid {
             return sentMessageNotice(for: event)
         }
         return nil
@@ -164,6 +183,10 @@ import StreamChat
     }
 
     private func makeBannerState() -> ScheduledMessagesBannerState? {
+        if isEditing {
+            // The edit can't be saved until the quote is removed.
+            return editedMessageValidationError is ClientError.ScheduledMessageQuotesADeletedMessage ? .quoteDeleted : nil
+        }
         guard let channel = channelController.channel else { return nil }
         // Failed messages show without the capability too, for example in a frozen channel, so they stay reachable.
         let scheduledMessages = channel.scheduledMessages.filter { channel.canScheduleMessage || $0.status == .failed }
@@ -187,6 +210,122 @@ import StreamChat
         sentMessageId = event.messageId
         return .sent
     }
+
+    // MARK: - Edit
+
+    var isEditing: Bool {
+        editedMessage?.wrappedValue != nil
+    }
+
+    var editedMessageTitle: String? {
+        isEditing ? L10n.Composer.Title.editScheduled : nil
+    }
+
+    // The edited scheduled message is shown as the edited message, and dismissing it ends the edit.
+    var editedMessageAsMessage: Binding<ChatMessage?>? {
+        guard let editedMessage, isEditing else { return nil }
+        return Binding(
+            get: { editedMessage.wrappedValue?.message },
+            set: { if $0 == nil { editedMessage.wrappedValue = nil } }
+        )
+    }
+
+    func canSaveEditedMessage(hasContent: Bool) -> Bool {
+        guard let scheduledMessage = editedMessage?.wrappedValue else { return false }
+        return hasContent
+            && !editedMessageWasSent
+            && scheduledMessage.status != .sending
+            && editedMessageValidationError == nil
+            // Saving replaces the attachments, so it waits until the ones of the message are in the composer.
+            && !isLoadingEditedMessageAttachments
+    }
+
+    /// Returns the edited message when the composer isn't filled with it yet, and marks the composer as filled. The
+    /// quote is set first, so the validation that filling the text starts already sees it.
+    func beginFillingEditedMessage() -> ScheduledMessage? {
+        guard !isFilledWithEditedMessage, let scheduledMessage = editedMessage?.wrappedValue else { return nil }
+        isFilledWithEditedMessage = true
+        editedMessageQuotedMessageId = scheduledMessage.quotedMessageId
+        isLoadingEditedMessageAttachments = true
+        return scheduledMessage
+    }
+
+    func editedMessageAttachmentsLoaded() {
+        isLoadingEditedMessageAttachments = false
+    }
+
+    func removeEditedMessageQuote() {
+        editedMessageQuotedMessageId = nil
+    }
+
+    /// Stores why the SDK refuses the edited message, and returns the error text when the text became a command.
+    func editedMessageValidated(error: Error?) -> String? {
+        let becameCommand = error is ClientError.ScheduledMessageHasACommand
+            && !(editedMessageValidationError is ClientError.ScheduledMessageHasACommand)
+        // A failed message at the limit can still be saved, and the time view shows the limit.
+        let isLimit = error is ClientError.ScheduledMessagesChannelLimitReached
+            || error is ClientError.ScheduledMessagesUserLimitReached
+        editedMessageValidationError = isLimit ? nil : error
+        updateBannerState()
+        return becameCommand ? error.map(errorText(for:)) : nil
+    }
+
+    /// A message the server failed to send, or a failed one whose time has passed, needs a new time before saving.
+    func needsNewTime(_ scheduledMessage: ScheduledMessage, scheduledAt: Date?) -> Bool {
+        let serverFailed = if case .serverFailedPublishing = scheduledMessage.failure { true } else { false }
+        return scheduledAt == nil
+            && scheduledMessage.status == .failed
+            && (serverFailed || scheduledMessage.scheduledAt <= Date())
+    }
+
+    func showEditedMessageTime(for scheduledMessage: ScheduledMessage, text: String, assets: TotalAddedAssets) {
+        channelController.scheduledMessagesUsage { [weak self] result in
+            guard let self else { return }
+            // Without the usage the view opens with no limit. Saving still checks the limits.
+            usage = try? result.get()
+            let resolver = MessageAttachmentPreviewResolver(assets: assets)
+            let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            let date = utils.scheduledMessagesConfig.dateFormatter.format(scheduledMessage.scheduledAt)
+            preview = ScheduledMessagePreview(
+                title: L10n.Composer.ScheduledMessagesBanner.scheduledFor(date),
+                subtitle: text.isEmpty ? resolver.previewDescription ?? "" : text,
+                icon: resolver.previewIcon,
+                thumbnail: resolver.previewThumbnail
+            )
+            editedMessageTimeShown = true
+        }
+    }
+
+    /// Hides the time view, ends the edit when the message no longer exists and returns the error text.
+    func editedMessageSaveFailed(_ error: Error) -> String {
+        editedMessageTimeShown = false
+        if error is ClientError.ScheduledMessageDoesNotExist {
+            editedMessage?.wrappedValue = nil
+        }
+        return errorText(for: error)
+    }
+
+    func editedMessageSaved() {
+        editedMessageTimeShown = false
+        editedMessage?.wrappedValue = nil
+    }
+
+    private func editedMessageEventReceived(_ event: any Event, id: String) -> EventNotice? {
+        switch event {
+        case let event as ScheduledMessageSentEvent where event.scheduledMessage.id == id:
+            editedMessageWasSent = true
+            return .editedMessageSent
+        case let event as ScheduledMessageDeletedEvent where event.scheduledMessage.id == id:
+            editedMessage?.wrappedValue = nil
+        case let event as ScheduledMessageUpdatedEvent where event.scheduledMessage.id == id:
+            editedMessage?.wrappedValue = event.scheduledMessage
+        case let event as ScheduledMessageFailedEvent where event.scheduledMessage.id == id:
+            editedMessage?.wrappedValue = event.scheduledMessage
+        default:
+            break
+        }
+        return nil
+    }
 }
 
 extension ScheduledMessageComposerHandler {
@@ -194,5 +333,7 @@ extension ScheduledMessageComposerHandler {
     enum EventNotice {
         /// A scheduled message of the message list was sent.
         case sent
+        /// The edited scheduled message was sent, so the edit can't be saved.
+        case editedMessageSent
     }
 }

@@ -26,6 +26,9 @@ public final class ScheduledMessageListActionsViewOptions: Sendable {
     public let onCopyText: @MainActor () -> Void
     /// Deletes the scheduled message, after asking for confirmation.
     public let onDelete: @MainActor () -> Void
+    /// Opens the composer for editing the scheduled message. `nil` hides the action, for example when the current user
+    /// can't schedule messages in the channel.
+    public let onEdit: (@MainActor () -> Void)?
     /// Opens the view for picking a new time. `nil` hides the action, for example when the current user can't schedule
     /// messages in the channel.
     public let onReschedule: (@MainActor () -> Void)?
@@ -36,12 +39,14 @@ public final class ScheduledMessageListActionsViewOptions: Sendable {
         scheduledMessage: ScheduledMessage,
         onCopyText: @escaping @MainActor () -> Void,
         onDelete: @escaping @MainActor () -> Void,
+        onEdit: (@MainActor () -> Void)?,
         onReschedule: (@MainActor () -> Void)?,
         onSendNow: @escaping @MainActor () -> Void
     ) {
         self.scheduledMessage = scheduledMessage
         self.onCopyText = onCopyText
         self.onDelete = onDelete
+        self.onEdit = onEdit
         self.onReschedule = onReschedule
         self.onSendNow = onSendNow
     }
@@ -100,6 +105,9 @@ public final class SupportedScheduledMessageListActionsOptions: Sendable {
     public let onCopyText: @MainActor () -> Void
     /// Deletes the scheduled message, after asking for confirmation.
     public let onDelete: @MainActor () -> Void
+    /// Opens the composer for editing the scheduled message. `nil` hides the action, for example when the current user
+    /// can't schedule messages in the channel.
+    public let onEdit: (@MainActor () -> Void)?
     /// Opens the view for picking a new time. `nil` hides the action, for example when the current user can't schedule
     /// messages in the channel.
     public let onReschedule: (@MainActor () -> Void)?
@@ -110,12 +118,14 @@ public final class SupportedScheduledMessageListActionsOptions: Sendable {
         scheduledMessage: ScheduledMessage,
         onCopyText: @escaping @MainActor () -> Void,
         onDelete: @escaping @MainActor () -> Void,
+        onEdit: (@MainActor () -> Void)?,
         onReschedule: (@MainActor () -> Void)?,
         onSendNow: @escaping @MainActor () -> Void
     ) {
         self.scheduledMessage = scheduledMessage
         self.onCopyText = onCopyText
         self.onDelete = onDelete
+        self.onEdit = onEdit
         self.onReschedule = onReschedule
         self.onSendNow = onSendNow
     }

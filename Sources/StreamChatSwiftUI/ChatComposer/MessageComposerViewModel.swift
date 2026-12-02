@@ -30,9 +30,10 @@ import SwiftUI
 
     @Published public var text = "" {
         didSet {
+            validateEditedScheduledMessage()
             if text != "" {
                 checkTypingSuggestions()
-                if !isPopulatingDraft {
+                if !isPopulatingDraft, !isEditingScheduledMessage {
                     channelController.sendKeystrokeEvent()
                 }
             } else {
@@ -204,6 +205,7 @@ import SwiftUI
         channelController.channel?.config.pollsEnabled == true
             && channelController.channel?.canSendPoll == true
             && messageController == nil
+            && !isEditingScheduledMessage
     }
 
     lazy var audioRecorder: AudioRecording = {
@@ -221,7 +223,7 @@ import SwiftUI
     private var isPopulatingDraft = false
 
     private var isSlowModeDisabled: Bool {
-        channelController.channel?.ownCapabilities.contains("skip-slow-mode") == true
+        channelController.channel?.ownCapabilities.contains("skip-slow-mode") == true || isEditingScheduledMessage
     }
     
     private var cancellables = Set<AnyCancellable>()
@@ -246,7 +248,8 @@ import SwiftUI
         )
 
     public var instantCommands: [CommandHandler] {
-        commandsHandler.commands
+        guard !isEditingScheduledMessage else { return [] }
+        return commandsHandler.commands
             .compactMap { $0 as? InstantCommandsHandler }
             .first?
             .commands ?? []
@@ -421,7 +424,7 @@ import SwiftUI
         isSilent: Bool = false,
         extraData: [String: RawJSON] = [:]
     ) {
-        guard utils.messageListConfig.draftMessagesEnabled && hasContent else {
+        guard utils.messageListConfig.draftMessagesEnabled && hasContent && !scheduledMessageHandler.isFilledWithEditedMessage else {
             return
         }
         let mentionedUserIds = mentionedUsers.map(\.id)
@@ -506,6 +509,10 @@ import SwiftUI
         extraData: [String: RawJSON] = [:],
         completion: (@MainActor () -> Void)? = nil
     ) {
+        if isEditingScheduledMessage {
+            saveEditedScheduledMessage()
+            return
+        }
         guard !isSendingMessage else { return }
         isSendingMessage = true
 
@@ -745,12 +752,17 @@ import SwiftUI
     public var composerInputState: MessageComposerInputState {
         MessageComposerInputState(
             cooldownDuration: cooldownDuration,
-            isEditingMessage: editedMessage?.wrappedValue != nil,
+            isEditingMessage: editedMessage?.wrappedValue != nil || isEditingScheduledMessage,
             isInstantCommandActive: composerCommand?.displayInfo?.isInstant == true,
             isVoiceRecordingEnabled: utils.composerConfig.isVoiceRecordingEnabled,
-            hasContent: hasContent,
+            hasContent: hasSubmittableContent,
             canSendMessage: canSendMessage
         )
+    }
+
+    // The check button of an edited scheduled message is enabled only when the message can be saved.
+    var hasSubmittableContent: Bool {
+        isEditingScheduledMessage ? canSaveEditedScheduledMessage : hasContent
     }
 
     /// Whether the voice recording gesture overlay should be active.
@@ -771,7 +783,80 @@ import SwiftUI
     public var sendInChannelShown: Bool {
         messageController != nil
     }
-    
+
+    // MARK: - Scheduled Message Edit
+
+    /// The scheduled message edited in the composer. The composer clears it when the edit ends.
+    ///
+    /// Set it before the composer appears, which fills the composer with the message once, so each edit needs its own
+    /// composer.
+    public var editedScheduledMessage: Binding<ScheduledMessage?>? {
+        get { scheduledMessageHandler.editedMessage }
+        set { scheduledMessageHandler.editedMessage = newValue }
+    }
+
+    /// A Boolean value indicating whether the edited scheduled message was sent while it was edited, which disables
+    /// saving it.
+    public var editedScheduledMessageWasSent: Bool {
+        scheduledMessageHandler.editedMessageWasSent
+    }
+
+    /// A Boolean value indicating whether the view for picking a new time for the edited scheduled message is shown.
+    /// A failed message whose time has passed needs a new time.
+    public var editedScheduledMessageTimeShown: Bool {
+        get { scheduledMessageHandler.editedMessageTimeShown }
+        set { scheduledMessageHandler.editedMessageTimeShown = newValue }
+    }
+
+    var editedScheduledMessageQuotedMessageId: MessageId? {
+        scheduledMessageHandler.editedMessageQuotedMessageId
+    }
+
+    /// A Boolean value indicating whether the composer edits a scheduled message.
+    public var isEditingScheduledMessage: Bool {
+        scheduledMessageHandler.isEditing
+    }
+
+    /// The title above the edited message. `nil` uses the default title.
+    public var editedMessageTitle: String? {
+        scheduledMessageHandler.editedMessageTitle
+    }
+
+    var editedScheduledMessageAsMessage: Binding<ChatMessage?>? {
+        scheduledMessageHandler.editedMessageAsMessage
+    }
+
+    /// A Boolean value indicating whether the edited scheduled message can be saved.
+    ///
+    /// It can't while it is sending, after it was sent, or when the SDK refuses it, for example while it quotes a
+    /// deleted message or when its text is a command in a channel with commands.
+    public var canSaveEditedScheduledMessage: Bool {
+        scheduledMessageHandler.canSaveEditedMessage(hasContent: hasContent)
+    }
+
+    /// Fills the composer with the content of the edited scheduled message, once, so the changes are kept when the
+    /// composer appears again.
+    public func fillEditedScheduledMessage() {
+        fillComposerWithEditedScheduledMessage()
+    }
+
+    /// Removes the quote from the edited scheduled message, for example when the quoted message was deleted.
+    open func removeEditedScheduledMessageQuote() {
+        scheduledMessageHandler.removeEditedMessageQuote()
+        validateEditedScheduledMessage()
+    }
+
+    /// Saves the edited scheduled message and ends the edit, without waiting for the server. The SDK checks the edit on
+    /// the device first, and an edit it refuses stays open with the reason in the snack bar.
+    ///
+    /// A message the server failed to send, or a failed one whose time has passed, needs a new time, so without
+    /// `scheduledAt` the view for picking one opens instead. Its time is kept otherwise. Changes the server fails to save
+    /// show the message as failed in the scheduled message list. A message that was already sent or deleted meanwhile is
+    /// removed from it.
+    open func saveEditedScheduledMessage(scheduledAt: Date? = nil) {
+        saveComposerEditedScheduledMessage(scheduledAt: scheduledAt)
+    }
+
     // MARK: - Scheduled Messages Banner
 
     // `nil` hides the banner.
@@ -793,6 +878,17 @@ import SwiftUI
     /// Shows the scheduled message list, which the banner opens.
     open func showScheduledMessageList() {
         scheduledMessageHandler.listShown = true
+    }
+
+    /// Called when the link of the banner is tapped. By default it removes the quote when the banner says the quoted
+    /// message was deleted, and shows the scheduled message list otherwise.
+    open func scheduledMessagesBannerLinkTapped() {
+        // The view model's members are called, so that a subclass overriding them is asked.
+        if scheduledMessagesBannerState == .quoteDeleted {
+            removeEditedScheduledMessageQuote()
+        } else {
+            showScheduledMessageList()
+        }
     }
 
     /// The title of the snack bar's action button, `nil` when the snack bar has no action.
@@ -1005,7 +1101,7 @@ import SwiftUI
         )
     }
 
-    private func updateComposerAssets(_ assets: TotalAddedAssets) {
+    func updateComposerAssets(_ assets: TotalAddedAssets) {
         addedRemoteFileURLs = assets.fileAssets.reduce(into: [:]) { result, asset in
             result[asset.url] = asset.payload
         }
@@ -1017,7 +1113,7 @@ import SwiftUI
 
     /// Checks if the previous value of the content in the composer was not empty and the current value is empty.
     private func shouldDeleteDraftMessage(oldValue: any Collection) -> Bool {
-        !oldValue.isEmpty && !hasContent
+        !scheduledMessageHandler.isFilledWithEditedMessage && !oldValue.isEmpty && !hasContent
     }
 
     private func fetchAssets() {
@@ -1185,10 +1281,13 @@ import SwiftUI
             showTypingSuggestions()
             return
         }
-        composerCommand = commandsHandler.canHandleCommand(
+        let command = commandsHandler.canHandleCommand(
             in: text,
             caretLocation: selectedRangeLocation
         )
+        // A scheduled message can't have a command, so only mentions are suggested.
+        let isCommand = text.hasPrefix(utils.commandsConfig.instantCommandsSymbol)
+        composerCommand = isEditingScheduledMessage && isCommand ? nil : command
         
         showTypingSuggestions()
     }
@@ -1446,7 +1545,116 @@ import SwiftUI
             guard snackBarText != L10n.Composer.ScheduledMessagesBanner.sent else { return }
             snackBarText = L10n.Composer.ScheduledMessagesBanner.sent
             ComposerAccessibilityAnnouncer.announce(L10n.Composer.ScheduledMessagesBanner.sent)
+        case .editedMessageSent:
+            showErrorSnackBar(L10n.Composer.ScheduleMessage.Error.alreadySent)
         }
+    }
+
+    private func fillComposerWithEditedScheduledMessage() {
+        guard let scheduledMessage = scheduledMessageHandler.beginFillingEditedMessage() else { return }
+        let message = scheduledMessage.message
+        text = message.text
+        mentionedUsers = message.mentionedUsers
+        mentionedRoles = Set(message.mentionedRoles)
+        mentionedGroups = Array(message.mentionedGroups)
+        mentionsHere = message.mentionedHere
+        mentionsChannel = message.mentionedChannel
+        showReplyInChannel = message.showReplyInChannel
+        selectedRangeLocation = message.text.count
+        attachmentsConverter.attachmentsToAssets(message.allAttachments) { [weak self] assets in
+            self?.updateComposerAssets(assets)
+            self?.scheduledMessageHandler.editedMessageAttachmentsLoaded()
+        }
+    }
+
+    // The SDK checks the edit like saving it, so saving is disabled with the reason shown before any request.
+    private func validateEditedScheduledMessage() {
+        guard let id = editedScheduledMessage?.wrappedValue?.id else { return }
+        channelController.validateForScheduling(
+            text: messageText,
+            quotedMessageId: editedScheduledMessageQuotedMessageId,
+            editing: id
+        ) { [weak self] error in
+            guard let self, let errorText = scheduledMessageHandler.editedMessageValidated(error: error) else { return }
+            showErrorSnackBar(errorText)
+        }
+    }
+
+    private func saveComposerEditedScheduledMessage(scheduledAt: Date?) {
+        guard let scheduledMessage = editedScheduledMessage?.wrappedValue,
+              canSaveEditedScheduledMessage,
+              !isSendingMessage else {
+            // The message was sent or started sending while the time view was open. The composer shows why.
+            editedScheduledMessageTimeShown = false
+            return
+        }
+        if scheduledMessageHandler.needsNewTime(scheduledMessage, scheduledAt: scheduledAt) {
+            scheduledMessageHandler.showEditedMessageTime(for: scheduledMessage, text: messageText, assets: totalAddedAssets)
+            return
+        }
+        isSendingMessage = true
+        channelController.validateForScheduling(
+            text: messageText,
+            quotedMessageId: editedScheduledMessageQuotedMessageId,
+            scheduledAt: scheduledAt,
+            editing: scheduledMessage.id
+        ) { [weak self] error in
+            guard let self else { return }
+            if let error {
+                isSendingMessage = false
+                showErrorSnackBar(scheduledMessageHandler.editedMessageSaveFailed(error))
+            } else {
+                updateEditedScheduledMessage(scheduledMessage, scheduledAt: scheduledAt)
+            }
+        }
+    }
+
+    private func updateEditedScheduledMessage(_ scheduledMessage: ScheduledMessage, scheduledAt: Date?) {
+        stopPreviewPlaybackIfNeeded()
+        clearRemovedMentions()
+        let attachments: [AnyAttachmentPayload]
+        do {
+            attachments = try convertAddedAssetsToPayloads()
+        } catch {
+            failScheduling(error)
+            return
+        }
+
+        let message = scheduledMessage.message
+        if let messageController {
+            messageController.updateScheduledReply(
+                id: scheduledMessage.id,
+                text: messageText,
+                attachments: attachments,
+                mentionedUserIds: mentionedUsers.map(\.id),
+                mentionedHere: mentionsHere,
+                mentionedChannel: mentionsChannel,
+                mentionedGroupIds: mentionedGroups.map(\.id),
+                mentionedRoles: Array(mentionedRoles),
+                showReplyInChannel: showReplyInChannel,
+                silent: message.isSilent,
+                quotedMessageId: editedScheduledMessageQuotedMessageId,
+                scheduledAt: scheduledAt,
+                extraData: message.extraData
+            )
+        } else {
+            channelController.updateScheduledMessage(
+                id: scheduledMessage.id,
+                text: messageText,
+                silent: message.isSilent,
+                attachments: attachments,
+                mentionedUserIds: mentionedUsers.map(\.id),
+                mentionedHere: mentionsHere,
+                mentionedChannel: mentionsChannel,
+                mentionedGroupIds: mentionedGroups.map(\.id),
+                mentionedRoles: Array(mentionedRoles),
+                quotedMessageId: editedScheduledMessageQuotedMessageId,
+                scheduledAt: scheduledAt,
+                extraData: message.extraData
+            )
+        }
+        clearInputData()
+        scheduledMessageHandler.editedMessageSaved()
     }
 }
 
@@ -1455,7 +1663,7 @@ extension MessageComposerViewModel: EventsControllerDelegate {
         if let notice = scheduledMessageHandler.eventReceived(event) {
             showScheduledMessageNotice(notice)
         }
-        if let event = event as? DraftUpdatedEvent {
+        if let event = event as? DraftUpdatedEvent, !isEditingScheduledMessage {
             let isFromSameThread = messageController?.messageId == event.draftMessage.threadId
             let isFromSameChannel = channelController.cid == event.cid && messageController == nil
             if isFromSameThread || isFromSameChannel {

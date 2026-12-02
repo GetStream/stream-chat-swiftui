@@ -56,6 +56,17 @@ import UIKit
     /// dismisses the view for picking the new time.
     @Published public var rescheduledScheduledMessage: ScheduledMessage?
 
+    /// The scheduled message which is edited in the composer under the list.
+    ///
+    /// The composer watches the message, and clears it when the edit ends.
+    @Published public var editedScheduledMessage: ScheduledMessage?
+
+    /// The controller of the channel of `editedScheduledMessage`, which the composer uses.
+    public private(set) var editedScheduledMessageChannelController: ChatChannelController?
+
+    /// The controller of the thread of `editedScheduledMessage`, when it is a reply.
+    public private(set) var editedScheduledMessageThreadController: ChatMessageController?
+
     /// How many scheduled messages the current user has, and the limits of the app. It is set while a failed message is
     /// rescheduled, because rescheduling it adds a pending message. `nil` for other messages.
     @Published public private(set) var rescheduleUsage: ScheduledMessagesUsage?
@@ -206,6 +217,26 @@ import UIKit
         }
     }
 
+    /// Opens the composer for editing a scheduled message. The view with the actions is dismissed first.
+    ///
+    /// A channel which is not stored locally is loaded first. When loading it fails, a snack bar shows the error.
+    open func edit(_ scheduledMessage: ScheduledMessage) {
+        performAfterActionsDismissal { [weak self] in
+            self?.loadChannelIfNeeded(of: scheduledMessage) { [weak self] controller in
+                // The message may have been sent or deleted while the sheet was closing or the channel was loading.
+                guard let self,
+                      let scheduledMessage = self.current(scheduledMessage, in: self.scheduledMessageListController.scheduledMessages) else {
+                    return
+                }
+                self.editedScheduledMessageChannelController = controller
+                self.editedScheduledMessageThreadController = scheduledMessage.message.parentMessageId.map {
+                    self.chatClient.messageController(cid: scheduledMessage.cid, messageId: $0)
+                }
+                self.editedScheduledMessage = scheduledMessage
+            }
+        }
+    }
+
     // The list can have messages of many channels. A controller is made only for the channel of the message the user
     // acts on. The factory keeps it, so the actions, the view for picking a new time and its checks share it.
     func channelController(of scheduledMessage: ScheduledMessage) -> ChatChannelController {
@@ -216,6 +247,11 @@ import UIKit
     // allow scheduling messages.
     func canReschedule(_ scheduledMessage: ScheduledMessage) -> Bool {
         channelController(of: scheduledMessage).channel.map(\.canScheduleMessage) ?? true
+    }
+
+    // Editing needs the capability that rescheduling needs. Another edit would replace the open one and lose its changes.
+    func canEdit(_ scheduledMessage: ScheduledMessage) -> Bool {
+        canReschedule(scheduledMessage) && editedScheduledMessage == nil
     }
 
     /// Opens the view for picking a new time for a scheduled message. The view with the actions is dismissed first.

@@ -45,40 +45,28 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View {
 
     public var body: some View {
         NavigationContainerView(embedInNavigationView: embedInNavigationView) {
-            Group {
-                switch viewModel.viewState {
-                case .loading:
-                    viewFactory.makeScheduledMessageListLoadingView(options: ScheduledMessageListLoadingViewOptions())
-                        .modifier(searchableModifier)
-                case .loaded:
-                    ScrollView {
-                        LazyVStack(spacing: 0) {
-                            ForEach(viewModel.scheduledMessages) { scheduledMessage in
-                                ScheduledMessageListRowView(
-                                    viewFactory: viewFactory,
-                                    scheduledMessage: scheduledMessage,
-                                    onTap: { viewModel.scheduledMessageTapped(scheduledMessage) }
-                                )
-                                .onAppear {
-                                    viewModel.didAppearScheduledMessage(scheduledMessage)
-                                }
-                                viewFactory.makeScheduledMessageListDividerItem(
-                                    options: ScheduledMessageListDividerItemOptions()
-                                )
-                            }
-                            if viewModel.isLoadingMoreScheduledMessages {
-                                LoadingView()
-                                    .frame(height: 40)
-                            }
-                        }
-                    }
-                    .modifier(searchableModifier)
-                case .failed:
-                    viewFactory.makeScheduledMessageListErrorView(
-                        options: ScheduledMessageListErrorViewOptions(onRetry: viewModel.loadScheduledMessages)
+            VStack(spacing: 0) {
+                content
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .snackBar(
+                        text: $viewModel.snackBarText,
+                        icon: viewModel.snackBarShowsErrorIcon ? images.snackBarError : nil,
+                        showsSpinner: viewModel.snackBarShowsSpinner,
+                        bottomOffset: tokens.spacingMd
                     )
-                case .empty:
-                    viewFactory.makeEmptyScheduledMessagesView(options: EmptyScheduledMessagesViewOptions())
+                if let scheduledMessage = viewModel.editedScheduledMessage,
+                   let channelController = viewModel.editedScheduledMessageChannelController {
+                    viewFactory.makeMessageComposerViewType(
+                        options: MessageComposerViewTypeOptions(
+                            channelController: channelController,
+                            messageController: viewModel.editedScheduledMessageThreadController,
+                            quotedMessage: .constant(nil),
+                            editedMessage: .constant(nil),
+                            editedScheduledMessage: $viewModel.editedScheduledMessage,
+                            willSendMessage: {}
+                        )
+                    )
+                    .id(scheduledMessage.id)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -91,12 +79,6 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View {
             .onAppear {
                 viewModel.viewDidAppear()
             }
-            .snackBar(
-                text: $viewModel.snackBarText,
-                icon: viewModel.snackBarShowsErrorIcon ? images.snackBarError : nil,
-                showsSpinner: viewModel.snackBarShowsSpinner,
-                bottomOffset: tokens.spacingMd
-            )
             .sheet(item: $viewModel.selectedScheduledMessage, onDismiss: { viewModel.actionsDismissed() }) {
                 viewFactory.makeScheduledMessageListActionsView(options: actionsSheetOptions(for: $0))
             }
@@ -110,7 +92,47 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View {
         .accessibilityIdentifier("ScheduledMessageListView")
     }
 
+    @ViewBuilder private var content: some View {
+        switch viewModel.viewState {
+        case .loading:
+            viewFactory.makeScheduledMessageListLoadingView(options: ScheduledMessageListLoadingViewOptions())
+                .modifier(searchableModifier)
+        case .loaded:
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(viewModel.scheduledMessages) { scheduledMessage in
+                        ScheduledMessageListRowView(
+                            viewFactory: viewFactory,
+                            scheduledMessage: scheduledMessage,
+                            onTap: { viewModel.scheduledMessageTapped(scheduledMessage) }
+                        )
+                        .onAppear {
+                            viewModel.didAppearScheduledMessage(scheduledMessage)
+                        }
+                        viewFactory.makeScheduledMessageListDividerItem(
+                            options: ScheduledMessageListDividerItemOptions()
+                        )
+                    }
+                    if viewModel.isLoadingMoreScheduledMessages {
+                        LoadingView()
+                            .frame(height: 40)
+                    }
+                }
+            }
+            .modifier(searchableModifier)
+        case .failed:
+            viewFactory.makeScheduledMessageListErrorView(
+                options: ScheduledMessageListErrorViewOptions(onRetry: viewModel.loadScheduledMessages)
+            )
+        case .empty:
+            viewFactory.makeEmptyScheduledMessagesView(options: EmptyScheduledMessagesViewOptions())
+        }
+    }
+
     private func actionsSheetOptions(for scheduledMessage: ScheduledMessage) -> ScheduledMessageListActionsViewOptions {
+        let onEdit: (@MainActor () -> Void)? = viewModel.canEdit(scheduledMessage)
+            ? { @MainActor in viewModel.edit(scheduledMessage) }
+            : nil
         let onReschedule: (@MainActor () -> Void)? = viewModel.canReschedule(scheduledMessage)
             ? { @MainActor in viewModel.reschedule(scheduledMessage) }
             : nil
@@ -118,6 +140,7 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View {
             scheduledMessage: scheduledMessage,
             onCopyText: { viewModel.copyText(of: scheduledMessage) },
             onDelete: { viewModel.delete(scheduledMessage) },
+            onEdit: onEdit,
             onReschedule: onReschedule,
             onSendNow: { viewModel.sendNow(scheduledMessage) }
         )
