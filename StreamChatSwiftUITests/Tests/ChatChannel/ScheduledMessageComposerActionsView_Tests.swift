@@ -46,10 +46,4 @@ import XCTest
         // Then
         assertSnapshotWithoutVisualEffects(view, size: size)
     }
-
-    func test_defaultActions_leaveOutTimesBeyondTheMaxLeadTime() {
-        let channel = ChatChannel.mock(cid: .unique, config: .mock(scheduledMessagesMaxLeadTime: 3600))
-        let actions = ScheduledMessageComposerAction.defaultActions(for: .init(channel: channel, onSchedule: { _ in }, onCustomTime: {}))
-        XCTAssertEqual(actions.map(\.title), [L10n.Composer.ScheduleMessage.customTime])
-    }
 }

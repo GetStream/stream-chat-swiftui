@@ -34,7 +34,9 @@ extension ScheduledMessageComposerAction {
     /// Returns the default actions of the schedule message sheet: tomorrow morning, tomorrow afternoon, Monday morning
     /// and picking a custom time.
     ///
-    /// The Monday action is left out when Monday is tomorrow. Times beyond the app's maximum lead time are left out.
+    /// The Monday action is left out when Monday is tomorrow. The times don't check the app's maximum lead time, so
+    /// with a limit shorter than a week, return your own actions from
+    /// ``ScheduledMessagesConfig/supportedScheduledMessageComposerActions``.
     @MainActor public static func defaultActions(
         for options: SupportedScheduledMessageComposerActionsOptions
     ) -> [ScheduledMessageComposerAction] {
@@ -43,14 +45,13 @@ extension ScheduledMessageComposerAction {
         let tomorrowMorning = Date.tomorrowMorning
         let mondayMorning = Date.nextMondayMorning
         let dates = [tomorrowMorning, Date.tomorrowAfternoon, mondayMorning == tomorrowMorning ? nil : mondayMorning]
-        let latestDate = options.channel.config.scheduledMessagesLatestDate
         let customTime = ScheduledMessageComposerAction(
             title: L10n.Composer.ScheduleMessage.customTime,
             icon: icon,
             showsChevron: true,
             action: options.onCustomTime
         )
-        return dates.compactMap { $0 }.filter { $0 <= latestDate }.map { date in
+        return dates.compactMap { $0 }.map { date in
             ScheduledMessageComposerAction(title: formatter.format(date), icon: icon) {
                 options.onSchedule(date)
             }
