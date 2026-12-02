@@ -179,11 +179,18 @@ import SwiftUI
     // A snack bar shown later for something else replaces the text, so it has no icon.
     private var errorSnackBarText: String?
 
-    /// What the scheduled messages banner above the composer shows, `nil` when there is no banner.
-    @Published public private(set) var scheduledMessagesBannerState: ScheduledMessagesBannerState? {
+    /// What the scheduled messages banner above the composer shows. `nil` hides the banner, also while the suggestions
+    /// or the voice recording lock are shown.
+    public var scheduledMessagesBannerState: ScheduledMessagesBannerState? {
+        // The voice recording lock floats where the banner is.
+        let isRecording = recordingState.isRecording || recordingState.isLockedOrStopped
+        return showSuggestionsOverlay || isRecording ? nil : scheduledMessagesBannerStateOfChannel
+    }
+
+    @Published private var scheduledMessagesBannerStateOfChannel: ScheduledMessagesBannerState? {
         didSet {
             // A message that fails at its send time is only shown in the banner otherwise.
-            guard case let .failed(count) = scheduledMessagesBannerState else { return }
+            guard case let .failed(count) = scheduledMessagesBannerStateOfChannel else { return }
             if case let .failed(oldCount) = oldValue, oldCount >= count { return }
             ComposerAccessibilityAnnouncer.announce(L10n.Composer.ScheduledMessagesBanner.failed(count))
         }
@@ -200,9 +207,6 @@ import SwiftUI
     public var editedMessage: Binding<ChatMessage?>?
     public var willSendMessage: (() -> Void)?
 
-    /// The preview of the message in the custom time view. It is kept while the view is shown, because the composer is
-    /// cleared before the view is dismissed.
-    public private(set) var scheduledMessagePreview = ScheduledMessagePreview(title: "", subtitle: "")
     private var sentScheduledMessageId: MessageId?
 
     /// When `true`, the next completed recording is automatically sent via `sendMessage()`.
@@ -319,7 +323,7 @@ import SwiftUI
 
         self.eventsController.delegate = self
 
-        scheduledMessagesBannerState = makeScheduledMessagesBannerState()
+        scheduledMessagesBannerStateOfChannel = makeScheduledMessagesBannerState()
         listenToCooldownUpdates()
 
         NotificationCenter.default.addObserver(
@@ -792,10 +796,20 @@ import SwiftUI
     /// The thread whose scheduled replies the list opened from the banner shows, `nil` for all the scheduled
     /// messages of the channel.
     var scheduledMessageListParentMessageId: MessageId? {
-        if case .limitReached = scheduledMessagesBannerState {
+        if case .limitReached = scheduledMessagesBannerStateOfChannel {
             return nil
         }
         return messageController?.messageId
+    }
+
+    func makeScheduledMessageListViewModel() -> ScheduledMessageListViewModel? {
+        guard let cid = channelController.cid else { return nil }
+        return ViewModelsFactory.makeScheduledMessageListViewModel(
+            scheduledMessageListController: channelController.client.scheduledMessageListController(
+                query: .init(filter: .equal(.cid, to: cid))
+            ),
+            parentMessageId: scheduledMessageListParentMessageId
+        )
     }
 
     /// Shows the scheduled message list, which the banner opens.
@@ -846,8 +860,8 @@ import SwiftUI
 
     private func updateScheduledMessagesBannerState() {
         let state = makeScheduledMessagesBannerState()
-        if state != scheduledMessagesBannerState {
-            scheduledMessagesBannerState = state
+        if state != scheduledMessagesBannerStateOfChannel {
+            scheduledMessagesBannerStateOfChannel = state
         }
     }
 

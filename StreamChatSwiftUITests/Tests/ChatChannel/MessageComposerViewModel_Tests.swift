@@ -3113,6 +3113,30 @@ import XCTest
         XCTAssertNil(viewModel.scheduledMessageListParentMessageId)
     }
 
+    func test_scheduledMessagesBannerState_whileSuggestionsAreShown_isNil() {
+        let viewModel = makeBannerViewModel(scheduledMessages: [.mock(status: .scheduled)])
+
+        viewModel.suggestions = ["mentions": [MentionSuggestion.here]]
+
+        XCTAssertNil(viewModel.scheduledMessagesBannerState)
+    }
+
+    func test_scheduledMessagesBannerState_whileRecording_isNil() {
+        let viewModel = makeBannerViewModel(scheduledMessages: [.mock(status: .scheduled)])
+
+        viewModel.recordingState = .recording
+
+        XCTAssertNil(viewModel.scheduledMessagesBannerState)
+    }
+
+    func test_scheduledMessagesBannerState_whenTheRecordingIsLocked_isNil() {
+        let viewModel = makeBannerViewModel(scheduledMessages: [.mock(status: .scheduled)])
+
+        viewModel.recordingState = .locked
+
+        XCTAssertNil(viewModel.scheduledMessagesBannerState)
+    }
+
     func test_scheduledMessagesBannerState_followsTheChannel() {
         let channelController = makeChannelController()
         let viewModel = makeBannerViewModel(channelController: channelController, scheduledMessages: [])

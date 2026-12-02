@@ -318,7 +318,7 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
                     )
                 scheduledMessagesBanner
             }
-            .animation(.easeInOut(duration: 0.2), value: shownScheduledMessagesBannerState)
+            .animation(.easeInOut(duration: 0.2), value: viewModel.scheduledMessagesBannerState)
             .alignmentGuide(.top) { $0[.bottom] },
             alignment: .top
         )
@@ -419,13 +419,8 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
         }
     }
 
-    private var shownScheduledMessagesBannerState: ScheduledMessagesBannerState? {
-        // The voice recording lock floats where the banner is.
-        viewModel.showSuggestionsOverlay || showsRecordingOverlay ? nil : viewModel.scheduledMessagesBannerState
-    }
-
     @ViewBuilder private var scheduledMessagesBanner: some View {
-        if let state = shownScheduledMessagesBannerState {
+        if let state = viewModel.scheduledMessagesBannerState {
             factory.makeScheduledMessagesBannerView(
                 options: ScheduledMessagesBannerViewOptions(
                     state: state,
@@ -449,18 +444,11 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
 
     private var scheduledMessageListLink: some View {
         NavigationLink(isActive: $viewModel.scheduledMessageListShown) {
-            if let cid = viewModel.channelController.cid {
-                ScheduledMessageListView(
-                    viewFactory: factory,
-                    viewModel: ViewModelsFactory.makeScheduledMessageListViewModel(
-                        scheduledMessageListController: viewModel.channelController.client.scheduledMessageListController(
-                            query: .init(filter: .equal(.cid, to: cid))
-                        ),
-                        parentMessageId: viewModel.scheduledMessageListParentMessageId
-                    ),
-                    embedInNavigationView: false
-                )
-            }
+            ScheduledMessageListView(
+                viewFactory: factory,
+                viewModel: viewModel.makeScheduledMessageListViewModel(),
+                embedInNavigationView: false
+            )
         } label: {
             EmptyView()
         }
