@@ -22,7 +22,7 @@ import StreamChat
     }
 
     @Published private(set) var earliestDate: Date
-    @Published private(set) var latestDate: Date?
+    @Published private(set) var latestDate: Date
 
     @Published private var validationError: Error?
 
@@ -51,19 +51,17 @@ import StreamChat
         self.usage = usage
         self.validate = validate
         self.onSchedule = onSchedule
-        let dateLimits = Self.dateLimits(for: channel.config)
-        earliestDate = dateLimits.earliest
-        latestDate = dateLimits.latest
-        let calendar = Calendar.current
-        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: Date()))
-        let tomorrowMorning = tomorrow.flatMap { calendar.date(bySettingHour: 9, minute: 0, second: 0, of: $0) }
-        date = min(max(tomorrowMorning ?? dateLimits.earliest, dateLimits.earliest), dateLimits.latest ?? .distantFuture)
+        let earliestDate = channel.config.scheduledMessagesEarliestDate
+        let latestDate = channel.config.scheduledMessagesLatestDate
+        self.earliestDate = earliestDate
+        self.latestDate = latestDate
+        date = min(max(Date.tomorrowMorning ?? earliestDate, earliestDate), latestDate)
         validatePickedDate()
     }
 
     /// The dates that can be picked.
     public var dateRange: ClosedRange<Date> {
-        earliestDate...max(earliestDate, latestDate ?? .distantFuture)
+        earliestDate...max(earliestDate, latestDate)
     }
 
     /// The error to show, for example that the picked time is too soon or too far ahead. The SDK checks the message at
@@ -88,11 +86,12 @@ import StreamChat
 
     // Moves the earliest and the latest time to the current time.
     private func updateDateLimits() {
-        let dateLimits = Self.dateLimits(for: channel.config)
+        let earliestDate = channel.config.scheduledMessagesEarliestDate
+        let latestDate = channel.config.scheduledMessagesLatestDate
         // The limits change once a minute, the view doesn't need an update in between.
-        guard dateLimits.earliest != earliestDate || dateLimits.latest != latestDate else { return }
-        earliestDate = dateLimits.earliest
-        latestDate = dateLimits.latest
+        guard earliestDate != self.earliestDate || latestDate != self.latestDate else { return }
+        self.earliestDate = earliestDate
+        self.latestDate = latestDate
     }
 
     /// Schedules the message at the picked time, unless the SDK refuses it, for example when the time became too soon
@@ -123,19 +122,5 @@ import StreamChat
     // The picker keeps the seconds of the date it started with. The server keeps whole minutes only.
     private var pickedDate: Date {
         date.roundedToMinute(.down)
-    }
-
-    private static func dateLimits(for config: ChannelConfig) -> (earliest: Date, latest: Date?) {
-        let now = Date()
-        return (
-            now.addingTimeInterval(config.scheduledMessagesMinLeadTime ?? 60).roundedToMinute(.up),
-            config.scheduledMessagesMaxLeadTime.map { now.addingTimeInterval($0).roundedToMinute(.down) }
-        )
-    }
-}
-
-extension Date {
-    func roundedToMinute(_ rule: FloatingPointRoundingRule) -> Date {
-        Date(timeIntervalSinceReferenceDate: (timeIntervalSinceReferenceDate / 60).rounded(rule) * 60)
     }
 }

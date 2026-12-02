@@ -38,27 +38,19 @@ extension ScheduledMessageComposerAction {
     @MainActor public static func defaultActions(
         for options: SupportedScheduledMessageComposerActionsOptions
     ) -> [ScheduledMessageComposerAction] {
-        let calendar = Calendar.current
         let formatter = InjectedValues[\.utils].scheduledMessagesConfig.dateFormatter
         let icon = InjectedValues[\.images].scheduleMessageTime
-        guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: Date())) else { return [] }
-        let tomorrowMorning = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: tomorrow)
-        let tomorrowAfternoon = calendar.date(bySettingHour: 13, minute: 0, second: 0, of: tomorrow)
-        // Searched from the start of tomorrow, so on a Monday it is the Monday of the next week.
-        let mondayMorning = calendar.nextDate(
-            after: tomorrow,
-            matching: DateComponents(hour: 9, minute: 0, weekday: 2),
-            matchingPolicy: .nextTime
-        )
-        let dates = [tomorrowMorning, tomorrowAfternoon, mondayMorning == tomorrowMorning ? nil : mondayMorning]
-        let latestDate = options.channel.config.scheduledMessagesMaxLeadTime.map { Date().addingTimeInterval($0) }
+        let tomorrowMorning = Date.tomorrowMorning
+        let mondayMorning = Date.nextMondayMorning
+        let dates = [tomorrowMorning, Date.tomorrowAfternoon, mondayMorning == tomorrowMorning ? nil : mondayMorning]
+        let latestDate = options.channel.config.scheduledMessagesLatestDate
         let customTime = ScheduledMessageComposerAction(
             title: L10n.Composer.ScheduleMessage.customTime,
             icon: icon,
             showsChevron: true,
             action: options.onCustomTime
         )
-        return dates.compactMap { $0 }.filter { $0 <= latestDate ?? .distantFuture }.map { date in
+        return dates.compactMap { $0 }.filter { $0 <= latestDate }.map { date in
             ScheduledMessageComposerAction(title: formatter.format(date), icon: icon) {
                 options.onSchedule(date)
             }

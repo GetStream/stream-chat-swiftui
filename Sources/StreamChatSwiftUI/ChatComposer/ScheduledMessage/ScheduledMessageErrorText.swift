@@ -15,7 +15,7 @@ enum ScheduledMessageErrorText {
             let formatter = DateComponentsFormatter()
             formatter.allowedUnits = [.day, .hour, .minute]
             formatter.unitsStyle = .full
-            return texts.tooSoon(formatter.string(from: config.scheduledMessagesMinLeadTime ?? 60) ?? "")
+            return texts.tooSoon(formatter.string(from: config.scheduledMessagesMinLeadTimeOrDefault) ?? "")
         case is ClientError.ScheduledMessageIsTooFarAhead:
             return texts.tooFar
         case is ClientError.ScheduledMessageQuotesADeletedMessage:
