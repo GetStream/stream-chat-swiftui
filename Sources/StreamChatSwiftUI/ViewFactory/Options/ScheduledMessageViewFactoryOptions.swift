@@ -6,7 +6,7 @@ import StreamChat
 import SwiftUI
 
 /// Options for creating the sheet with the actions of a scheduled message.
-public final class ScheduledMessageActionsViewOptions: Sendable {
+public final class ScheduledMessageListActionsViewOptions: Sendable {
     /// The scheduled message the actions belong to.
     public let scheduledMessage: ScheduledMessage
     /// Copies the text of the scheduled message.
@@ -84,7 +84,7 @@ public final class ScheduledMessageListLoadingViewOptions: Sendable {
 }
 
 /// Options for creating the list of actions in the sheet of a scheduled message.
-public final class SupportedScheduledMessageActionsOptions: Sendable {
+public final class SupportedScheduledMessageListActionsOptions: Sendable {
     /// The scheduled message the actions belong to.
     public let scheduledMessage: ScheduledMessage
     /// Copies the text of the scheduled message.

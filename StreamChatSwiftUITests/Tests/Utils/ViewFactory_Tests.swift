@@ -916,18 +916,18 @@ import XCTest
         XCTAssert(view is NewMessagesDivider)
     }
 
-    func test_viewFactory_makeScheduledMessageActionsView() {
+    func test_viewFactory_makeScheduledMessageListActionsView() {
         // Given
         let viewFactory = DefaultViewFactory.shared
         var scheduledMessageOfActions: ScheduledMessage?
-        streamChat?.utils.scheduledMessagesConfig.supportedScheduledMessageActions = { options in
+        streamChat?.utils.scheduledMessagesConfig.supportedScheduledMessageListActions = { options in
             scheduledMessageOfActions = options.scheduledMessage
             return []
         }
 
         // When
-        let view = viewFactory.makeScheduledMessageActionsView(
-            options: ScheduledMessageActionsViewOptions(
+        let view = viewFactory.makeScheduledMessageListActionsView(
+            options: ScheduledMessageListActionsViewOptions(
                 scheduledMessage: .mock(id: "scheduled"),
                 onCopyText: {},
                 onDelete: {},
@@ -938,7 +938,7 @@ import XCTest
         )
 
         // Then
-        XCTAssert(view is ScheduledMessageActionsView)
+        XCTAssert(view is ScheduledMessageListActionsView)
         XCTAssertEqual(scheduledMessageOfActions?.id, "scheduled")
     }
 

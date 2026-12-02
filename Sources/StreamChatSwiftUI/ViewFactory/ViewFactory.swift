@@ -643,10 +643,10 @@ import SwiftUI
 
     // MARK: - Scheduled Messages
 
-    associatedtype ScheduledMessageActionsViewType: View
+    associatedtype ScheduledMessageListActionsViewType: View
     /// Creates the sheet with the actions of a scheduled message, shown when the message is tapped in the list.
     /// - Parameter options: the options for creating the sheet, with the scheduled message and what its actions do.
-    func makeScheduledMessageActionsView(options: ScheduledMessageActionsViewOptions) -> ScheduledMessageActionsViewType
+    func makeScheduledMessageListActionsView(options: ScheduledMessageListActionsViewOptions) -> ScheduledMessageListActionsViewType
 
     associatedtype EmptyScheduledMessagesViewType: View
     /// Creates the view shown when the current user has no scheduled messages.

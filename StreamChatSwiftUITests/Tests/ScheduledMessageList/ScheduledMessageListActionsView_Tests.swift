@@ -9,7 +9,7 @@ import StreamSwiftTestHelpers
 import SwiftUI
 import XCTest
 
-@MainActor final class ScheduledMessageActionsView_Tests: StreamChatTestCase {
+@MainActor final class ScheduledMessageListActionsView_Tests: StreamChatTestCase {
     private var performedActions = [String]()
 
     override func tearDown() {
@@ -19,7 +19,7 @@ import XCTest
 
     // MARK: - Snapshots
 
-    func test_scheduledMessageActionsView_scheduled() {
+    func test_scheduledMessageListActionsView_scheduled() {
         AssertSnapshot(makeView(for: .mock(status: .scheduled)), size: size)
     }
 
@@ -30,7 +30,7 @@ import XCTest
 
         XCTAssertEqual(
             actions.map(\.id),
-            [ScheduledMessageActionId.reschedule, ScheduledMessageActionId.sendNow, ScheduledMessageActionId.delete]
+            [ScheduledMessageListActionId.reschedule, ScheduledMessageListActionId.sendNow, ScheduledMessageListActionId.delete]
         )
         XCTAssertEqual(actions.map(\.isDestructive), [false, false, true])
     }
@@ -38,7 +38,7 @@ import XCTest
     func test_defaultActions_forAFailedMessage_areRescheduleAndDelete() {
         XCTAssertEqual(
             defaultActions(for: failedMessage()).map(\.id),
-            [ScheduledMessageActionId.reschedule, ScheduledMessageActionId.delete]
+            [ScheduledMessageListActionId.reschedule, ScheduledMessageListActionId.delete]
         )
     }
 
@@ -46,8 +46,8 @@ import XCTest
         let scheduled = defaultActions(for: .mock(status: .scheduled), canReschedule: false)
         let failed = defaultActions(for: failedMessage(), canReschedule: false)
 
-        XCTAssertEqual(scheduled.map(\.id), [ScheduledMessageActionId.sendNow, ScheduledMessageActionId.delete])
-        XCTAssertEqual(failed.map(\.id), [ScheduledMessageActionId.delete])
+        XCTAssertEqual(scheduled.map(\.id), [ScheduledMessageListActionId.sendNow, ScheduledMessageListActionId.delete])
+        XCTAssertEqual(failed.map(\.id), [ScheduledMessageListActionId.delete])
     }
 
     func test_defaultActions_forAMessageQuotingADeletedMessageOrUploadingAttachments_isDelete() {
@@ -59,20 +59,20 @@ import XCTest
             status: .preparingToSchedule
         )
 
-        XCTAssertEqual(defaultActions(for: quotesDeleted).map(\.id), [ScheduledMessageActionId.delete])
-        XCTAssertEqual(defaultActions(for: uploading).map(\.id), [ScheduledMessageActionId.delete])
+        XCTAssertEqual(defaultActions(for: quotesDeleted).map(\.id), [ScheduledMessageListActionId.delete])
+        XCTAssertEqual(defaultActions(for: uploading).map(\.id), [ScheduledMessageListActionId.delete])
     }
 
     func test_defaultActions_forAMessageOfADeletedChannel_areCopyTextAndDelete() {
         let actions = defaultActions(for: channelDeletedMessage(text: "Booking confirmed"))
 
-        XCTAssertEqual(actions.map(\.id), [ScheduledMessageActionId.copyText, ScheduledMessageActionId.delete])
+        XCTAssertEqual(actions.map(\.id), [ScheduledMessageListActionId.copyText, ScheduledMessageListActionId.delete])
     }
 
     func test_defaultActions_forAMessageOfADeletedChannelWithoutText_isDelete() {
         let actions = defaultActions(for: channelDeletedMessage(text: ""))
 
-        XCTAssertEqual(actions.map(\.id), [ScheduledMessageActionId.delete])
+        XCTAssertEqual(actions.map(\.id), [ScheduledMessageListActionId.delete])
     }
 
     func test_defaultActions_callTheCallbacksOfTheOptions() {
@@ -89,17 +89,17 @@ import XCTest
     }
 
     private func makeView(for scheduledMessage: ScheduledMessage) -> some View {
-        ScheduledMessageActionsView(actions: defaultActions(for: scheduledMessage))
+        ScheduledMessageListActionsView(actions: defaultActions(for: scheduledMessage))
             .frame(width: size.width, height: size.height)
     }
 
     private func defaultActions(
         for scheduledMessage: ScheduledMessage,
         canReschedule: Bool = true
-    ) -> [ScheduledMessageAction] {
+    ) -> [ScheduledMessageListAction] {
         let onReschedule: (@MainActor () -> Void)? = canReschedule ? { @MainActor [weak self] in self?.performedActions.append("reschedule") } : nil
-        return ScheduledMessageAction.defaultActions(
-            for: SupportedScheduledMessageActionsOptions(
+        return ScheduledMessageListAction.defaultActions(
+            for: SupportedScheduledMessageListActionsOptions(
                 scheduledMessage: scheduledMessage,
                 onCopyText: { [weak self] in self?.performedActions.append("copyText") },
                 onDelete: { [weak self] in self?.performedActions.append("delete") },

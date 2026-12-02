@@ -119,7 +119,7 @@ import UIKit
     /// Called when a scheduled message is tapped.
     ///
     /// By default it shows the sheet with the actions of the message, which come from
-    /// `ScheduledMessagesConfig.supportedScheduledMessageActions`. A message which is being sent can't be changed,
+    /// `ScheduledMessagesConfig.supportedScheduledMessageListActions`. A message which is being sent can't be changed,
     /// so a snack bar says so.
     open func scheduledMessageTapped(_ scheduledMessage: ScheduledMessage) {
         if scheduledMessage.status == .sending {

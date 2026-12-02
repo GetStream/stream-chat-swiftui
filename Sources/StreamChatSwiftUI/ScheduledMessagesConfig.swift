@@ -20,18 +20,18 @@ import StreamChatCommonUI
 
     /// Returns the actions shown in the sheet of a scheduled message, which opens when the message is tapped in the
     /// scheduled message list.
-    public var supportedScheduledMessageActions: @MainActor (SupportedScheduledMessageActionsOptions) -> [ScheduledMessageAction]
+    public var supportedScheduledMessageListActions: @MainActor (SupportedScheduledMessageListActionsOptions) -> [ScheduledMessageListAction]
 
     /// Creates the configuration. The SDK's default formatters and actions are used for the parameters that are left out.
     public init(
         dateFormatter: ScheduledMessageDateFormatter = DefaultScheduledMessageDateFormatter(),
         failureFormatter: ScheduledMessageFailureFormatter = DefaultScheduledMessageFailureFormatter(),
-        supportedScheduledMessageTimeActions: @escaping @MainActor (SupportedScheduledMessageTimeActionsOptions) -> [ScheduledMessageTimeAction] = ScheduledMessageTimeAction.defaultActions(for:),
-        supportedScheduledMessageActions: @escaping @MainActor (SupportedScheduledMessageActionsOptions) -> [ScheduledMessageAction] = ScheduledMessageAction.defaultActions(for:)
+        supportedScheduledMessageComposerActions: @escaping @MainActor (SupportedScheduledMessageComposerActionsOptions) -> [ScheduledMessageComposerAction] = ScheduledMessageComposerAction.defaultActions(for:),
+        supportedScheduledMessageListActions: @escaping @MainActor (SupportedScheduledMessageListActionsOptions) -> [ScheduledMessageListAction] = ScheduledMessageListAction.defaultActions(for:)
     ) {
         self.dateFormatter = dateFormatter
         self.failureFormatter = failureFormatter
-        self.supportedScheduledMessageTimeActions = supportedScheduledMessageTimeActions
-        self.supportedScheduledMessageActions = supportedScheduledMessageActions
+        self.supportedScheduledMessageComposerActions = supportedScheduledMessageComposerActions
+        self.supportedScheduledMessageListActions = supportedScheduledMessageListActions
     }
 }

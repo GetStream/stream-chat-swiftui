@@ -101,7 +101,7 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View {
             )
             .modifier(HiddenTabBarSafeAreaModifier())
             .sheet(item: $viewModel.selectedScheduledMessage, onDismiss: { viewModel.actionsSheetDismissed() }) {
-                viewFactory.makeScheduledMessageActionsView(options: actionsSheetOptions(for: $0))
+                viewFactory.makeScheduledMessageListActionsView(options: actionsSheetOptions(for: $0))
             }
             .sheet(item: $viewModel.rescheduledScheduledMessage, content: rescheduleSheet)
             .modifier(ConfirmationAlertModifier(
@@ -113,11 +113,11 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View {
         .accessibilityIdentifier("ScheduledMessageListView")
     }
 
-    private func actionsSheetOptions(for scheduledMessage: ScheduledMessage) -> ScheduledMessageActionsViewOptions {
+    private func actionsSheetOptions(for scheduledMessage: ScheduledMessage) -> ScheduledMessageListActionsViewOptions {
         let onReschedule: (@MainActor () -> Void)? = viewModel.canReschedule(scheduledMessage)
             ? { @MainActor in viewModel.reschedule(scheduledMessage) }
             : nil
-        return ScheduledMessageActionsViewOptions(
+        return ScheduledMessageListActionsViewOptions(
             scheduledMessage: scheduledMessage,
             onCopyText: { viewModel.copyText(of: scheduledMessage) },
             onDelete: { viewModel.delete(scheduledMessage) },

@@ -5,14 +5,14 @@
 import SwiftUI
 
 /// The sheet with the actions of a scheduled message.
-struct ScheduledMessageActionsView: View {
+struct ScheduledMessageListActionsView: View {
     @Injected(\.tokens) private var tokens
 
-    private let actions: [ScheduledMessageAction]
+    private let actions: [ScheduledMessageListAction]
 
     /// Creates the sheet.
     /// - Parameter actions: The actions of the scheduled message.
-    init(actions: [ScheduledMessageAction]) {
+    init(actions: [ScheduledMessageListAction]) {
         self.actions = actions
     }
 
@@ -23,11 +23,11 @@ struct ScheduledMessageActionsView: View {
                     ListItemView(icon: action.icon, title: action.title, destructive: action.isDestructive)
                 }
                 .buttonStyle(ListItemButtonStyle())
-                .accessibilityIdentifier("ScheduledMessageAction-\(action.id)")
+                .accessibilityIdentifier("ScheduledMessageListAction-\(action.id)")
             }
         }
         .padding(.top, tokens.spacingXl)
         .fittingSheetHeight(estimated: tokens.spacingXl + CGFloat(actions.count) * tokens.buttonHitTargetMinHeight)
-        .accessibilityIdentifier("ScheduledMessageActionsView")
+        .accessibilityIdentifier("ScheduledMessageListActionsView")
     }
 }
