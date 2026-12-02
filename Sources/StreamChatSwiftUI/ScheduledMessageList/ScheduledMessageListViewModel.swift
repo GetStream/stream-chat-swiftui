@@ -99,11 +99,12 @@ import UIKit
         }
     }
 
-    /// Called when the scheduled message at the given index of `scheduledMessages` appears on screen.
+    /// Called when a scheduled message of `scheduledMessages` appears on screen.
     ///
     /// Loads the next page when the message is near the end of the list.
-    public func didAppearScheduledMessage(at index: Int) {
-        guard index >= scheduledMessages.count - 5,
+    public func didAppearScheduledMessage(_ scheduledMessage: ScheduledMessage) {
+        guard let index = scheduledMessages.firstIndex(where: { $0.id == scheduledMessage.id }),
+              index >= scheduledMessages.count - 5,
               !isLoadingMoreScheduledMessages,
               !scheduledMessageListController.hasLoadedAllScheduledMessages else { return }
         isLoadingMoreScheduledMessages = true

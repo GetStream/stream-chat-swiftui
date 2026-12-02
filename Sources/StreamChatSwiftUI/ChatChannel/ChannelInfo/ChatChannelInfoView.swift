@@ -138,11 +138,7 @@ public struct ChatChannelInfoView<Factory: ViewFactory>: View, KeyboardReadable 
                 ) {
                     ScheduledMessageListView(
                         viewFactory: factory,
-                        viewModel: ViewModelsFactory.makeScheduledMessageListViewModel(
-                            scheduledMessageListController: chatClient.scheduledMessageListController(
-                                query: .init(filter: .equal(.cid, to: viewModel.channel.cid))
-                            )
-                        ),
+                        viewModel: viewModel.makeScheduledMessageListViewModel(),
                         title: L10n.ChatInfo.ScheduledMessages.title,
                         embedInNavigationView: false
                     )

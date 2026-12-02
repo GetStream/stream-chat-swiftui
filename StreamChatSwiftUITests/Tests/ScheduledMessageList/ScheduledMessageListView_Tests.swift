@@ -207,7 +207,7 @@ import XCTest
         ])
         controller.hasLoadedAllScheduledMessages_mock = false
 
-        viewModel.didAppearScheduledMessage(at: 1)
+        viewModel.didAppearScheduledMessage(viewModel.scheduledMessages[1])
 
         AssertSnapshot(makeView(), size: defaultScreenSize)
     }

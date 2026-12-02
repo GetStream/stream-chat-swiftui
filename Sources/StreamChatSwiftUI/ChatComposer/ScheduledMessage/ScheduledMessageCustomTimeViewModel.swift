@@ -81,6 +81,11 @@ import StreamChat
         }
     }
 
+    /// The title of the view. It tells apart scheduling a new message and rescheduling a scheduled message.
+    public var title: String {
+        isRescheduling ? L10n.ScheduledMessages.Reschedule.title : L10n.Composer.ScheduleMessage.title
+    }
+
     /// A Boolean value indicating whether the message can be scheduled at the picked time.
     public var canConfirm: Bool {
         validationError == nil

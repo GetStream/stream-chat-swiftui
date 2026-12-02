@@ -146,6 +146,18 @@ import XCTest
         assertSnapshotWithoutVisualEffects(view, size: size)
     }
 
+    func test_viewModel_title_whenScheduling_isTheScheduleTitle() {
+        let viewModel = makeViewModel()
+
+        XCTAssertEqual(viewModel.title, L10n.Composer.ScheduleMessage.title)
+    }
+
+    func test_viewModel_title_whenRescheduling_isTheRescheduleTitle() {
+        let viewModel = makeViewModel(scheduledMessage: .mock(status: .scheduled))
+
+        XCTAssertEqual(viewModel.title, L10n.ScheduledMessages.Reschedule.title)
+    }
+
     func test_viewModel_whenReschedulingToATimeThatIsTooSoon_keepsItAndShowsTheEditError() {
         let soon = Date().addingTimeInterval(30)
 
@@ -213,9 +225,10 @@ import XCTest
             onDismiss: {}
         )
         let viewModel = ScheduledMessageCustomTimeViewModel(
-            channelController: channelController,
             usage: usage,
-            onSchedule: { _ in }
+            scheduledMessage: scheduledMessage,
+            validate: options.validate,
+            onSchedule: options.onSchedule
         )
         viewModel.date = calendar.date(from: DateComponents(year: 2030, month: 1, day: 15, hour: 9))!
         return NavigationContainerView {

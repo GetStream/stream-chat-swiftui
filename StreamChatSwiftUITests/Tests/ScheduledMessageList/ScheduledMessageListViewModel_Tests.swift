@@ -82,8 +82,8 @@ import XCTest
     func test_didAppearScheduledMessage_nearTheEnd_loadsTheNextPage() {
         loadFirstPage(count: 10)
 
-        viewModel.didAppearScheduledMessage(at: 5)
-        viewModel.didAppearScheduledMessage(at: 6)
+        viewModel.didAppearScheduledMessage(viewModel.scheduledMessages[5])
+        viewModel.didAppearScheduledMessage(viewModel.scheduledMessages[6])
 
         XCTAssertEqual(controller.loadMoreScheduledMessages_callCount, 1)
     }
@@ -91,7 +91,7 @@ import XCTest
     func test_didAppearScheduledMessage_nearTheEnd_isLoadingMoreUntilTheNextPageLoads() {
         loadFirstPage(count: 10)
 
-        viewModel.didAppearScheduledMessage(at: 9)
+        viewModel.didAppearScheduledMessage(viewModel.scheduledMessages[9])
 
         XCTAssertTrue(viewModel.isLoadingMoreScheduledMessages)
 
@@ -103,7 +103,7 @@ import XCTest
     func test_didAppearScheduledMessage_awayFromTheEnd_doesNotLoad() {
         loadFirstPage(count: 10)
 
-        viewModel.didAppearScheduledMessage(at: 4)
+        viewModel.didAppearScheduledMessage(viewModel.scheduledMessages[4])
 
         XCTAssertEqual(controller.loadMoreScheduledMessages_callCount, 0)
     }
@@ -111,7 +111,7 @@ import XCTest
     func test_didAppearScheduledMessage_whenAllAreLoaded_doesNotLoad() {
         load((0..<10).map { ScheduledMessage.mock(id: "\($0)") })
 
-        viewModel.didAppearScheduledMessage(at: 9)
+        viewModel.didAppearScheduledMessage(viewModel.scheduledMessages[9])
 
         XCTAssertEqual(controller.loadMoreScheduledMessages_callCount, 0)
     }
@@ -119,13 +119,13 @@ import XCTest
     func test_didAppearScheduledMessage_whenTheNextPageFails_showsTheErrorAndLoadsItAgainLater() {
         loadFirstPage(count: 10)
 
-        viewModel.didAppearScheduledMessage(at: 9)
+        viewModel.didAppearScheduledMessage(viewModel.scheduledMessages[9])
         controller.loadMoreScheduledMessages_completion?(.failure(ClientError()))
 
         XCTAssertEqual(viewModel.viewState, .loaded)
         XCTAssertEqual(viewModel.snackBarText, L10n.ScheduledMessages.Error.message)
 
-        viewModel.didAppearScheduledMessage(at: 9)
+        viewModel.didAppearScheduledMessage(viewModel.scheduledMessages[9])
 
         XCTAssertEqual(controller.loadMoreScheduledMessages_callCount, 2)
     }

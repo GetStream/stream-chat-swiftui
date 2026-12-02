@@ -95,6 +95,14 @@ import SwiftUI
         channel.canScheduleMessage || !channel.scheduledMessages.isEmpty
     }
 
+    func makeScheduledMessageListViewModel() -> ScheduledMessageListViewModel {
+        ViewModelsFactory.makeScheduledMessageListViewModel(
+            scheduledMessageListController: chatClient.scheduledMessageListController(
+                query: .init(filter: .equal(.cid, to: channel.cid))
+            )
+        )
+    }
+
     open var canRenameChannel: Bool {
         channel.ownCapabilities.contains(.updateChannel)
     }

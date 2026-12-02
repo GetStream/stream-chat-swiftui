@@ -60,9 +60,7 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View {
                                     onTap: { viewModel.scheduledMessageTapped(scheduledMessage) }
                                 )
                                 .onAppear {
-                                    if let index = viewModel.scheduledMessages.firstIndex(where: { $0.id == scheduledMessage.id }) {
-                                        viewModel.didAppearScheduledMessage(at: index)
-                                    }
+                                    viewModel.didAppearScheduledMessage(scheduledMessage)
                                 }
                                 viewFactory.makeScheduledMessageListDividerItem(
                                     options: ScheduledMessageListDividerItemOptions()
