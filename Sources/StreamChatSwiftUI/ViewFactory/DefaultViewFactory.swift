@@ -615,9 +615,20 @@ extension ViewFactory {
     public func makeScheduledMessageComposerActionsView(
         options: ScheduledMessageComposerActionsViewOptions
     ) -> some View {
-        NavigationContainerView {
-            ScheduledMessageComposerActionsView(options: options)
-                .fittingSheetHeight()
+        let actions = InjectedValues[\.utils].scheduledMessagesConfig.supportedScheduledMessageComposerActions(
+            SupportedScheduledMessageComposerActionsOptions(
+                channel: options.channel,
+                onSchedule: options.onSchedule,
+                onCustomTime: options.onCustomTime
+            )
+        )
+        return NavigationContainerView {
+            ScheduledMessageComposerActionsView(
+                actions: actions,
+                reachedLimit: options.reachedLimit,
+                onDismiss: options.onDismiss
+            )
+            .fittingSheetHeight()
         }
     }
 

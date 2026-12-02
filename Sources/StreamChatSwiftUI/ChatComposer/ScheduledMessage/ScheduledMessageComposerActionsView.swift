@@ -17,27 +17,12 @@ public struct ScheduledMessageComposerActionsView: View {
     private let reachedLimit: Int?
     private let onDismiss: @MainActor () -> Void
 
-    /// Creates the view with the actions that ``ScheduledMessagesConfig`` returns for the options.
-    public init(options: ScheduledMessageComposerActionsViewOptions) {
-        self.init(
-            actions: InjectedValues[\.utils].scheduledMessagesConfig.supportedScheduledMessageComposerActions(
-                SupportedScheduledMessageComposerActionsOptions(
-                    channel: options.channel,
-                    onSchedule: options.onSchedule,
-                    onCustomTime: options.onCustomTime
-                )
-            ),
-            reachedLimit: options.reachedLimit,
-            onDismiss: options.onDismiss
-        )
-    }
-
     /// Creates the view.
     /// - Parameters:
     ///   - actions: The actions to pick from.
     ///   - reachedLimit: The limit of scheduled messages that was reached. The actions are disabled when it is set.
     ///   - onDismiss: Called when the close button is tapped.
-    init(
+    public init(
         actions: [ScheduledMessageComposerAction],
         reachedLimit: Int?,
         onDismiss: @escaping @MainActor () -> Void
