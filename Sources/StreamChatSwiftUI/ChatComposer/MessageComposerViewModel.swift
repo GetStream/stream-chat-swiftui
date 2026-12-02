@@ -805,9 +805,7 @@ import SwiftUI
 
     /// The title of the snack bar's action button, `nil` when the snack bar has no action.
     var snackBarActionTitle: String? {
-        let showsSentScheduledMessage = sentScheduledMessageId != nil
-            && snackBarText == L10n.Composer.ScheduledMessagesBanner.sent
-        return showsSentScheduledMessage ? L10n.Composer.ScheduledMessagesBanner.view : nil
+        snackBarText == L10n.Composer.ScheduledMessagesBanner.sent ? L10n.Composer.ScheduledMessagesBanner.view : nil
     }
 
     /// Called when the action button of the snack bar is tapped.
