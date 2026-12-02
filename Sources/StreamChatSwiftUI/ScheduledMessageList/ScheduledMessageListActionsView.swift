@@ -4,13 +4,13 @@
 
 import SwiftUI
 
-/// The content of the sheet with the actions of a scheduled message.
+/// A view with the actions of a scheduled message.
 public struct ScheduledMessageListActionsView: View {
     @Injected(\.tokens) private var tokens
 
     private let actions: [ScheduledMessageListAction]
 
-    /// Creates the content of the sheet with the actions that ``ScheduledMessagesConfig`` returns for the options.
+    /// Creates the view with the actions that ``ScheduledMessagesConfig`` returns for the options.
     public init(options: ScheduledMessageListActionsViewOptions) {
         self.init(
             actions: InjectedValues[\.utils].scheduledMessagesConfig.supportedScheduledMessageListActions(
@@ -25,7 +25,7 @@ public struct ScheduledMessageListActionsView: View {
         )
     }
 
-    /// Creates the content of the sheet.
+    /// Creates the view.
     /// - Parameter actions: The actions of the scheduled message.
     init(actions: [ScheduledMessageListAction]) {
         self.actions = actions

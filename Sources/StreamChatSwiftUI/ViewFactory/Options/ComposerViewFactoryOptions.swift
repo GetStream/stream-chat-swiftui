@@ -390,8 +390,9 @@ public final class ScheduledMessageCustomTimeViewOptions: Sendable {
     public let preview: ScheduledMessagePreview
     /// The scheduled message to reschedule. When `nil`, a new message is scheduled.
     public let scheduledMessage: ScheduledMessage?
-    /// Checks the message at the given date with the checks the SDK runs on the device before saving it, for example
-    /// with `ChatChannelController.validateForScheduling`, and completes with the error, if there is one.
+    /// Validates the message for scheduling at the given date, for example with
+    /// `ChatChannelController.validateForScheduling`, and completes with the error, or `nil` when the message can be
+    /// scheduled.
     public let validate: @MainActor (Date, @escaping @MainActor (Error?) -> Void) -> Void
     /// Schedules the message at the given date and dismisses the view, without waiting for the server.
     public let onSchedule: @MainActor (Date) -> Void

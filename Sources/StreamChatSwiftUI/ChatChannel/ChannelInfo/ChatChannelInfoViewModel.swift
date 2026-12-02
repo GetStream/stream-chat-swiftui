@@ -87,8 +87,10 @@ import SwiftUI
         channel.ownCapabilities.contains(.muteChannel)
     }
 
-    /// Whether the scheduled messages button is shown in the channel info screen. It also shows while the channel has
-    /// scheduled messages, so failed ones stay reachable, for example in a frozen channel.
+    /// A Boolean value indicating whether the channel info screen shows the scheduled messages button.
+    ///
+    /// The button is shown when the current user can schedule messages in the channel, and while the channel has
+    /// scheduled messages. That keeps failed ones reachable, for example in a frozen channel.
     open var shouldShowScheduledMessagesButton: Bool {
         channel.canScheduleMessage || !channel.scheduledMessages.isEmpty
     }

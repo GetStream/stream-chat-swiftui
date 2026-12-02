@@ -190,16 +190,16 @@ import XCTest
         XCTAssertNil(viewModel.selectedScheduledMessage)
         XCTAssertEqual(controller.sendScheduledMessageNow_callCount, 0)
 
-        viewModel.actionsSheetDismissed()
+        viewModel.actionsDismissed()
 
         XCTAssertEqual(controller.sendScheduledMessageNow_callCount, 1)
     }
 
-    func test_actionsSheetDismissed_withoutAnAction_doesNothing() {
+    func test_actionsDismissed_withoutAnAction_doesNothing() {
         viewModel.scheduledMessageTapped(.mock())
         viewModel.selectedScheduledMessage = nil
 
-        viewModel.actionsSheetDismissed()
+        viewModel.actionsDismissed()
 
         XCTAssertEqual(controller.sendScheduledMessageNow_callCount, 0)
         XCTAssertEqual(controller.deleteScheduledMessage_callCount, 0)
@@ -368,7 +368,7 @@ import XCTest
 
         XCTAssertNil(viewModel.rescheduledScheduledMessage)
 
-        viewModel.actionsSheetDismissed()
+        viewModel.actionsDismissed()
 
         XCTAssertEqual(viewModel.rescheduledScheduledMessage?.id, "scheduled")
         XCTAssertNil(viewModel.rescheduleUsage)

@@ -35,13 +35,14 @@ import StreamChat
     /// Creates the view model.
     /// - Parameters:
     ///   - channel: The channel the message is scheduled in. Its config has the earliest and the latest time.
-    ///   - usage: How many scheduled messages the current user has, next to the limits of the app.
-    ///   - scheduledMessage: The scheduled message that is rescheduled, `nil` for a new message. Its date is picked first. A
-    ///   date that is too soon is kept, so the sheet shows why it can't be confirmed. Tomorrow at 09:00 is picked first for a
-    ///   new message or a date in the past, like the date of a failed message.
-    ///   - validate: Checks the message at the given date with the checks the SDK runs on the device before saving it,
-    ///   for example with `ChatChannelController.validateForScheduling`, and completes with the error, if there is one.
-    ///   - onSchedule: Schedules the message at the given date and closes the sheet, without waiting for the server.
+    ///   - usage: How many scheduled messages the current user has, and the limits of the app.
+    ///   - scheduledMessage: The scheduled message to reschedule, `nil` for a new message. The picker starts at its date.
+    ///   A date that is too soon is kept, so the view shows why it can't be confirmed. The picker starts at tomorrow
+    ///   09:00 for a new message, and for a date in the past, like that of a failed message.
+    ///   - validate: Validates the message for scheduling at the given date, for example with
+    ///   `ChatChannelController.validateForScheduling`, and completes with the error, or `nil` when the message can be
+    ///   scheduled.
+    ///   - onSchedule: Schedules the message at the given date and dismisses the view, without waiting for the server.
     public init(
         usage: ScheduledMessagesUsage?,
         scheduledMessage: ScheduledMessage? = nil,
@@ -66,8 +67,8 @@ import StreamChat
 
     /// The dates that can be picked.
     ///
-    /// It starts at the picked date when that became too soon. The picker would show the earliest time otherwise,
-    /// next to the error about the picked date.
+    /// The range starts at the picked date when that date became too soon. Otherwise the picker would move to the
+    /// earliest time while the error is about the picked date.
     public var dateRange: ClosedRange<Date> {
         min(earliestDate, date)...max(earliestDate, latestDate)
     }

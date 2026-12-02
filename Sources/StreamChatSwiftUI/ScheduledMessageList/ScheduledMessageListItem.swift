@@ -5,7 +5,7 @@
 import StreamChat
 import SwiftUI
 
-/// A row of the scheduled messages list: when the message is sent, its channel, a preview of its content and,
+/// A row of the scheduled message list: when the message is sent, its channel, a preview of its content and,
 /// when there is one, why it failed or that it is being sent.
 ///
 /// Part of the design system, where it is the `Chat / Mobile / Scheduled Message List Item` component.

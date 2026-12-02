@@ -5,7 +5,7 @@
 import StreamChat
 import SwiftUI
 
-/// Options for creating the sheet with the actions of a scheduled message.
+/// Options for creating the scheduled message list actions view.
 public final class ScheduledMessageListActionsViewOptions: Sendable {
     /// The scheduled message the actions belong to.
     public let scheduledMessage: ScheduledMessage
@@ -13,12 +13,12 @@ public final class ScheduledMessageListActionsViewOptions: Sendable {
     public let onCopyText: @MainActor () -> Void
     /// Deletes the scheduled message, after asking for confirmation.
     public let onDelete: @MainActor () -> Void
-    /// Opens the sheet for picking a new time. `nil` hides the action, for example when the current user can't schedule
+    /// Opens the view for picking a new time. `nil` hides the action, for example when the current user can't schedule
     /// messages in the channel.
     public let onReschedule: (@MainActor () -> Void)?
     /// Sends the scheduled message right away.
     public let onSendNow: @MainActor () -> Void
-    /// Dismisses the sheet.
+    /// Dismisses the view.
     public let onDismiss: @MainActor () -> Void
 
     public init(
@@ -83,7 +83,7 @@ public final class ScheduledMessageListLoadingViewOptions: Sendable {
     public init() {}
 }
 
-/// Options for creating the list of actions in the sheet of a scheduled message.
+/// Options for getting the supported scheduled message list actions.
 public final class SupportedScheduledMessageListActionsOptions: Sendable {
     /// The scheduled message the actions belong to.
     public let scheduledMessage: ScheduledMessage
@@ -91,7 +91,7 @@ public final class SupportedScheduledMessageListActionsOptions: Sendable {
     public let onCopyText: @MainActor () -> Void
     /// Deletes the scheduled message, after asking for confirmation.
     public let onDelete: @MainActor () -> Void
-    /// Opens the sheet for picking a new time. `nil` hides the action, for example when the current user can't schedule
+    /// Opens the view for picking a new time. `nil` hides the action, for example when the current user can't schedule
     /// messages in the channel.
     public let onReschedule: (@MainActor () -> Void)?
     /// Sends the scheduled message right away.

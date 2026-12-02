@@ -5,7 +5,7 @@
 import StreamChat
 import UIKit
 
-/// An action of a scheduled message, shown in the sheet which opens when the message is tapped in the list.
+/// An action of a scheduled message, shown when the message is tapped in the list.
 public final class ScheduledMessageListAction: Identifiable, Sendable {
     /// The id of the action. The default actions use the ids of ``ScheduledMessageListActionId``.
     public let id: String
@@ -42,9 +42,13 @@ public final class ScheduledMessageListAction: Identifiable, Sendable {
 
 /// The ids of the default actions of a scheduled message.
 public enum ScheduledMessageListActionId {
+    /// The id of the action that copies the text of the scheduled message.
     public static let copyText = "copy_text_scheduled_message_action"
+    /// The id of the action that deletes the scheduled message.
     public static let delete = "delete_scheduled_message_action"
+    /// The id of the action that reschedules the scheduled message.
     public static let reschedule = "reschedule_scheduled_message_action"
+    /// The id of the action that sends the scheduled message right away.
     public static let sendNow = "send_now_scheduled_message_action"
 }
 

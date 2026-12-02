@@ -378,7 +378,7 @@ import SwiftUI
     /// Creates the view for picking a custom date and time to send a scheduled message at.
     ///
     /// - Parameter options: the options for creating the scheduled message custom time view.
-    /// - Returns: view shown when the custom time action is picked.
+    /// - Returns: view shown when the custom time action is picked, or when a scheduled message is rescheduled.
     func makeScheduledMessageCustomTimeView(
         options: ScheduledMessageCustomTimeViewOptions
     ) -> ScheduledMessageCustomTimeViewType
@@ -644,8 +644,8 @@ import SwiftUI
     // MARK: - Scheduled Messages
 
     associatedtype ScheduledMessageListActionsViewType: View
-    /// Creates the sheet with the actions of a scheduled message, shown when the message is tapped in the list.
-    /// - Parameter options: the options for creating the sheet, with the scheduled message and what its actions do.
+    /// Creates the view with the actions of a scheduled message, shown when the message is tapped in the list.
+    /// - Parameter options: the options for creating the view, with the scheduled message and what its actions do.
     func makeScheduledMessageListActionsView(options: ScheduledMessageListActionsViewOptions) -> ScheduledMessageListActionsViewType
 
     associatedtype EmptyScheduledMessagesViewType: View

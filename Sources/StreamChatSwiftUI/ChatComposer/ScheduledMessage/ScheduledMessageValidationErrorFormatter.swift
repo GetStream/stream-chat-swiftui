@@ -11,9 +11,9 @@ public protocol ScheduledMessageValidationErrorFormatter {
     /// - Parameters:
     ///   - error: The error of checking or scheduling the message, for example from
     ///   `ChatChannelController.validateForScheduling`.
-    ///   - channel: The channel the message is scheduled in. Its config has the limits some texts name.
-    ///   - editing: A Boolean value indicating whether an existing scheduled message is changed. It can't be sent right
-    ///   away, so a time that is too soon needs a later time.
+    ///   - channel: The channel the message is scheduled in. Its config has the limits that some texts mention.
+    ///   - editing: A Boolean value indicating whether an existing scheduled message is changed. Changing it can't send
+    ///   it right away, so the text for a time that is too soon asks for a later time.
     func format(_ error: Error, channel: ChatChannel, editing: Bool) -> String
 }
 

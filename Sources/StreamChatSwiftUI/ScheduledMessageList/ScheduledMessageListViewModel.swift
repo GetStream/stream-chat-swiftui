@@ -24,14 +24,15 @@ import UIKit
 
     private let scheduledMessageListController: ScheduledMessageListController
     private var hasStartedLoading = false
-    private var actionPendingSheetDismissal: (@MainActor () -> Void)?
+    private var actionPendingActionsDismissal: (@MainActor () -> Void)?
     private var scheduledMessageToDelete: ScheduledMessage?
 
     /// The scheduled messages matching `searchText`, in the order of the controller: pending ones first, then failed ones,
     /// each by the time they are sent. Search covers the loaded pages.
     @Published public var scheduledMessages = [ScheduledMessage]()
 
-    /// The text the scheduled messages are searched for: in the message text, the channel name and the names of the attachments.
+    /// The text to search the scheduled messages for. It is matched against the message text, the channel name and the
+    /// names of the attachments.
     @Published public var searchText = "" {
         didSet { updateScheduledMessages() }
     }
@@ -42,19 +43,19 @@ import UIKit
     /// A Boolean value indicating whether the next page of scheduled messages is loading.
     @Published public private(set) var isLoadingMoreScheduledMessages = false
 
-    /// The scheduled message whose actions are shown in a sheet.
+    /// The scheduled message whose actions are shown.
     ///
     /// It is kept up to date with the list, and cleared when the message leaves the list or starts sending.
     @Published public var selectedScheduledMessage: ScheduledMessage?
 
-    /// The scheduled message whose time is changed in the reschedule sheet.
+    /// The scheduled message that is being rescheduled.
     ///
-    /// It is kept up to date with the list, and cleared when the message leaves the list or starts sending, which closes
-    /// the sheet.
+    /// It is kept up to date with the list. It is cleared when the message leaves the list or starts sending, which
+    /// dismisses the view for picking the new time.
     @Published public var rescheduledScheduledMessage: ScheduledMessage?
 
-    /// How many scheduled messages the current user has, shown in the reschedule sheet of a failed message, because
-    /// rescheduling it adds a pending message. `nil` for other messages.
+    /// How many scheduled messages the current user has, and the limits of the app. It is set while a failed message is
+    /// rescheduled, because rescheduling it adds a pending message. `nil` for other messages.
     @Published public private(set) var rescheduleUsage: ScheduledMessagesUsage?
 
     /// A Boolean value indicating whether the confirmation for deleting a scheduled message is shown.
@@ -81,7 +82,7 @@ import UIKit
 
     /// Called when the view appears on screen.
     ///
-    /// By default it loads the scheduled messages and starts observing them, the first time it is called.
+    /// The first time it is called, it loads the scheduled messages and starts observing them.
     public func viewDidAppear() {
         guard !hasStartedLoading else { return }
         hasStartedLoading = true
@@ -100,7 +101,7 @@ import UIKit
 
     /// Called when the scheduled message at the given index of `scheduledMessages` appears on screen.
     ///
-    /// By default it loads the next page when the message is near the end of the list.
+    /// Loads the next page when the message is near the end of the list.
     public func didAppearScheduledMessage(at index: Int) {
         guard index >= scheduledMessages.count - 5,
               !isLoadingMoreScheduledMessages,
@@ -118,9 +119,9 @@ import UIKit
 
     /// Called when a scheduled message is tapped.
     ///
-    /// By default it shows the sheet with the actions of the message, which come from
-    /// `ScheduledMessagesConfig.supportedScheduledMessageListActions`. A message which is being sent can't be changed,
-    /// so a snack bar says so.
+    /// By default it shows the actions of the message, which come from
+    /// `ScheduledMessagesConfig.supportedScheduledMessageListActions`. A message that is being sent can't be changed,
+    /// and a snack bar says so.
     open func scheduledMessageTapped(_ scheduledMessage: ScheduledMessage) {
         if scheduledMessage.status == .sending {
             showSnackBar(L10n.ScheduledMessages.Snackbar.stillSending, showsSpinner: true)
@@ -129,17 +130,17 @@ import UIKit
         }
     }
 
-    /// Called when the sheet with the actions is dismissed. Runs the action that closed the sheet.
-    public func actionsSheetDismissed() {
-        let action = actionPendingSheetDismissal
-        actionPendingSheetDismissal = nil
+    /// Called when the view with the actions is dismissed. Runs the action that dismissed it.
+    public func actionsDismissed() {
+        let action = actionPendingActionsDismissal
+        actionPendingActionsDismissal = nil
         action?()
     }
 
-    /// Sends a scheduled message right away. The sheet with the actions is closed first, and a snack bar tells when it
-    /// was sent.
+    /// Sends a scheduled message right away. The view with the actions is dismissed first, and a snack bar tells when
+    /// the message was sent.
     open func sendNow(_ scheduledMessage: ScheduledMessage) {
-        performAfterSheetDismissal { [weak self] in
+        performAfterActionsDismissal { [weak self] in
             self?.scheduledMessageListController.sendScheduledMessageNow(id: scheduledMessage.id) { error in
                 switch error {
                 case nil:
@@ -159,11 +160,11 @@ import UIKit
         }
     }
 
-    /// Asks for confirmation to delete a scheduled message. The sheet with the actions is closed first.
+    /// Asks for confirmation to delete a scheduled message. The view with the actions is dismissed first.
     ///
     /// The message is deleted by `deleteConfirmed()`.
     open func delete(_ scheduledMessage: ScheduledMessage) {
-        performAfterSheetDismissal { [weak self] in
+        performAfterActionsDismissal { [weak self] in
             self?.scheduledMessageToDelete = scheduledMessage
             self?.deleteConfirmationShown = true
         }
@@ -205,11 +206,11 @@ import UIKit
         channel(of: scheduledMessage).map(\.canScheduleMessage) ?? true
     }
 
-    /// Opens the sheet for picking a new time for a scheduled message. The sheet with the actions is closed first.
+    /// Opens the view for picking a new time for a scheduled message. The view with the actions is dismissed first.
     ///
     /// A channel which is not stored locally is loaded first. When loading it fails, a snack bar shows the error.
     open func reschedule(_ scheduledMessage: ScheduledMessage) {
-        performAfterSheetDismissal { [weak self] in
+        performAfterActionsDismissal { [weak self] in
             self?.loadChannelIfNeeded(for: scheduledMessage.cid) { [weak self] controller in
                 // The message may have been sent or deleted while the sheet was closing or the channel was loading.
                 guard let self,
@@ -229,7 +230,7 @@ import UIKit
         }
     }
 
-    /// The preview of the message in the reschedule sheet: when it is scheduled for, and its text or attachments.
+    /// The preview of the message shown while it is rescheduled: when it is scheduled for, and its text or attachments.
     open func reschedulePreview(for scheduledMessage: ScheduledMessage) -> ScheduledMessagePreview {
         let resolver = MessageAttachmentPreviewResolver(message: scheduledMessage.message)
         let text = scheduledMessage.message.text
@@ -242,8 +243,8 @@ import UIKit
         )
     }
 
-    /// Checks a scheduled message at the given date with the checks the SDK runs on the device before rescheduling it,
-    /// and completes with the error, if there is one.
+    /// Validates rescheduling a scheduled message at the given date. These are the checks the SDK runs on the device
+    /// before it saves the new time. Completes with the error, or `nil` when the message can be rescheduled.
     open func validateReschedule(
         of scheduledMessage: ScheduledMessage,
         at date: Date,
@@ -256,11 +257,11 @@ import UIKit
         )
     }
 
-    /// Reschedules the message of the reschedule sheet at the given date and closes the sheet, without waiting for the
-    /// server.
+    /// Reschedules `rescheduledScheduledMessage` at the given date and dismisses the view for picking the time, without
+    /// waiting for the server.
     ///
-    /// Picking the time the message already has closes the sheet without a change. A failed message is scheduled again
-    /// as a new message. A message the server fails to reschedule is shown as failed in the list.
+    /// Picking the time the message already has changes nothing. A failed message is scheduled again as a new message.
+    /// A message the server fails to reschedule is shown as failed in the list.
     open func rescheduleConfirmed(at date: Date) {
         guard let scheduledMessage = rescheduledScheduledMessage else { return }
         rescheduledScheduledMessage = nil
@@ -275,9 +276,9 @@ import UIKit
         }
     }
 
-    /// Copies the text of a scheduled message to the pasteboard. The sheet with the actions is closed first.
+    /// Copies the text of a scheduled message to the pasteboard. The view with the actions is dismissed first.
     open func copyText(of scheduledMessage: ScheduledMessage) {
-        performAfterSheetDismissal {
+        performAfterActionsDismissal {
             UIPasteboard.general.string = scheduledMessage.message.text
         }
     }
@@ -318,12 +319,12 @@ import UIKit
     }
 
     // Alerts and sheets opened by an action would be dropped while the sheet is still being dismissed.
-    private func performAfterSheetDismissal(_ action: @escaping @MainActor () -> Void) {
+    private func performAfterActionsDismissal(_ action: @escaping @MainActor () -> Void) {
         guard selectedScheduledMessage != nil else {
             action()
             return
         }
-        actionPendingSheetDismissal = action
+        actionPendingActionsDismissal = action
         selectedScheduledMessage = nil
     }
 

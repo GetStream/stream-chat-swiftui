@@ -100,7 +100,7 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View {
                 bottomOffset: tokens.spacingMd
             )
             .modifier(HiddenTabBarSafeAreaModifier())
-            .sheet(item: $viewModel.selectedScheduledMessage, onDismiss: { viewModel.actionsSheetDismissed() }) {
+            .sheet(item: $viewModel.selectedScheduledMessage, onDismiss: { viewModel.actionsDismissed() }) {
                 viewFactory.makeScheduledMessageListActionsView(options: actionsSheetOptions(for: $0))
             }
             .sheet(item: $viewModel.rescheduledScheduledMessage, content: rescheduleSheet)
