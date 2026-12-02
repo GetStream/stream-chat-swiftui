@@ -1086,7 +1086,16 @@ extension ViewFactory {
     // MARK: Scheduled Messages
 
     public func makeScheduledMessageListActionsView(options: ScheduledMessageListActionsViewOptions) -> some View {
-        ScheduledMessageListActionsView(options: options)
+        let actions = InjectedValues[\.utils].scheduledMessagesConfig.supportedScheduledMessageListActions(
+            SupportedScheduledMessageListActionsOptions(
+                scheduledMessage: options.scheduledMessage,
+                onCopyText: options.onCopyText,
+                onDelete: options.onDelete,
+                onReschedule: options.onReschedule,
+                onSendNow: options.onSendNow
+            )
+        )
+        return ScheduledMessageListActionsView(actions: actions)
             .fittingSheetHeight()
     }
 

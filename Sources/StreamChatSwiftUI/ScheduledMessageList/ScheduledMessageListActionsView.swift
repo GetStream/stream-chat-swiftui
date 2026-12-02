@@ -10,24 +10,9 @@ public struct ScheduledMessageListActionsView: View {
 
     private let actions: [ScheduledMessageListAction]
 
-    /// Creates the view with the actions that ``ScheduledMessagesConfig`` returns for the options.
-    public init(options: ScheduledMessageListActionsViewOptions) {
-        self.init(
-            actions: InjectedValues[\.utils].scheduledMessagesConfig.supportedScheduledMessageListActions(
-                SupportedScheduledMessageListActionsOptions(
-                    scheduledMessage: options.scheduledMessage,
-                    onCopyText: options.onCopyText,
-                    onDelete: options.onDelete,
-                    onReschedule: options.onReschedule,
-                    onSendNow: options.onSendNow
-                )
-            )
-        )
-    }
-
     /// Creates the view.
     /// - Parameter actions: The actions of the scheduled message.
-    init(actions: [ScheduledMessageListAction]) {
+    public init(actions: [ScheduledMessageListAction]) {
         self.actions = actions
     }
 
