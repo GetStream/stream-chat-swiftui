@@ -138,13 +138,6 @@ import SwiftUI
 
     @Published public var filePickerShown = false
     @Published public var cameraPickerShown = false
-    /// A Boolean value indicating whether the view for picking when to send the message is shown.
-    @Published public var scheduledMessageComposerActionsShown = false
-    /// A Boolean value indicating whether the view for picking a custom time is shown.
-    @Published public var scheduledMessageCustomTimeShown = false
-    /// How many scheduled messages the current user has, and the limits of the app. It is read when
-    /// `showScheduledMessageComposerActions()` is called.
-    @Published public private(set) var scheduledMessagesUsage: ScheduledMessagesUsage?
     @Published public var errorShown = false
     @Published public var showReplyInChannel = false
     @Published public var suggestions = [String: Any]()
@@ -185,7 +178,7 @@ import SwiftUI
 
     // A snack bar shown later for something else replaces the text, so it has no icon.
     private var errorSnackBarText: String?
-    @Published public private(set) var isSendingMessage = false
+    @Published public internal(set) var isSendingMessage = false
 
     public let channelController: ChatChannelController
     public var messageController: ChatMessageController?
@@ -193,10 +186,6 @@ import SwiftUI
     public var quotedMessage: Binding<ChatMessage?>?
     public var editedMessage: Binding<ChatMessage?>?
     public var willSendMessage: (() -> Void)?
-
-    /// The preview of the message in the custom time view. It is kept while the view is shown, because the composer is
-    /// cleared before the view is dismissed.
-    public private(set) var scheduledMessagePreview = ScheduledMessagePreview(title: "", subtitle: "")
 
     /// When `true`, the next completed recording is automatically sent via `sendMessage()`.
     /// Set by `sendRecording()` and cleared once the send fires or an error occurs.
@@ -237,6 +226,15 @@ import SwiftUI
     private var cancellables = Set<AnyCancellable>()
     /// Tracks the in-flight suggestions request so stale results can be discarded.
     private var suggestionsCancellable: AnyCancellable?
+    // Its changes are published as changes of the view model, which forwards its scheduled message members to it.
+    private(set) lazy var scheduledMessageHandler: ScheduledMessageComposerHandler = {
+        let handler = ScheduledMessageComposerHandler(viewModel: self)
+        handler.objectWillChange
+            .sink { [weak self] in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+        return handler
+    }()
+
     public lazy var commandsHandler = utils
         .commandsConfig
         .makeCommandsHandler(
@@ -643,9 +641,38 @@ import SwiftUI
 
     // MARK: - Scheduling
 
+    /// A Boolean value indicating whether the view for picking when to send the message is shown.
+    public var scheduledMessageComposerActionsShown: Bool {
+        get { scheduledMessageHandler.actionsShown }
+        set { scheduledMessageHandler.actionsShown = newValue }
+    }
+
+    /// A Boolean value indicating whether the view for picking a custom time is shown.
+    public var scheduledMessageCustomTimeShown: Bool {
+        get { scheduledMessageHandler.customTimeShown }
+        set { scheduledMessageHandler.customTimeShown = newValue }
+    }
+
+    /// How many scheduled messages the current user has, and the limits of the app. It is read when
+    /// `showScheduledMessageComposerActions()` is called.
+    public var scheduledMessagesUsage: ScheduledMessagesUsage? {
+        scheduledMessageHandler.usage
+    }
+
+    /// The preview of the message in the custom time view. It is kept while the view is shown, because the composer is
+    /// cleared before the view is dismissed.
+    public var scheduledMessagePreview: ScheduledMessagePreview {
+        scheduledMessageHandler.preview
+    }
+
     /// A Boolean value indicating whether the current user can schedule messages in the channel.
     public var canScheduleMessage: Bool {
-        channelController.channel?.canScheduleMessage ?? false
+        scheduledMessageHandler.canSchedule
+    }
+
+    /// The limit of scheduled messages that `scheduledMessagesUsage` has reached. `nil` when a message can be scheduled.
+    public var reachedScheduledMessagesLimit: Int? {
+        scheduledMessageHandler.reachedLimit
     }
 
     /// Shows the view for picking when the message in the composer is sent.
@@ -653,73 +680,19 @@ import SwiftUI
     /// When the message can't be scheduled, for example a slash command, the snack bar shows why and the view isn't
     /// shown. When the limit of scheduled messages is reached, the view is shown with its actions disabled.
     open func showScheduledMessageComposerActions() {
-        channelController.validateForScheduling(
-            text: messageText,
-            quotedMessageId: quotedMessage?.wrappedValue?.id
-        ) { [weak self] error in
-            guard let self else { return }
-            switch error {
-            case nil, is ClientError.ScheduledMessagesChannelLimitReached, is ClientError.ScheduledMessagesUserLimitReached:
-                showScheduledMessageComposerActionsWithUsage()
-            case let error?:
-                showScheduleMessageError(error)
-            }
-        }
-    }
-
-    private func showScheduledMessageComposerActionsWithUsage() {
-        channelController.scheduledMessagesUsage { [weak self] result in
-            guard let self else { return }
-            // Without the usage the sheet opens with no limit. Scheduling still checks the limits.
-            scheduledMessagesUsage = try? result.get()
-            scheduledMessageComposerActionsShown = true
-        }
-    }
-
-    /// The limit of scheduled messages that `scheduledMessagesUsage` has reached. `nil` when a message can be scheduled.
-    public var reachedScheduledMessagesLimit: Int? {
-        guard let usage = scheduledMessagesUsage else { return nil }
-        if let limit = usage.channelLimit, usage.channelCount >= limit {
-            return limit
-        }
-        if let limit = usage.userLimit, usage.userCount >= limit {
-            return limit
-        }
-        return nil
+        scheduledMessageHandler.showActions()
     }
 
     /// Shows the view for picking a custom time.
     open func showScheduledMessageCustomTime() {
-        let resolver = MessageAttachmentPreviewResolver(assets: totalAddedAssets)
-        let text = messageText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let title: String
-        if let repliedMessage = quotedMessage?.wrappedValue ?? messageController?.message {
-            title = L10n.Composer.Quoted.replyTo(repliedMessage.author.name ?? repliedMessage.author.id)
-        } else {
-            let channelName = channelController.channel.flatMap {
-                utils.channelNameFormatter.format(channel: $0, forCurrentUserId: chatClient.currentUserId)
-            }
-            title = L10n.Composer.ScheduleMessage.Preview.messageTo(channelName ?? "")
-        }
-        scheduledMessagePreview = ScheduledMessagePreview(
-            title: title,
-            subtitle: text.isEmpty ? resolver.previewDescription ?? "" : text,
-            icon: resolver.previewIcon,
-            thumbnail: resolver.previewThumbnail
-        )
-        scheduledMessageCustomTimeShown = true
+        scheduledMessageHandler.showCustomTime()
     }
 
     /// Validates the message in the composer for scheduling at the given date. These are the checks the SDK runs on
     /// the device before it saves a scheduled message. Completes with the error, or `nil` when the message can be
     /// scheduled.
     open func validateForScheduling(at date: Date, completion: @escaping @MainActor (Error?) -> Void) {
-        channelController.validateForScheduling(
-            text: messageText,
-            quotedMessageId: quotedMessage?.wrappedValue?.id,
-            scheduledAt: date,
-            completion: completion
-        )
+        scheduledMessageHandler.validate(at: date, completion: completion)
     }
 
     /// Schedules the message in the composer to be sent at the given date.
@@ -734,90 +707,10 @@ import SwiftUI
         skipPush: Bool = false,
         extraData: [String: RawJSON] = [:]
     ) {
-        guard !isSendingMessage else { return }
-        isSendingMessage = true
-        validateForScheduling(at: date) { [weak self] error in
-            guard let self else { return }
-            if let error {
-                failScheduling(error)
-            } else {
-                scheduleValidatedMessage(at: date, silent: silent, skipPush: skipPush, extraData: extraData)
-            }
-        }
+        scheduledMessageHandler.schedule(at: date, silent: silent, skipPush: skipPush, extraData: extraData)
     }
 
-    private func scheduleValidatedMessage(
-        at date: Date,
-        silent: Bool,
-        skipPush: Bool,
-        extraData: [String: RawJSON]
-    ) {
-        stopPreviewPlaybackIfNeeded()
-        clearRemovedMentions()
-        let attachments: [AnyAttachmentPayload]
-        do {
-            attachments = try convertAddedAssetsToPayloads()
-        } catch {
-            failScheduling(error)
-            return
-        }
-
-        if let messageController {
-            messageController.scheduleReply(
-                text: messageText,
-                attachments: attachments,
-                mentionedUserIds: mentionedUsers.map(\.id),
-                mentionedHere: mentionsHere,
-                mentionedChannel: mentionsChannel,
-                mentionedGroupIds: mentionedGroups.map(\.id),
-                mentionedRoles: Array(mentionedRoles),
-                showReplyInChannel: showReplyInChannel,
-                silent: silent,
-                quotedMessageId: quotedMessage?.wrappedValue?.id,
-                skipPush: skipPush,
-                scheduledAt: date,
-                extraData: extraData
-            )
-        } else {
-            channelController.scheduleMessage(
-                text: messageText,
-                silent: silent,
-                attachments: attachments,
-                mentionedUserIds: mentionedUsers.map(\.id),
-                mentionedHere: mentionsHere,
-                mentionedChannel: mentionsChannel,
-                mentionedGroupIds: mentionedGroups.map(\.id),
-                mentionedRoles: Array(mentionedRoles),
-                quotedMessageId: quotedMessage?.wrappedValue?.id,
-                skipPush: skipPush,
-                scheduledAt: date,
-                extraData: extraData
-            )
-        }
-
-        scheduledMessageCustomTimeShown = false
-        scheduledMessageComposerActionsShown = false
-        clearInputData()
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.clearTextDelay) { [weak self] in
-            self?.quotedMessage?.wrappedValue = nil
-        }
-        let scheduledAt = utils.scheduledMessagesConfig.dateFormatter.format(date)
-        ComposerAccessibilityAnnouncer.announce(L10n.Composer.ScheduleMessage.Accessibility.scheduled(scheduledAt))
-    }
-
-    private func failScheduling(_ error: Error) {
-        isSendingMessage = false
-        scheduledMessageCustomTimeShown = false
-        scheduledMessageComposerActionsShown = false
-        showScheduleMessageError(error)
-    }
-
-    private func showScheduleMessageError(_ error: Error) {
-        let text = channelController.channel.map { utils.scheduledMessagesConfig.validationErrorFormatter.format(error, channel: $0) }
-        showErrorSnackBar(text ?? L10n.Composer.ScheduleMessage.Error.generic)
-    }
-
-    private func showErrorSnackBar(_ text: String) {
+    func showErrorSnackBar(_ text: String) {
         errorSnackBarText = text
         snackBarText = text
     }
@@ -1056,7 +949,7 @@ import SwiftUI
 
     // MARK: - private
 
-    private var totalAddedAssets: TotalAddedAssets {
+    var totalAddedAssets: TotalAddedAssets {
         TotalAddedAssets(
             mediaAssets: composerAssets.compactMap {
                 if case .addedAsset(let asset) = $0 { return asset }
@@ -1349,7 +1242,7 @@ import SwiftUI
     /// `editedMessage`/`quotedMessage` by the same delay so the trailing
     /// composer button can transition directly to its post-send state
     /// (e.g. from ConfirmEdit to the microphone) without a visual flash.
-    fileprivate static let clearTextDelay: TimeInterval = 0.1
+    static let clearTextDelay: TimeInterval = 0.1
 
     private func clearText() {
         // This is needed because of autocompleting text from the keyboard.

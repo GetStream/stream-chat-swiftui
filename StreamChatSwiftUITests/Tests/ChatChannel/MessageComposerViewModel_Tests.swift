@@ -2833,6 +2833,17 @@ import XCTest
         XCTAssertTrue(viewModel.canScheduleMessage)
     }
 
+    func test_scheduledMessageComposerActionsShown_whenItChanges_publishesAChangeOfTheViewModel() {
+        let viewModel = MessageComposerViewModel(channelController: makeChannelController(), messageController: nil)
+        var changeCount = 0
+        let cancellable = viewModel.objectWillChange.sink { changeCount += 1 }
+
+        viewModel.scheduledMessageComposerActionsShown = true
+
+        XCTAssertEqual(changeCount, 1)
+        cancellable.cancel()
+    }
+
     func test_showScheduledMessageComposerActions_showsTheSheetWithoutALimit() {
         let channelController = makeChannelController()
         channelController.scheduledMessagesUsage_result = .success(
