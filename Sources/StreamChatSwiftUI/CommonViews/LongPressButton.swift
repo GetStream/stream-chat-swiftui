@@ -7,7 +7,6 @@ import SwiftUI
 struct LongPressButton<Label: View>: View {
     @Environment(\.isEnabled) private var isEnabled
 
-    // The button also fires its action when a long press is released, which is skipped.
     @State private var skipsNextTap = false
     @GestureState private var isPressing = false
 
@@ -31,6 +30,7 @@ struct LongPressButton<Label: View>: View {
     var body: some View {
         Button(
             action: {
+                // Releasing a long press also fires the button's action. That tap is skipped.
                 if skipsNextTap {
                     skipsNextTap = false
                 } else {
