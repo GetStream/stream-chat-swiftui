@@ -9,13 +9,14 @@ import XCTest
 
 @MainActor final class ScheduledMessageListViewModel_Tests: StreamChatTestCase {
     private var channelController: ChatChannelController_Mock!
+    private var channelControllerFactory: ChannelControllerFactory_Mock!
     private var controller: ScheduledMessageListController_Mock!
     private var viewModel: ScheduledMessageListViewModel!
 
     override func setUp() {
         super.setUp()
         channelController = .mock(client: chatClient)
-        let channelControllerFactory = ChannelControllerFactory_Mock()
+        channelControllerFactory = ChannelControllerFactory_Mock()
         channelControllerFactory.channelController = channelController
         streamChat?.utils.channelControllerFactory = channelControllerFactory
         controller = .mock(client: chatClient)
@@ -28,6 +29,7 @@ import XCTest
     override func tearDown() {
         viewModel = nil
         controller = nil
+        channelControllerFactory = nil
         channelController = nil
         super.tearDown()
     }
@@ -342,6 +344,19 @@ import XCTest
 
     // MARK: - Reschedule
 
+    func test_channelController_isMadeOncePerChannel() {
+        let cid = ChannelId.unique
+        let otherCid = ChannelId.unique
+        channelController.mockCid = cid
+
+        let first = viewModel.channelController(of: .mock(cid: cid))
+        let second = viewModel.channelController(of: .mock(cid: cid))
+        _ = viewModel.channelController(of: .mock(cid: otherCid))
+
+        XCTAssertTrue(first === second)
+        XCTAssertEqual(channelControllerFactory.makeChannelController_channelIds, [cid, otherCid])
+    }
+
     func test_canReschedule_whenTheChannelIsNotStored_isTrue() {
         XCTAssertTrue(viewModel.canReschedule(.mock(id: "scheduled")))
     }
@@ -419,16 +434,6 @@ import XCTest
         let date = streamChat?.utils.scheduledMessagesConfig.dateFormatter.format(scheduledAt) ?? ""
         XCTAssertEqual(preview.title, L10n.Composer.ScheduledMessagesBanner.scheduledFor(date))
         XCTAssertEqual(preview.subtitle, "Booking confirmed")
-    }
-
-    func test_validateReschedule_checksTheMessageAtTheDateWithItsChannelController() {
-        channelController.validateForScheduling_error = ClientError.ScheduledMessageIsTooFarAhead(maxLeadTime: 3600)
-        var error: Error?
-
-        viewModel.validateReschedule(of: .mock(id: "scheduled"), at: Date(timeIntervalSince1970: 1_800_000_000)) { error = $0 }
-
-        XCTAssertEqual(channelController.validateForScheduling_scheduledMessageId, "scheduled")
-        XCTAssertTrue(error is ClientError.ScheduledMessageIsTooFarAhead, "\(String(describing: error))")
     }
 
     func test_rescheduleConfirmed_withTheSameTime_closesTheSheetWithoutRescheduling() {
@@ -537,8 +542,10 @@ import XCTest
 
 private final class ChannelControllerFactory_Mock: ChannelControllerFactory {
     var channelController: ChatChannelController?
+    var makeChannelController_channelIds = [ChannelId]()
 
     override func makeChannelController(for channelId: ChannelId) -> ChatChannelController {
-        channelController ?? super.makeChannelController(for: channelId)
+        makeChannelController_channelIds.append(channelId)
+        return channelController ?? super.makeChannelController(for: channelId)
     }
 }

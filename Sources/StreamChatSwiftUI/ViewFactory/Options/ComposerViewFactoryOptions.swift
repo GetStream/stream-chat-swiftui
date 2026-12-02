@@ -390,10 +390,14 @@ public final class ScheduledMessageCustomTimeViewOptions: Sendable {
     public let preview: ScheduledMessagePreview
     /// The scheduled message to reschedule. When `nil`, a new message is scheduled.
     public let scheduledMessage: ScheduledMessage?
-    /// Validates the message for scheduling at the given date, for example with
-    /// `ChatChannelController.validateForScheduling`, and completes with the error, or `nil` when the message can be
-    /// scheduled.
-    public let validate: @MainActor (Date, @escaping @MainActor (Error?) -> Void) -> Void
+    /// The controller of the channel the message is scheduled in, which checks the message for scheduling at the
+    /// picked time.
+    public let channelController: ChatChannelController
+    /// The text of the message, which can't be a slash command. `nil` checks the text and the quote of
+    /// `scheduledMessage`, and nothing for a new message.
+    public let text: String?
+    /// The quoted message, which can't be deleted. `nil` isn't checked.
+    public let quotedMessageId: MessageId?
     /// Schedules the message at the given date and dismisses the view, without waiting for the server.
     public let onSchedule: @MainActor (Date) -> Void
     /// Dismisses the view.
@@ -404,7 +408,9 @@ public final class ScheduledMessageCustomTimeViewOptions: Sendable {
         usage: ScheduledMessagesUsage?,
         preview: ScheduledMessagePreview,
         scheduledMessage: ScheduledMessage? = nil,
-        validate: @escaping @MainActor (Date, @escaping @MainActor (Error?) -> Void) -> Void,
+        channelController: ChatChannelController,
+        text: String? = nil,
+        quotedMessageId: MessageId? = nil,
         onSchedule: @escaping @MainActor (Date) -> Void,
         onDismiss: @escaping @MainActor () -> Void
     ) {
@@ -412,7 +418,9 @@ public final class ScheduledMessageCustomTimeViewOptions: Sendable {
         self.usage = usage
         self.preview = preview
         self.scheduledMessage = scheduledMessage
-        self.validate = validate
+        self.channelController = channelController
+        self.text = text
+        self.quotedMessageId = quotedMessageId
         self.onSchedule = onSchedule
         self.onDismiss = onDismiss
     }

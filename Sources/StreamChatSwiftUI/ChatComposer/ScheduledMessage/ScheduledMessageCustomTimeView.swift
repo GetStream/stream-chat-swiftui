@@ -40,7 +40,9 @@ public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
             wrappedValue: viewModel ?? ScheduledMessageCustomTimeViewModel(
                 usage: options.usage,
                 scheduledMessage: options.scheduledMessage,
-                validate: options.validate,
+                channelController: options.channelController,
+                text: options.text,
+                quotedMessageId: options.quotedMessageId,
                 onSchedule: options.onSchedule
             )
         )

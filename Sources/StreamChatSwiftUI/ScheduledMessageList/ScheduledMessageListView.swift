@@ -124,20 +124,17 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View {
         )
     }
 
-    @ViewBuilder private func rescheduleSheet(for scheduledMessage: ScheduledMessage) -> some View {
-        if let channel = viewModel.channel(of: scheduledMessage) {
-            viewFactory.makeScheduledMessageCustomTimeView(
-                options: ScheduledMessageCustomTimeViewOptions(
-                    channel: channel,
-                    usage: viewModel.rescheduleUsage,
-                    preview: viewModel.reschedulePreview(for: scheduledMessage),
-                    scheduledMessage: scheduledMessage,
-                    validate: { viewModel.validateReschedule(of: scheduledMessage, at: $0, completion: $1) },
-                    onSchedule: { viewModel.rescheduleConfirmed(at: $0) },
-                    onDismiss: { viewModel.rescheduledScheduledMessage = nil }
-                )
+    private func rescheduleSheet(for scheduledMessage: ScheduledMessage) -> some View {
+        viewFactory.makeScheduledMessageCustomTimeView(
+            options: ScheduledMessageCustomTimeViewOptions(
+                usage: viewModel.rescheduleUsage,
+                preview: viewModel.reschedulePreview(for: scheduledMessage),
+                scheduledMessage: scheduledMessage,
+                channelController: viewModel.channelController(of: scheduledMessage),
+                onSchedule: { viewModel.rescheduleConfirmed(at: $0) },
+                onDismiss: { viewModel.rescheduledScheduledMessage = nil }
             )
-        }
+        )
     }
 
     private var searchableModifier: some ViewModifier {

@@ -28,33 +28,39 @@ import StreamChat
 
     @Injected(\.utils) private var utils
 
-    private let isRescheduling: Bool
-    private let validate: @MainActor (Date, @escaping @MainActor (Error?) -> Void) -> Void
+    private let scheduledMessageId: String?
+    private let channelController: ChatChannelController
+    private let text: String?
+    private let quotedMessageId: MessageId?
     private let onSchedule: @MainActor (Date) -> Void
 
     /// Creates the view model.
     /// - Parameters:
-    ///   - channel: The channel the message is scheduled in. Its config has the earliest and the latest time.
     ///   - usage: How many scheduled messages the current user has, and the limits of the app.
     ///   - scheduledMessage: The scheduled message to reschedule, `nil` for a new message. The picker starts at its date.
     ///   A date that is too soon is kept, so the view shows why it can't be confirmed. The picker starts at tomorrow
     ///   09:00 for a new message, and for a date in the past, like that of a failed message.
-    ///   - validate: Validates the message for scheduling at the given date, for example with
-    ///   `ChatChannelController.validateForScheduling`, and completes with the error, or `nil` when the message can be
-    ///   scheduled.
+    ///   - channelController: The controller of the channel the message is scheduled in. The config of its channel has
+    ///   the earliest and the latest time, and it checks the message for scheduling at the picked time.
+    ///   - text: The text of the message, which can't be a slash command. `nil` checks the text and the quote of
+    ///   `scheduledMessage`, and nothing for a new message.
+    ///   - quotedMessageId: The quoted message, which can't be deleted. `nil` isn't checked.
     ///   - onSchedule: Schedules the message at the given date and dismisses the view, without waiting for the server.
     public init(
         usage: ScheduledMessagesUsage?,
         scheduledMessage: ScheduledMessage? = nil,
-        validate: @escaping @MainActor (Date, @escaping @MainActor (Error?) -> Void) -> Void,
+        channelController: ChatChannelController,
+        text: String? = nil,
+        quotedMessageId: MessageId? = nil,
         onSchedule: @escaping @MainActor (Date) -> Void
     ) {
         self.usage = usage
-        isRescheduling = scheduledMessage != nil
-        self.validate = validate
+        scheduledMessageId = scheduledMessage?.id
+        self.channelController = channelController
+        self.text = text
+        self.quotedMessageId = quotedMessageId
         self.onSchedule = onSchedule
-        let earliestDate = channel.config.scheduledMessagesEarliestDate
-        let latestDate = channel.config.scheduledMessagesLatestDate
+        let (earliestDate, latestDate) = Self.dateLimits(in: channelController.channel)
         self.earliestDate = earliestDate
         self.latestDate = latestDate
         if let initialDate = scheduledMessage?.scheduledAt, initialDate > Date() {
@@ -76,8 +82,10 @@ import StreamChat
     /// The error to show, for example that the picked time is too soon or too far ahead. It is the result of checking
     /// the message for scheduling at the picked time. `nil` when the message can be scheduled.
     public var errorText: String? {
-        validationError.map {
-            utils.scheduledMessagesConfig.validationErrorFormatter.format($0, channel: channel, editing: isRescheduling)
+        validationError.map { error in
+            channelController.channel.map {
+                utils.scheduledMessagesConfig.validationErrorFormatter.format(error, channel: $0, editing: isRescheduling)
+            } ?? L10n.Composer.ScheduleMessage.Error.generic
         }
     }
 
@@ -135,7 +143,12 @@ import StreamChat
 
     private func validatePickedDate(completion: (@MainActor (Error?) -> Void)? = nil) {
         let date = pickedDate
-        channelController.validateForScheduling(text: text, quotedMessageId: quotedMessageId, scheduledAt: date) { [weak self] error in
+        channelController.validateForScheduling(
+            text: text,
+            quotedMessageId: quotedMessageId,
+            scheduledAt: date,
+            editing: scheduledMessageId
+        ) { [weak self] error in
             // A check of a time picked before is out of date.
             guard let self, date == pickedDate else { return }
             validationError = error
@@ -143,12 +156,8 @@ import StreamChat
         }
     }
 
-    var earliestDate: Date {
-        Self.dateLimits(in: channelController.channel).earliest
-    }
-
-    private var latestDate: Date {
-        Self.dateLimits(in: channelController.channel).latest
+    private var isRescheduling: Bool {
+        scheduledMessageId != nil
     }
 
     // A controller whose channel isn't loaded has no config, so the picker has no limits.

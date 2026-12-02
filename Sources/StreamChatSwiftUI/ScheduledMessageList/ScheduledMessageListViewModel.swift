@@ -26,6 +26,7 @@ import UIKit
     private var hasStartedLoading = false
     private var actionPendingActionsDismissal: (@MainActor () -> Void)?
     private var scheduledMessageToDelete: ScheduledMessage?
+    private var scheduledMessageChannelController: ChatChannelController?
 
     /// The scheduled messages matching `searchText`, in the order of the controller: pending ones first, then failed ones,
     /// each by the time they are sent. Search covers the loaded pages.
@@ -197,14 +198,21 @@ import UIKit
         }
     }
 
-    func channel(of scheduledMessage: ScheduledMessage) -> ChatChannel? {
-        utils.channelControllerFactory.makeChannelController(for: scheduledMessage.cid).channel
+    // The list can have messages of many channels. A controller is made only for the channel of the message the user
+    // acts on, and the actions, the view for picking a new time and its checks share it.
+    func channelController(of scheduledMessage: ScheduledMessage) -> ChatChannelController {
+        if let scheduledMessageChannelController, scheduledMessageChannelController.cid == scheduledMessage.cid {
+            return scheduledMessageChannelController
+        }
+        let controller = utils.channelControllerFactory.makeChannelController(for: scheduledMessage.cid)
+        scheduledMessageChannelController = controller
+        return controller
     }
 
     // A channel which is not stored locally allows it. Rescheduling loads the channel and shows an error when it doesn't
     // allow scheduling messages.
     func canReschedule(_ scheduledMessage: ScheduledMessage) -> Bool {
-        channel(of: scheduledMessage).map(\.canScheduleMessage) ?? true
+        channelController(of: scheduledMessage).channel.map(\.canScheduleMessage) ?? true
     }
 
     /// Opens the view for picking a new time for a scheduled message. The view with the actions is dismissed first.
@@ -212,7 +220,7 @@ import UIKit
     /// A channel which is not stored locally is loaded first. When loading it fails, a snack bar shows the error.
     open func reschedule(_ scheduledMessage: ScheduledMessage) {
         performAfterActionsDismissal { [weak self] in
-            self?.loadChannelIfNeeded(for: scheduledMessage.cid) { [weak self] controller in
+            self?.loadChannelIfNeeded(of: scheduledMessage) { [weak self] controller in
                 // The message may have been sent or deleted while the sheet was closing or the channel was loading.
                 guard let self,
                       let scheduledMessage = self.current(scheduledMessage, in: self.scheduledMessageListController.scheduledMessages) else {
@@ -241,20 +249,6 @@ import UIKit
             subtitle: text.isEmpty ? resolver.previewDescription ?? "" : text,
             icon: resolver.previewIcon,
             thumbnail: resolver.previewThumbnail
-        )
-    }
-
-    /// Validates rescheduling a scheduled message at the given date. These are the checks the SDK runs on the device
-    /// before it saves the new time. Completes with the error, or `nil` when the message can be rescheduled.
-    open func validateReschedule(
-        of scheduledMessage: ScheduledMessage,
-        at date: Date,
-        completion: @escaping @MainActor (Error?) -> Void
-    ) {
-        utils.channelControllerFactory.makeChannelController(for: scheduledMessage.cid).validateForScheduling(
-            scheduledAt: date,
-            editing: scheduledMessage.id,
-            completion: completion
         )
     }
 
@@ -295,8 +289,11 @@ import UIKit
 
     // MARK: - Private
 
-    private func loadChannelIfNeeded(for cid: ChannelId, then action: @escaping @MainActor (ChatChannelController) -> Void) {
-        let controller = utils.channelControllerFactory.makeChannelController(for: cid)
+    private func loadChannelIfNeeded(
+        of scheduledMessage: ScheduledMessage,
+        then action: @escaping @MainActor (ChatChannelController) -> Void
+    ) {
+        let controller = channelController(of: scheduledMessage)
         guard controller.channel == nil else {
             action(controller)
             return
