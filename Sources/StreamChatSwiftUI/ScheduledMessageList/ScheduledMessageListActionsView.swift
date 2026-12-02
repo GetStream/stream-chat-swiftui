@@ -4,19 +4,34 @@
 
 import SwiftUI
 
-/// The sheet with the actions of a scheduled message.
-struct ScheduledMessageListActionsView: View {
+/// The content of the sheet with the actions of a scheduled message.
+public struct ScheduledMessageListActionsView: View {
     @Injected(\.tokens) private var tokens
 
     private let actions: [ScheduledMessageListAction]
 
-    /// Creates the sheet.
+    /// Creates the content of the sheet with the actions that ``ScheduledMessagesConfig`` returns for the options.
+    public init(options: ScheduledMessageListActionsViewOptions) {
+        self.init(
+            actions: InjectedValues[\.utils].scheduledMessagesConfig.supportedScheduledMessageListActions(
+                SupportedScheduledMessageListActionsOptions(
+                    scheduledMessage: options.scheduledMessage,
+                    onCopyText: options.onCopyText,
+                    onDelete: options.onDelete,
+                    onReschedule: options.onReschedule,
+                    onSendNow: options.onSendNow
+                )
+            )
+        )
+    }
+
+    /// Creates the content of the sheet.
     /// - Parameter actions: The actions of the scheduled message.
     init(actions: [ScheduledMessageListAction]) {
         self.actions = actions
     }
 
-    var body: some View {
+    public var body: some View {
         VStack(spacing: 0) {
             ForEach(actions) { action in
                 Button(action: action.action) {
@@ -27,7 +42,17 @@ struct ScheduledMessageListActionsView: View {
             }
         }
         .padding(.top, tokens.spacingXl)
-        .fittingSheetHeight(estimated: tokens.spacingXl + CGFloat(actions.count) * tokens.buttonHitTargetMinHeight)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ScheduledMessageListActionsView")
+    }
+}
+
+extension ScheduledMessageListActionsView {
+    /// Makes the sheet as tall as the actions.
+    func fittingSheetHeight() -> some View {
+        let tokens = InjectedValues[\.tokens]
+        return fittingSheetHeight(
+            estimated: tokens.spacingXl + CGFloat(actions.count) * tokens.buttonHitTargetMinHeight
+        )
     }
 }

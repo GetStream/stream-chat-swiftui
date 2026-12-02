@@ -938,7 +938,7 @@ import XCTest
         )
 
         // Then
-        XCTAssert(view is ScheduledMessageListActionsView)
+        XCTAssert(String(describing: type(of: view)).contains("ScheduledMessageListActionsView"))
         XCTAssertEqual(scheduledMessageOfActions?.id, "scheduled")
     }
 

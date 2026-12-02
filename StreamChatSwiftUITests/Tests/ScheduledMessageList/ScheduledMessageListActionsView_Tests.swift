@@ -90,6 +90,7 @@ import XCTest
 
     private func makeView(for scheduledMessage: ScheduledMessage) -> some View {
         ScheduledMessageListActionsView(actions: defaultActions(for: scheduledMessage))
+            .fittingSheetHeight()
             .frame(width: size.width, height: size.height)
     }
 
