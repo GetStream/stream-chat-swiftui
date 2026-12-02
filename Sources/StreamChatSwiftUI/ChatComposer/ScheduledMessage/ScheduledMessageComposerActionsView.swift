@@ -93,10 +93,3 @@ public struct ScheduledMessageComposerActionsView: View {
         }
     }
 }
-
-extension ScheduledMessageComposerActionsView {
-    /// Makes the sheet as tall as the actions.
-    func fittingSheetHeight() -> some View {
-        fittingSheetHeight(estimated: CGFloat(actions.count) * InjectedValues[\.tokens].buttonHitTargetMinHeight)
-    }
-}

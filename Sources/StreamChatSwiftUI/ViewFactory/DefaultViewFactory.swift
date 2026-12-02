@@ -626,7 +626,7 @@ extension ViewFactory {
     ) -> some View {
         NavigationContainerView {
             ScheduledMessageCustomTimeView(factory: self, options: options)
-                .fittingSheetHeight(estimated: 540)
+                .fittingSheetHeight()
         }
     }
 

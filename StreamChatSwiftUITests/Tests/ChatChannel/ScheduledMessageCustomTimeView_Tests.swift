@@ -177,7 +177,7 @@ import XCTest
         viewModel.date = calendar.date(from: DateComponents(year: 2030, month: 1, day: 15, hour: 9))!
         return NavigationContainerView {
             ScheduledMessageCustomTimeView(factory: DefaultViewFactory.shared, options: options, viewModel: viewModel)
-                .fittingSheetHeight(estimated: 540)
+                .fittingSheetHeight()
         }
         .environment(\.calendar, calendar)
         .environment(\.locale, Locale(identifier: "en_US"))
