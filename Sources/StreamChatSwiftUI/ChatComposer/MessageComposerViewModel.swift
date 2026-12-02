@@ -200,8 +200,8 @@ import SwiftUI
     public var editedMessage: Binding<ChatMessage?>?
     public var willSendMessage: (() -> Void)?
 
-    /// The preview of the message in the custom time sheet. It is kept while the sheet is shown, because the composer is
-    /// cleared before the sheet is gone.
+    /// The preview of the message in the custom time view. It is kept while the view is shown, because the composer is
+    /// cleared before the view is dismissed.
     public private(set) var scheduledMessagePreview = ScheduledMessagePreview(title: "", subtitle: "")
     private var sentScheduledMessageId: MessageId?
 
@@ -798,7 +798,7 @@ import SwiftUI
         return messageController?.messageId
     }
 
-    /// Shows the list of the scheduled messages the banner stands for.
+    /// Shows the scheduled message list, which the banner opens.
     open func showScheduledMessageList() {
         scheduledMessageListShown = true
     }
