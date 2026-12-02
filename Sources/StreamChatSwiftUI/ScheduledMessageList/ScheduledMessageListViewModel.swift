@@ -92,7 +92,7 @@ import UIKit
 
     /// Loads the first page of the scheduled messages. Call it again to retry after a failure.
     public func loadScheduledMessages() {
-        viewState = scheduledMessageListController.scheduledMessages.isEmpty ? .loading : .loaded
+        viewState = .loading
         updateScheduledMessages()
         scheduledMessageListController.synchronize { [weak self] error in
             self?.didLoadFirstPage(error: error)
