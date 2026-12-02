@@ -22,16 +22,21 @@ import StreamChatCommonUI
     /// scheduled message list.
     public var supportedScheduledMessageListActions: @MainActor (SupportedScheduledMessageListActionsOptions) -> [ScheduledMessageListAction]
 
-    /// Creates the configuration. The SDK's default formatters and actions are used for the parameters that are left out.
+    /// A formatter that converts why a message can't be scheduled to textual representation, for example that the
+    /// picked time is too soon.
+    public var validationErrorFormatter: ScheduledMessageValidationErrorFormatter
+
     public init(
         dateFormatter: ScheduledMessageDateFormatter = DefaultScheduledMessageDateFormatter(),
         failureFormatter: ScheduledMessageFailureFormatter = DefaultScheduledMessageFailureFormatter(),
         supportedScheduledMessageComposerActions: @escaping @MainActor (SupportedScheduledMessageComposerActionsOptions) -> [ScheduledMessageComposerAction] = ScheduledMessageComposerAction.defaultActions(for:),
-        supportedScheduledMessageListActions: @escaping @MainActor (SupportedScheduledMessageListActionsOptions) -> [ScheduledMessageListAction] = ScheduledMessageListAction.defaultActions(for:)
+        supportedScheduledMessageListActions: @escaping @MainActor (SupportedScheduledMessageListActionsOptions) -> [ScheduledMessageListAction] = ScheduledMessageListAction.defaultActions(for:),
+        validationErrorFormatter: ScheduledMessageValidationErrorFormatter = DefaultScheduledMessageValidationErrorFormatter()
     ) {
         self.dateFormatter = dateFormatter
         self.failureFormatter = failureFormatter
         self.supportedScheduledMessageComposerActions = supportedScheduledMessageComposerActions
         self.supportedScheduledMessageListActions = supportedScheduledMessageListActions
+        self.validationErrorFormatter = validationErrorFormatter
     }
 }

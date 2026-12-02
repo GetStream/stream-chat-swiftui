@@ -26,6 +26,8 @@ import StreamChat
     /// How many scheduled messages the current user has, and the limits of the app.
     public let usage: ScheduledMessagesUsage?
 
+    @Injected(\.utils) private var utils
+
     private let isRescheduling: Bool
     private let validate: @MainActor (Date, @escaping @MainActor (Error?) -> Void) -> Void
     private let onSchedule: @MainActor (Date) -> Void
@@ -50,16 +52,14 @@ import StreamChat
         isRescheduling = scheduledMessage != nil
         self.validate = validate
         self.onSchedule = onSchedule
-        let dateLimits = Self.dateLimits(for: channel.config)
-        earliestDate = dateLimits.earliest
-        latestDate = dateLimits.latest
-        let calendar = Calendar.current
-        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: Date()))
-        let tomorrowMorning = tomorrow.flatMap { calendar.date(bySettingHour: 9, minute: 0, second: 0, of: $0) }
+        let earliestDate = channel.config.scheduledMessagesEarliestDate
+        let latestDate = channel.config.scheduledMessagesLatestDate
+        self.earliestDate = earliestDate
+        self.latestDate = latestDate
         if let initialDate = scheduledMessage?.scheduledAt, initialDate > Date() {
-            date = min(initialDate, dateLimits.latest ?? .distantFuture)
+            date = min(initialDate, latestDate)
         } else {
-            date = min(max(tomorrowMorning ?? dateLimits.earliest, dateLimits.earliest), dateLimits.latest ?? .distantFuture)
+            date = min(max(Date.tomorrowMorning ?? earliestDate, earliestDate), latestDate)
         }
         validatePickedDate()
     }
@@ -69,13 +69,15 @@ import StreamChat
     /// It starts at the picked date when that became too soon. The picker would show the earliest time otherwise,
     /// next to the error about the picked date.
     public var dateRange: ClosedRange<Date> {
-        min(earliestDate, date)...max(earliestDate, latestDate ?? .distantFuture)
+        min(earliestDate, date)...max(earliestDate, latestDate)
     }
 
     /// The error to show, for example that the picked time is too soon or too far ahead. It is the result of checking
     /// the message for scheduling at the picked time. `nil` when the message can be scheduled.
     public var errorText: String? {
-        validationError.map { ScheduledMessageErrorText.text(for: $0, config: channel.config, editing: isRescheduling) }
+        validationError.map {
+            utils.scheduledMessagesConfig.validationErrorFormatter.format($0, channel: channel, editing: isRescheduling)
+        }
     }
 
     /// A Boolean value indicating whether the message can be scheduled at the picked time.

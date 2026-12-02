@@ -264,7 +264,7 @@ import UIKit
     open func rescheduleConfirmed(at date: Date) {
         guard let scheduledMessage = rescheduledScheduledMessage else { return }
         rescheduledScheduledMessage = nil
-        let isSameTime = Calendar.current.isDate(date, equalTo: scheduledMessage.scheduledAt, toGranularity: .minute)
+        let isSameTime = date.roundedToMinute(.down) == scheduledMessage.scheduledAt.roundedToMinute(.down)
         if scheduledMessage.status != .failed, isSameTime {
             return
         }

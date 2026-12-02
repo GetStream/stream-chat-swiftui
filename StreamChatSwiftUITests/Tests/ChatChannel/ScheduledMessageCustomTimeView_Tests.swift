@@ -126,6 +126,16 @@ import XCTest
         XCTAssertEqual(viewModel.errorText, "That's further ahead than your app allows")
     }
 
+    func test_viewModel_errorText_usesTheValidationErrorFormatter() {
+        streamChat?.utils.scheduledMessagesConfig.validationErrorFormatter = ValidationErrorFormatter_Mock()
+
+        let viewModel = makeViewModel(validate: { _, completion in
+            completion(ClientError.ScheduledMessageIsTooFarAhead(maxLeadTime: 3600))
+        })
+
+        XCTAssertEqual(viewModel.errorText, "Formatted error")
+    }
+
     // MARK: - Reschedule
 
     func test_scheduledMessageCustomTimeView_whenRescheduling_snapshot() {
@@ -225,7 +235,7 @@ import XCTest
 }
 
 private final class ValidationErrorFormatter_Mock: ScheduledMessageValidationErrorFormatter {
-    func format(_ error: Error, channel: ChatChannel) -> String {
+    func format(_ error: Error, channel: ChatChannel, editing: Bool) -> String {
         "Formatted error"
     }
 }
