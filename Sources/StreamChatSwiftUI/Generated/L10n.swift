@@ -1073,6 +1073,26 @@ internal enum L10n {
         return L10n.tr("Localizable", "message.unread.count", p1)
       }
     }
+    internal enum VoiceRecording {
+      internal enum Transcript {
+        /// No speech detected
+        internal static var noSpeech: String { L10n.tr("Localizable", "message.voice-recording.transcript.no-speech") }
+        /// Transcript
+        internal static var title: String { L10n.tr("Localizable", "message.voice-recording.transcript.title") }
+        /// Transcribing…
+        internal static var transcribing: String { L10n.tr("Localizable", "message.voice-recording.transcript.transcribing") }
+        /// Transcript unavailable
+        internal static var unavailable: String { L10n.tr("Localizable", "message.voice-recording.transcript.unavailable") }
+        /// View full transcript
+        internal static var viewFull: String { L10n.tr("Localizable", "message.voice-recording.transcript.view-full") }
+        internal enum Accessibility {
+          /// Collapsed
+          internal static var collapsed: String { L10n.tr("Localizable", "message.voice-recording.transcript.accessibility.collapsed") }
+          /// Expanded
+          internal static var expanded: String { L10n.tr("Localizable", "message.voice-recording.transcript.accessibility.expanded") }
+        }
+      }
+    }
   }
 
   internal enum MessageList {

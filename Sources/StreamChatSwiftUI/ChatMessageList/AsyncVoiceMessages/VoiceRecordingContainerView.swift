@@ -37,18 +37,29 @@ public struct VoiceRecordingContainerView<Factory: ViewFactory>: View {
     public var body: some View {
         VStack(spacing: tokens.spacingXxxs) {
             ForEach(message.voiceRecordingAttachments) { attachment in
-                VoiceRecordingView(
-                    handler: handler,
-                    addedVoiceRecording: AddedVoiceRecording(
-                        url: attachment.payload.voiceRecordingURL,
-                        duration: attachment.payload.duration ?? 0,
-                        waveform: attachment.payload.waveformData ?? []
-                    ),
-                    isSentByCurrentUser: message.isSentByCurrentUser,
-                    accessibilityLabel: voiceMessageAccessibilityLabel(
-                        duration: attachment.payload.duration ?? 0
+                VStack(alignment: .leading, spacing: 0) {
+                    VoiceRecordingView(
+                        handler: handler,
+                        addedVoiceRecording: AddedVoiceRecording(
+                            url: attachment.payload.voiceRecordingURL,
+                            duration: attachment.payload.duration ?? 0,
+                            waveform: attachment.payload.waveformData ?? []
+                        ),
+                        isSentByCurrentUser: message.isSentByCurrentUser,
+                        accessibilityLabel: voiceMessageAccessibilityLabel(
+                            duration: attachment.payload.duration ?? 0
+                        )
                     )
-                )
+                    if let transcript = attachment.payload.voiceTranscript {
+                        factory.makeVoiceRecordingTranscriptView(
+                            options: VoiceRecordingTranscriptViewOptions(
+                                message: message,
+                                attachment: attachment,
+                                transcript: transcript
+                            )
+                        )
+                    }
+                }
                 .modifier(
                     factory.styles.makeMessageAttachmentItemViewModifier(
                         options: MessageAttachmentItemViewModifierOptions(

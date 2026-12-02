@@ -675,6 +675,15 @@ extension ViewFactory {
         )
     }
 
+    public func makeVoiceRecordingTranscriptView(
+        options: VoiceRecordingTranscriptViewOptions
+    ) -> some View {
+        VoiceRecordingTranscriptView(
+            transcript: options.transcript,
+            isSentByCurrentUser: options.message.isSentByCurrentUser
+        )
+    }
+
     public func makeAudioAttachmentView(
         options: AudioAttachmentViewOptions
     ) -> some View {

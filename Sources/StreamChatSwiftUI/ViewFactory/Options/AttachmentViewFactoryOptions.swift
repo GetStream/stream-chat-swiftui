@@ -176,6 +176,28 @@ public final class VoiceRecordingViewOptions: Sendable {
     }
 }
 
+// MARK: - Voice Recording Transcript Options
+
+/// Options for creating the voice recording transcript view.
+public final class VoiceRecordingTranscriptViewOptions: Sendable {
+    /// The message containing the voice recording.
+    public let message: ChatMessage
+    /// The voice recording the transcript belongs to.
+    public let attachment: ChatMessageVoiceRecordingAttachment
+    /// The transcript of the voice recording.
+    public let transcript: VoiceTranscript
+
+    public init(
+        message: ChatMessage,
+        attachment: ChatMessageVoiceRecordingAttachment,
+        transcript: VoiceTranscript
+    ) {
+        self.message = message
+        self.attachment = attachment
+        self.transcript = transcript
+    }
+}
+
 // MARK: - Audio Attachment Options
 
 /// Options for creating the audio attachment view.
