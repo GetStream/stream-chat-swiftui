@@ -9,21 +9,26 @@ import SwiftUI
 /// when there is one, why it failed or that it is being sent.
 ///
 /// Part of the design system, where it is the `Chat / Mobile / Scheduled Message List Item` component.
-public struct ScheduledMessageListItem: View {
+public struct ScheduledMessageListItem<Factory: ViewFactory>: View {
     @Injected(\.chatClient) private var chatClient
     @Injected(\.utils) private var utils
 
+    private let viewFactory: Factory
     private let scheduledMessage: ScheduledMessage
 
     /// Creates the row.
-    /// - Parameter scheduledMessage: The scheduled message of the row.
-    public init(scheduledMessage: ScheduledMessage) {
+    /// - Parameters:
+    ///   - viewFactory: The view factory used for creating the avatar of the channel.
+    ///   - scheduledMessage: The scheduled message of the row.
+    public init(viewFactory: Factory = DefaultViewFactory.shared, scheduledMessage: ScheduledMessage) {
+        self.viewFactory = viewFactory
         self.scheduledMessage = scheduledMessage
     }
 
     public var body: some View {
-        let channel = scheduledMessage.channel
         ScheduledMessageListItemContentView(
+            viewFactory: viewFactory,
+            channel: scheduledMessage.channel,
             sendAtText: L10n.ScheduledMessages.Item.sendAt(
                 utils.scheduledMessagesConfig.dateFormatter.formatAbsolute(scheduledMessage.scheduledAt)
             ),
@@ -32,17 +37,7 @@ public struct ScheduledMessageListItem: View {
                 .map(utils.messageAttachmentPreviewIconProvider.image(for:)),
             previewText: scheduledMessage.previewText,
             status: status
-        ) {
-            ChannelAvatar(
-                url: channel.imageURL,
-                size: AvatarSize.extraLarge,
-                stackedPlaceholders: channel.members
-                    .filter { $0.id != chatClient.currentUserId }
-                    .map { ($0.imageURL, UserAvatar.initials(from: $0.name ?? "")) },
-                memberCount: channel.memberCount,
-                directMessageChannel: channel.isDirectMessageChannel
-            )
-        }
+        )
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("ScheduledMessageListItem")
     }

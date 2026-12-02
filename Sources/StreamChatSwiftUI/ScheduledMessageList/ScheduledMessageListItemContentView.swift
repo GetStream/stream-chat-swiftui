@@ -2,19 +2,21 @@
 // Copyright © 2026 Stream.io Inc. All rights reserved.
 //
 
+import StreamChat
 import SwiftUI
 
-struct ScheduledMessageListItemContentView<Avatar: View>: View {
+struct ScheduledMessageListItemContentView<Factory: ViewFactory>: View {
     @Injected(\.colors) private var colors
     @Injected(\.fonts) private var fonts
     @Injected(\.tokens) private var tokens
 
+    let viewFactory: Factory
+    let channel: ScheduledMessageChannel
     let sendAtText: String
     let channelName: String
     let previewIcon: UIImage?
     let previewText: String
     let status: ScheduledMessageListItemStatus?
-    @ViewBuilder let avatar: () -> Avatar
 
     var body: some View {
         VStack(alignment: .leading, spacing: tokens.spacingXs) {
@@ -23,8 +25,10 @@ struct ScheduledMessageListItemContentView<Avatar: View>: View {
                 .foregroundColor(Color(isFailed ? colors.textDisabled : colors.textTertiary))
                 .lineLimit(1)
             HStack(alignment: .top, spacing: tokens.spacingSm) {
-                avatar()
-                    .accessibilityHidden(true)
+                viewFactory.makeScheduledMessageChannelAvatarView(
+                    options: ScheduledMessageChannelAvatarViewOptions(channel: channel, size: AvatarSize.extraLarge)
+                )
+                .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: tokens.spacingXs) {
                     VStack(alignment: .leading, spacing: tokens.spacingXxs) {
                         Text(channelName)

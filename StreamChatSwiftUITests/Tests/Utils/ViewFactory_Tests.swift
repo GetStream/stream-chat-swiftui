@@ -916,6 +916,22 @@ import XCTest
         XCTAssert(view is NewMessagesDivider)
     }
 
+    func test_viewFactory_makeScheduledMessageChannelAvatarView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeScheduledMessageChannelAvatarView(
+            options: ScheduledMessageChannelAvatarViewOptions(
+                channel: ScheduledMessage.mock().channel,
+                size: AvatarSize.extraLarge
+            )
+        )
+
+        // Then
+        XCTAssert(view is ChannelAvatar)
+    }
+
     func test_viewFactory_makeScheduledMessageListActionsView() {
         // Given
         let viewFactory = DefaultViewFactory.shared
@@ -997,7 +1013,7 @@ import XCTest
         )
 
         // Then
-        XCTAssert(view is ScheduledMessageListItem)
+        XCTAssert(view is ScheduledMessageListItem<DefaultViewFactory>)
     }
 
     func test_viewFactory_makeScheduledMessageListLoadingView() {

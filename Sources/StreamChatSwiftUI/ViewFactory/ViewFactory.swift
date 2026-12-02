@@ -643,6 +643,13 @@ import SwiftUI
 
     // MARK: - Scheduled Messages
 
+    associatedtype ScheduledMessageChannelAvatarViewType: View
+    /// Creates the avatar of the channel of a scheduled message, which only has a summary of its channel.
+    /// - Parameter options: the options for creating the avatar, with the channel and the size.
+    func makeScheduledMessageChannelAvatarView(
+        options: ScheduledMessageChannelAvatarViewOptions
+    ) -> ScheduledMessageChannelAvatarViewType
+
     associatedtype ScheduledMessageListActionsViewType: View
     /// Creates the view with the actions of a scheduled message, shown when the message is tapped in the list.
     /// - Parameter options: the options for creating the view, with the scheduled message and what its actions do.

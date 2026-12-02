@@ -1086,6 +1086,19 @@ extension ViewFactory {
 
     // MARK: Scheduled Messages
 
+    public func makeScheduledMessageChannelAvatarView(options: ScheduledMessageChannelAvatarViewOptions) -> some View {
+        let channel = options.channel
+        return ChannelAvatar(
+            url: channel.imageURL,
+            size: options.size,
+            stackedPlaceholders: channel.members
+                .filter { $0.id != chatClient.currentUserId }
+                .map { ($0.imageURL, UserAvatar.initials(from: $0.name ?? "")) },
+            memberCount: channel.memberCount,
+            directMessageChannel: channel.isDirectMessageChannel
+        )
+    }
+
     public func makeScheduledMessageListActionsView(options: ScheduledMessageListActionsViewOptions) -> some View {
         let actions = InjectedValues[\.utils].scheduledMessagesConfig.supportedScheduledMessageListActions(
             SupportedScheduledMessageListActionsOptions(
@@ -1130,7 +1143,7 @@ extension ViewFactory {
     }
 
     public func makeScheduledMessageListItem(options: ScheduledMessageListItemOptions) -> some View {
-        ScheduledMessageListItem(scheduledMessage: options.scheduledMessage)
+        ScheduledMessageListItem(viewFactory: self, scheduledMessage: options.scheduledMessage)
     }
 
     public func makeScheduledMessageListLoadingView(options: ScheduledMessageListLoadingViewOptions) -> some View {

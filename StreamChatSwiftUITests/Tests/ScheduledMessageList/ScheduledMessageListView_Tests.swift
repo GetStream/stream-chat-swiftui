@@ -212,6 +212,22 @@ import XCTest
         AssertSnapshot(makeView(), size: defaultScreenSize)
     }
 
+    // MARK: - View factory
+
+    func test_scheduledMessageListView_customChannelAvatar() {
+        load(
+            [
+                scheduledMessage("Heads up: the launch moved to Monday", channel: directMessageChannel(with: "Maya Ross"), day: 23, hour: 9),
+                scheduledMessage("Kickoff notes are in the doc. Please read them.", channel: groupChannel(name: "SDK Design"), day: 26, hour: 9)
+            ]
+        )
+
+        let view = ScheduledMessageListView(viewFactory: ScheduledMessageChannelAvatarViewFactory(), viewModel: self.viewModel)
+            .applyDefaultSize()
+
+        AssertSnapshot(view, size: defaultScreenSize)
+    }
+
     // MARK: - Snack bars
 
     func test_scheduledMessageListView_stillSendingSnackBar() {
@@ -325,5 +341,16 @@ private struct FixedScheduledMessageDateFormatter: ScheduledMessageDateFormatter
 
     func formatTimeZone(_ timeZone: TimeZone) -> String {
         "GMT"
+    }
+}
+
+private class ScheduledMessageChannelAvatarViewFactory: ViewFactory {
+    @Injected(\.chatClient) var chatClient
+    var styles = LiquidGlassStyles()
+
+    func makeScheduledMessageChannelAvatarView(options: ScheduledMessageChannelAvatarViewOptions) -> some View {
+        Circle()
+            .fill(.red)
+            .frame(width: options.size, height: options.size)
     }
 }

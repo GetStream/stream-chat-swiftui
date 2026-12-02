@@ -5,6 +5,19 @@
 import StreamChat
 import SwiftUI
 
+/// Options for creating the avatar of the channel of a scheduled message.
+public final class ScheduledMessageChannelAvatarViewOptions: Sendable {
+    /// The channel to display the avatar for.
+    public let channel: ScheduledMessageChannel
+    /// The size of the avatar.
+    public let size: CGFloat
+
+    public init(channel: ScheduledMessageChannel, size: CGFloat) {
+        self.channel = channel
+        self.size = size
+    }
+}
+
 /// Options for creating the scheduled message list actions view.
 public final class ScheduledMessageListActionsViewOptions: Sendable {
     /// The scheduled message the actions belong to.
