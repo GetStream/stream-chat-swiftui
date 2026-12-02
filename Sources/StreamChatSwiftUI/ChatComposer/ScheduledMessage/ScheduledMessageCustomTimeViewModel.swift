@@ -78,6 +78,26 @@ import StreamChat
         validationError == nil
     }
 
+    /// The title of the note below the date picker. It is the number of scheduled messages in the channel next to the
+    /// channel limit, or the time zone of the picked time when the channel has no limit.
+    public func noteTitle(timeZone: TimeZone) -> String {
+        countText ?? timeZoneText(for: timeZone)
+    }
+
+    /// The description of the note. It is the time zone of the picked time when the title is the count, `nil` otherwise.
+    public func noteDescription(timeZone: TimeZone) -> String? {
+        countText == nil ? nil : timeZoneText(for: timeZone)
+    }
+
+    private var countText: String? {
+        guard let usage, let limit = usage.channelLimit else { return nil }
+        return L10n.Composer.ScheduleMessage.Note.count(usage.channelCount, limit)
+    }
+
+    private func timeZoneText(for timeZone: TimeZone) -> String {
+        L10n.Composer.ScheduleMessage.Note.timeZone(utils.scheduledMessagesConfig.dateFormatter.formatTimeZone(timeZone))
+    }
+
     private func didPickDate() {
         updateDateLimits()
         guard pickedDate > earliestDate else {

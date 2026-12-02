@@ -141,6 +141,27 @@ import XCTest
         XCTAssertEqual(viewModel.errorText, "Formatted error")
     }
 
+    func test_viewModel_note_withAChannelLimit_isTheCountAndTheTimeZone() {
+        let viewModel = makeViewModel()
+        let timeZone = TimeZone(secondsFromGMT: 2 * 3600)!
+
+        XCTAssertEqual(viewModel.noteTitle(timeZone: timeZone), "2 of 10 scheduled in this channel")
+        XCTAssertEqual(viewModel.noteDescription(timeZone: timeZone), "Sent in your time zone (GMT+2)")
+    }
+
+    func test_viewModel_note_withoutAChannelLimit_isTheTimeZone() {
+        let viewModel = ScheduledMessageCustomTimeViewModel(
+            channel: .mock(cid: .unique),
+            usage: nil,
+            validate: { _, completion in completion(nil) },
+            onSchedule: { _ in }
+        )
+        let timeZone = TimeZone(secondsFromGMT: 2 * 3600)!
+
+        XCTAssertEqual(viewModel.noteTitle(timeZone: timeZone), "Sent in your time zone (GMT+2)")
+        XCTAssertNil(viewModel.noteDescription(timeZone: timeZone))
+    }
+
     // MARK: - private
 
     private func makeViewModel(

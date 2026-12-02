@@ -13,7 +13,6 @@ public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
     @Injected(\.fonts) private var fonts
     @Injected(\.images) private var images
     @Injected(\.tokens) private var tokens
-    @Injected(\.utils) private var utils
 
     @Environment(\.timeZone) private var timeZone
 
@@ -64,8 +63,8 @@ public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
             .accentColor(Color(colors.accentPrimary))
             NotificationView(
                 style: .info,
-                title: countText ?? timeZoneText,
-                description: countText == nil ? nil : timeZoneText
+                title: viewModel.noteTitle(timeZone: timeZone),
+                description: viewModel.noteDescription(timeZone: timeZone)
             )
         }
         .padding(.horizontal, tokens.spacingMd)
@@ -128,14 +127,5 @@ public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
         .modifier(ReferenceMessageViewBackgroundModifier(backgroundColor: colors.chatBackgroundOutgoing.toColor))
         .fixedSize(horizontal: false, vertical: true)
         .frame(minHeight: 56)
-    }
-
-    private var countText: String? {
-        guard let usage = viewModel.usage, let limit = usage.channelLimit else { return nil }
-        return L10n.Composer.ScheduleMessage.Note.count(usage.channelCount, limit)
-    }
-
-    private var timeZoneText: String {
-        L10n.Composer.ScheduleMessage.Note.timeZone(utils.scheduledMessagesConfig.dateFormatter.formatTimeZone(timeZone))
     }
 }
