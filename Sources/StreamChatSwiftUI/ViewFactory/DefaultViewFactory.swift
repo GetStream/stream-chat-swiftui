@@ -639,6 +639,8 @@ extension ViewFactory {
             ScheduledMessageCustomTimeView(
                 factory: self,
                 viewModel: ScheduledMessageCustomTimeViewModel(
+                    usage: options.usage,
+                    scheduledMessage: options.scheduledMessage,
                     channelController: options.channelController,
                     usage: options.usage,
                     text: options.text,

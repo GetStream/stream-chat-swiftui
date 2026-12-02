@@ -34,18 +34,9 @@ public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
         onDismiss: @escaping @MainActor () -> Void
     ) {
         self.factory = factory
-        preview = options.preview
-        onDismiss = options.onDismiss
-        _viewModel = StateObject(
-            wrappedValue: viewModel ?? ScheduledMessageCustomTimeViewModel(
-                usage: options.usage,
-                scheduledMessage: options.scheduledMessage,
-                channelController: options.channelController,
-                text: options.text,
-                quotedMessageId: options.quotedMessageId,
-                onSchedule: options.onSchedule
-            )
-        )
+        _viewModel = StateObject(wrappedValue: viewModel())
+        self.preview = preview
+        self.onDismiss = onDismiss
     }
 
     public var body: some View {
