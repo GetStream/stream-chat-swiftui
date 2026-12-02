@@ -46,13 +46,3 @@ public struct ScheduledMessageListActionsView: View {
         .accessibilityIdentifier("ScheduledMessageListActionsView")
     }
 }
-
-extension ScheduledMessageListActionsView {
-    /// Makes the sheet as tall as the actions.
-    func fittingSheetHeight() -> some View {
-        let tokens = InjectedValues[\.tokens]
-        return fittingSheetHeight(
-            estimated: tokens.spacingXl + CGFloat(actions.count) * tokens.buttonHitTargetMinHeight
-        )
-    }
-}
