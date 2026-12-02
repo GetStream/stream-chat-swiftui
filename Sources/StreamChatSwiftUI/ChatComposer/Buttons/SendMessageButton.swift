@@ -32,9 +32,9 @@ public struct SendMessageButton: View {
 
     public var body: some View {
         LongPressButton(
+            longPressActionName: L10n.Composer.ScheduleMessage.title,
             action: onTap,
-            longPressAction: onLongPress,
-            longPressActionName: L10n.Composer.ScheduleMessage.title
+            longPressAction: onLongPress
         ) {
             Image(uiImage: images.composerSend)
                 .renderingMode(.template)

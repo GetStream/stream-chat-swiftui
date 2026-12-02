@@ -10,20 +10,20 @@ struct LongPressButton<Label: View>: View {
     @State private var skipsNextTap = false
     @GestureState private var isPressing = false
 
+    private let longPressActionName: String
     private let action: () -> Void
     private let longPressAction: (() -> Void)?
-    private let longPressActionName: String
     private let label: Label
 
     init(
+        longPressActionName: String,
         action: @escaping () -> Void,
         longPressAction: (() -> Void)?,
-        longPressActionName: String,
         @ViewBuilder label: () -> Label
     ) {
+        self.longPressActionName = longPressActionName
         self.action = action
         self.longPressAction = longPressAction
-        self.longPressActionName = longPressActionName
         self.label = label()
     }
 

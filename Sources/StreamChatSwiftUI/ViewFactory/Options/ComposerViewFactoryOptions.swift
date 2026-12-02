@@ -381,13 +381,13 @@ public struct ScheduledMessagePreview: Sendable {
 
 /// Options for creating the scheduled message custom time view.
 public final class ScheduledMessageCustomTimeViewOptions: Sendable {
+    /// The controller of the channel the message is scheduled in, which checks the message for scheduling at the
+    /// picked time.
+    public let channelController: ChatChannelController
     /// How many scheduled messages the current user has, and the limits of the app.
     public let usage: ScheduledMessagesUsage?
     /// The preview of the message.
     public let preview: ScheduledMessagePreview
-    /// The controller of the channel the message is scheduled in, which checks the message for scheduling at the
-    /// picked time.
-    public let channelController: ChatChannelController
     /// The text of the message, which can't be a slash command. `nil` isn't checked.
     public let text: String?
     /// The quoted message, which can't be deleted. `nil` isn't checked.
@@ -398,17 +398,17 @@ public final class ScheduledMessageCustomTimeViewOptions: Sendable {
     public let onDismiss: @MainActor () -> Void
 
     public init(
+        channelController: ChatChannelController,
         usage: ScheduledMessagesUsage?,
         preview: ScheduledMessagePreview,
-        channelController: ChatChannelController,
         text: String? = nil,
         quotedMessageId: MessageId? = nil,
         onSchedule: @escaping @MainActor (Date) -> Void,
         onDismiss: @escaping @MainActor () -> Void
     ) {
+        self.channelController = channelController
         self.usage = usage
         self.preview = preview
-        self.channelController = channelController
         self.text = text
         self.quotedMessageId = quotedMessageId
         self.onSchedule = onSchedule

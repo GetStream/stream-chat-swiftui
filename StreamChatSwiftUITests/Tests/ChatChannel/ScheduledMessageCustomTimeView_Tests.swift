@@ -111,8 +111,8 @@ import XCTest
 
     func test_viewModel_checksTheTextAndTheQuotedMessage() {
         _ = ScheduledMessageCustomTimeViewModel(
-            usage: usage,
             channelController: channelController,
+            usage: usage,
             text: "Later",
             quotedMessageId: "quoted",
             onSchedule: { _ in }
@@ -164,8 +164,8 @@ import XCTest
 
     func test_viewModel_note_withoutAChannelLimit_isTheTimeZone() {
         let viewModel = ScheduledMessageCustomTimeViewModel(
-            usage: nil,
             channelController: channelController,
+            usage: nil,
             onSchedule: { _ in }
         )
         let timeZone = TimeZone(secondsFromGMT: 2 * 3600)!
@@ -178,8 +178,8 @@ import XCTest
 
     private func makeViewModel(onSchedule: @escaping @MainActor (Date) -> Void = { _ in }) -> ScheduledMessageCustomTimeViewModel {
         ScheduledMessageCustomTimeViewModel(
-            usage: usage,
             channelController: channelController,
+            usage: usage,
             onSchedule: onSchedule
         )
     }
@@ -196,8 +196,8 @@ import XCTest
         calendar.timeZone = TimeZone(secondsFromGMT: 2 * 3600)!
         channelController.validateForScheduling_error = error
         let viewModel = ScheduledMessageCustomTimeViewModel(
-            usage: usage,
             channelController: channelController,
+            usage: usage,
             onSchedule: { _ in }
         )
         viewModel.date = calendar.date(from: DateComponents(year: 2030, month: 1, day: 15, hour: 9))!

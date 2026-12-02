@@ -38,21 +38,21 @@ import StreamChat
 
     /// Creates the view model.
     /// - Parameters:
-    ///   - usage: How many scheduled messages the current user has, and the limits of the app.
     ///   - channelController: The controller of the channel the message is scheduled in. The config of its channel has
     ///   the earliest and the latest time, and it checks the message for scheduling at the picked time.
+    ///   - usage: How many scheduled messages the current user has, and the limits of the app.
     ///   - text: The text of the message, which can't be a slash command. `nil` isn't checked.
     ///   - quotedMessageId: The quoted message, which can't be deleted. `nil` isn't checked.
     ///   - onSchedule: Schedules the message at the given date and dismisses the view, without waiting for the server.
     public init(
-        usage: ScheduledMessagesUsage?,
         channelController: ChatChannelController,
+        usage: ScheduledMessagesUsage?,
         text: String? = nil,
         quotedMessageId: MessageId? = nil,
         onSchedule: @escaping @MainActor (Date) -> Void
     ) {
-        self.usage = usage
         self.channelController = channelController
+        self.usage = usage
         self.text = text
         self.quotedMessageId = quotedMessageId
         self.onSchedule = onSchedule
