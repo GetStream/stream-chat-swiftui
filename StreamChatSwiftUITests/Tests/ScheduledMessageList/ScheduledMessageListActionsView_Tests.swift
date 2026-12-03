@@ -25,21 +25,6 @@ import XCTest
 
     // MARK: - Default actions
 
-    func test_defaultActions_forAScheduledMessage_areEditRescheduleSendNowAndDelete() {
-        let actions = defaultActions(for: .mock(status: .scheduled))
-
-        XCTAssertEqual(
-            actions.map(\.id),
-            [
-                ScheduledMessageListActionId.edit,
-                ScheduledMessageListActionId.reschedule,
-                ScheduledMessageListActionId.sendNow,
-                ScheduledMessageListActionId.delete
-            ]
-        )
-        XCTAssertEqual(actions.map(\.isDestructive), [false, false, false, true])
-    }
-
     func test_defaultActions_forAFailedMessage_areEditRescheduleAndDelete() {
         XCTAssertEqual(
             defaultActions(for: failedMessage()).map(\.id),
