@@ -6,6 +6,7 @@ import StreamChat
 import SwiftUI
 
 public struct VoiceRecordingContainerView<Factory: ViewFactory>: View {
+    @Injected(\.chatClient) var chatClient
     @Injected(\.colors) var colors
     @Injected(\.images) var images
     @Injected(\.tokens) var tokens
@@ -18,6 +19,8 @@ public struct VoiceRecordingContainerView<Factory: ViewFactory>: View {
     @Binding var scrolledId: String?
     
     @ObservedObject var handler: AudioSessionHandler
+
+    @Environment(\.canTranscribeVoiceRecordings) private var canTranscribeVoiceRecordings
     
     public init(
         factory: Factory,
@@ -50,14 +53,16 @@ public struct VoiceRecordingContainerView<Factory: ViewFactory>: View {
                             duration: attachment.payload.duration ?? 0
                         )
                     )
-                    if let transcript = attachment.payload.voiceTranscript {
+                    if attachment.payload.voiceTranscript != nil || canRequestTranscript {
                         factory.makeVoiceRecordingTranscriptView(
                             options: VoiceRecordingTranscriptViewOptions(
                                 message: message,
                                 attachment: attachment,
-                                transcript: transcript
+                                transcript: attachment.payload.voiceTranscript,
+                                onTranscribe: transcribe
                             )
                         )
+                        .padding(.top, tokens.spacingXxxs)
                     }
                 }
                 .modifier(
@@ -76,6 +81,19 @@ public struct VoiceRecordingContainerView<Factory: ViewFactory>: View {
             handler: handler,
             urls: message.voiceRecordingAttachments.map(\.voiceRecordingURL)
         )
+    }
+
+    private var canRequestTranscript: Bool {
+        canTranscribeVoiceRecordings && message.canRequestVoiceTranscript
+    }
+
+    private func transcribe() {
+        guard let cid = message.cid else { return }
+        chatClient.messageController(cid: cid, messageId: message.id).transcribe { error in
+            guard let error, !(error is ClientError.MessageAlreadyTranscribed) else { return }
+            log.error("Failed to transcribe the voice recordings of message \(message.id): \(error)")
+            NotificationCenter.default.post(name: .showChannelAlertBannerNotification, object: nil)
+        }
     }
 
     private func voiceMessageAccessibilityLabel(duration: TimeInterval) -> String {

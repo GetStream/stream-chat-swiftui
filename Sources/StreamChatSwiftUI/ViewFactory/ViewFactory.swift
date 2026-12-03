@@ -263,7 +263,8 @@ import SwiftUI
     func makeVoiceRecordingView(options: VoiceRecordingViewOptions) -> VoiceRecordingViewType
 
     associatedtype VoiceRecordingTranscriptViewType: View
-    /// Creates a view that displays the transcript of a voice recording under its player.
+    /// Creates a view that displays the transcript of a voice recording under its player,
+    /// or a way to request one when it has none.
     /// - Parameter options: the options for creating the voice recording transcript view.
     ///  - Returns: view shown in the voice recording transcript slot.
     func makeVoiceRecordingTranscriptView(options: VoiceRecordingTranscriptViewOptions) -> VoiceRecordingTranscriptViewType

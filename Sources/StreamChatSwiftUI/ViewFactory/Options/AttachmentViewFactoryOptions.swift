@@ -184,17 +184,21 @@ public final class VoiceRecordingTranscriptViewOptions: Sendable {
     public let message: ChatMessage
     /// The voice recording the transcript belongs to.
     public let attachment: ChatMessageVoiceRecordingAttachment
-    /// The transcript of the voice recording.
-    public let transcript: VoiceTranscript
+    /// The transcript of the voice recording, `nil` when it has none yet and one can be requested.
+    public let transcript: VoiceTranscript?
+    /// Requests a transcript of the voice recordings of the message.
+    public let onTranscribe: @MainActor () -> Void
 
     public init(
         message: ChatMessage,
         attachment: ChatMessageVoiceRecordingAttachment,
-        transcript: VoiceTranscript
+        transcript: VoiceTranscript?,
+        onTranscribe: @escaping @MainActor () -> Void
     ) {
         self.message = message
         self.attachment = attachment
         self.transcript = transcript
+        self.onTranscribe = onTranscribe
     }
 }
 

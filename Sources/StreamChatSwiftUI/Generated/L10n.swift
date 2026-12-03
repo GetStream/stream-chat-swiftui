@@ -798,8 +798,6 @@ internal enum L10n {
       internal static var resend: String { L10n.tr("Localizable", "message.actions.resend") }
       /// Thread Reply
       internal static var threadReply: String { L10n.tr("Localizable", "message.actions.thread-reply") }
-      /// Transcribe
-      internal static var transcribe: String { L10n.tr("Localizable", "message.actions.transcribe") }
       /// Unpin from conversation
       internal static var unpin: String { L10n.tr("Localizable", "message.actions.unpin") }
       /// Block User
@@ -1081,18 +1079,14 @@ internal enum L10n {
         internal static var noSpeech: String { L10n.tr("Localizable", "message.voice-recording.transcript.no-speech") }
         /// Transcript
         internal static var title: String { L10n.tr("Localizable", "message.voice-recording.transcript.title") }
+        /// Transcribe
+        internal static var transcribe: String { L10n.tr("Localizable", "message.voice-recording.transcript.transcribe") }
         /// Transcribing…
         internal static var transcribing: String { L10n.tr("Localizable", "message.voice-recording.transcript.transcribing") }
         /// Transcript unavailable
         internal static var unavailable: String { L10n.tr("Localizable", "message.voice-recording.transcript.unavailable") }
         /// View full transcript
         internal static var viewFull: String { L10n.tr("Localizable", "message.voice-recording.transcript.view-full") }
-        internal enum Accessibility {
-          /// Collapsed
-          internal static var collapsed: String { L10n.tr("Localizable", "message.voice-recording.transcript.accessibility.collapsed") }
-          /// Expanded
-          internal static var expanded: String { L10n.tr("Localizable", "message.voice-recording.transcript.accessibility.expanded") }
-        }
       }
     }
   }

@@ -7,163 +7,110 @@ import SwiftUI
 
 /// Shows the transcript of a voice recording under its player.
 ///
-/// A long transcript is collapsed to a few lines and expands in place when the header is tapped.
-/// Past the expanded limit, the full transcript opens in a sheet.
+/// Without a transcript, it shows a link that requests one.
+/// A long transcript is cut at the last whole word within the character limit,
+/// and the full transcript opens in a sheet.
 public struct VoiceRecordingTranscriptView: View {
     @Injected(\.colors) private var colors
     @Injected(\.fonts) private var fonts
     @Injected(\.images) private var images
     @Injected(\.tokens) private var tokens
 
-    let transcript: VoiceTranscript
+    let transcript: VoiceTranscript?
     let isSentByCurrentUser: Bool
-    let collapsedLineLimit: Int
-    let expandedLineLimit: Int
+    let characterLimit: Int
+    let onTranscribe: @MainActor () -> Void
 
-    @State private var isExpanded = false
     @State private var isFullTranscriptShown = false
-    @State private var textHeights = TranscriptTextHeights()
 
     public init(
-        transcript: VoiceTranscript,
+        transcript: VoiceTranscript?,
         isSentByCurrentUser: Bool,
-        collapsedLineLimit: Int = 3,
-        expandedLineLimit: Int = 12
+        characterLimit: Int = 400,
+        onTranscribe: @escaping @MainActor () -> Void = {}
     ) {
         self.transcript = transcript
         self.isSentByCurrentUser = isSentByCurrentUser
-        self.collapsedLineLimit = collapsedLineLimit
-        self.expandedLineLimit = expandedLineLimit
-    }
-
-    init(
-        transcript: VoiceTranscript,
-        isSentByCurrentUser: Bool,
-        isExpanded: Bool
-    ) {
-        self.init(transcript: transcript, isSentByCurrentUser: isSentByCurrentUser)
-        _isExpanded = State(initialValue: isExpanded)
+        self.characterLimit = characterLimit
+        self.onTranscribe = onTranscribe
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: tokens.spacingXxs) {
-            header
-            if let text = transcriptText {
-                transcriptTextView(text)
-                if isExpanded && textHeights.exceedsExpanded {
-                    viewFullTranscriptButton
+        content
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(tokens.spacingXxs)
+            .sheet(isPresented: $isFullTranscriptShown) {
+                if let text = transcriptText {
+                    VoiceRecordingFullTranscriptView(text: text)
                 }
             }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .sheet(isPresented: $isFullTranscriptShown) {
-            if let text = transcriptText {
-                VoiceRecordingFullTranscriptView(text: text)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let transcript {
+            VStack(alignment: .leading, spacing: tokens.spacingXxs) {
+                header(for: transcript)
+                if let text = transcriptText {
+                    let shownText = VoiceTranscriptText(text, characterLimit: characterLimit)
+                    Text(shownText.text)
+                        .font(fonts.footnote)
+                        .foregroundColor(textColor)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if shownText.isTruncated {
+                        viewFullTranscriptButton
+                    }
+                }
             }
+        } else {
+            transcribeButton
         }
+    }
+
+    // MARK: - Transcribe
+
+    private var transcribeButton: some View {
+        Button(action: onTranscribe) {
+            HStack(spacing: tokens.spacingXxs) {
+                Image(uiImage: images.voiceTranscript)
+                    .resizable()
+                    .renderingMode(.template)
+                    .frame(width: tokens.iconSizeMd, height: tokens.iconSizeMd)
+                    .accessibilityHidden(true)
+                Text(L10n.Message.VoiceRecording.Transcript.transcribe)
+                    .font(fonts.footnoteBold)
+            }
+            .foregroundColor(Color(colors.chatTextLink))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Header
 
-    @ViewBuilder
-    private var header: some View {
-        if isCollapsible {
-            Button {
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    isExpanded.toggle()
-                }
-            } label: {
-                headerContent
-            }
-            .buttonStyle(.plain)
-            .accessibilityValue(
-                Text(
-                    isExpanded
-                        ? L10n.Message.VoiceRecording.Transcript.Accessibility.expanded
-                        : L10n.Message.VoiceRecording.Transcript.Accessibility.collapsed
-                )
-            )
-        } else {
-            headerContent
-                .accessibilityElement(children: .combine)
-        }
-    }
-
-    private var headerContent: some View {
+    private func header(for transcript: VoiceTranscript) -> some View {
         HStack(spacing: tokens.spacingXxs) {
             Image(uiImage: images.voiceTranscript)
                 .renderingMode(.template)
                 .foregroundColor(headerIconColor)
                 .accessibilityHidden(true)
-            headerTitleView
-            if isCollapsible {
-                Image(uiImage: images.voiceTranscriptExpand)
-                    .renderingMode(.template)
-                    .foregroundColor(headerColor)
-                    .rotationEffect(.degrees(isExpanded ? 180 : 0))
-                    .accessibilityHidden(true)
-            }
+            headerTitleView(for: transcript)
         }
-        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
-    private var headerTitleView: some View {
+    private func headerTitleView(for transcript: VoiceTranscript) -> some View {
         if isTranscribing {
-            Text(headerTitle)
+            Text(headerTitle(for: transcript))
                 .font(fonts.footnoteBold)
                 .foregroundColor(textColor)
                 .shimmering()
         } else {
-            Text(headerTitle)
+            Text(headerTitle(for: transcript))
                 .font(isStatusOnly ? fonts.footnote : fonts.footnoteBold)
                 .foregroundColor(headerColor)
         }
-    }
-
-    // MARK: - Text
-
-    private func transcriptTextView(_ text: String) -> some View {
-        Text(text)
-            .font(fonts.footnote)
-            .foregroundColor(textColor)
-            .lineLimit(isExpanded ? expandedLineLimit : collapsedLineLimit)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(textMeasurements(text))
-            .onPreferenceChange(TranscriptTextHeightsKey.self) { heights in
-                textHeights = heights
-            }
-    }
-
-    /// Hidden copies of the text that tell whether it fits the collapsed and expanded line limits.
-    private func textMeasurements(_ text: String) -> some View {
-        ZStack(alignment: .topLeading) {
-            measuredText(text, lineLimit: collapsedLineLimit, keyPath: \.collapsed)
-            measuredText(text, lineLimit: expandedLineLimit, keyPath: \.expanded)
-            measuredText(text, lineLimit: nil, keyPath: \.full)
-        }
-        .hidden()
-        .accessibilityHidden(true)
-    }
-
-    private func measuredText(
-        _ text: String,
-        lineLimit: Int?,
-        keyPath: WritableKeyPath<TranscriptTextHeights, CGFloat>
-    ) -> some View {
-        Text(text)
-            .font(fonts.footnote)
-            .lineLimit(lineLimit)
-            .fixedSize(horizontal: false, vertical: true)
-            .background(
-                GeometryReader { proxy in
-                    Color.clear.preference(
-                        key: TranscriptTextHeightsKey.self,
-                        value: TranscriptTextHeights().setting(keyPath, to: proxy.size.height)
-                    )
-                }
-            )
     }
 
     private var viewFullTranscriptButton: some View {
@@ -181,7 +128,7 @@ public struct VoiceRecordingTranscriptView: View {
 
     /// The text shown under the header, `nil` while there is nothing to read.
     private var transcriptText: String? {
-        guard transcript.status != .pending, transcript.status != .failed else { return nil }
+        guard let transcript, transcript.status != .pending, transcript.status != .failed else { return nil }
         guard let text = transcript.text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else {
             return nil
         }
@@ -194,14 +141,10 @@ public struct VoiceRecordingTranscriptView: View {
     }
 
     private var isTranscribing: Bool {
-        transcript.status == .pending
+        transcript?.status == .pending
     }
 
-    private var isCollapsible: Bool {
-        transcriptText != nil && textHeights.exceedsCollapsed
-    }
-
-    private var headerTitle: String {
+    private func headerTitle(for transcript: VoiceTranscript) -> String {
         switch transcript.status {
         case .pending:
             return L10n.Message.VoiceRecording.Transcript.transcribing
@@ -224,6 +167,27 @@ public struct VoiceRecordingTranscriptView: View {
 
     private var headerIconColor: Color {
         isTranscribing ? Color(colors.textSecondary) : headerColor
+    }
+}
+
+/// A transcript cut at the last whole word within a character limit.
+struct VoiceTranscriptText {
+    let text: String
+    let isTruncated: Bool
+
+    init(_ text: String, characterLimit: Int) {
+        guard text.count > characterLimit else {
+            self.text = text
+            isTruncated = false
+            return
+        }
+        let cutIndex = text.index(text.startIndex, offsetBy: characterLimit)
+        var kept = text[..<cutIndex]
+        if !text[cutIndex].isWhitespace, let lastWhitespace = kept.lastIndex(where: \.isWhitespace) {
+            kept = kept[..<lastWhitespace]
+        }
+        self.text = kept.trimmingCharacters(in: .whitespacesAndNewlines) + "…"
+        isTruncated = true
     }
 }
 
@@ -264,31 +228,5 @@ private struct PresentationDragIndicatorModifier: ViewModifier {
         } else {
             content
         }
-    }
-}
-
-struct TranscriptTextHeights: Equatable {
-    var collapsed: CGFloat = 0
-    var expanded: CGFloat = 0
-    var full: CGFloat = 0
-
-    var exceedsCollapsed: Bool { full > collapsed + 1 }
-    var exceedsExpanded: Bool { full > expanded + 1 }
-
-    func setting(_ keyPath: WritableKeyPath<Self, CGFloat>, to value: CGFloat) -> Self {
-        var copy = self
-        copy[keyPath: keyPath] = value
-        return copy
-    }
-}
-
-struct TranscriptTextHeightsKey: PreferenceKey {
-    static let defaultValue = TranscriptTextHeights()
-
-    static func reduce(value: inout TranscriptTextHeights, nextValue: () -> TranscriptTextHeights) {
-        let next = nextValue()
-        value.collapsed = max(value.collapsed, next.collapsed)
-        value.expanded = max(value.expanded, next.expanded)
-        value.full = max(value.full, next.full)
     }
 }

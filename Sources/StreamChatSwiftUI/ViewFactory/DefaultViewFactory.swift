@@ -680,7 +680,8 @@ extension ViewFactory {
     ) -> some View {
         VoiceRecordingTranscriptView(
             transcript: options.transcript,
-            isSentByCurrentUser: options.message.isSentByCurrentUser
+            isSentByCurrentUser: options.message.isSentByCurrentUser,
+            onTranscribe: options.onTranscribe
         )
     }
 

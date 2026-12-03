@@ -54,13 +54,13 @@ import XCTest
         assertMessageSnapshot(message, height: 160)
     }
 
-    func test_messageView_longTranscriptCollapsed_snapshot() {
+    func test_messageView_longTranscript_isCutWithViewFullTranscript_snapshot() {
         let message = makeVoiceMessage(
             transcript: VoiceTranscript(status: .completed, text: longText),
             isSentByCurrentUser: false
         )
 
-        assertMessageSnapshot(message, height: 190)
+        assertMessageSnapshot(message, height: 300)
     }
 
     func test_messageView_completedTranscriptWithText_snapshot() {
@@ -100,62 +100,104 @@ import XCTest
         assertMessageSnapshot(message, height: 140)
     }
 
-    // MARK: - Transcript
+    func test_messageView_withoutTranscript_whenCanTranscribe_showsTranscribeFromParticipant_snapshot() {
+        let message = makeVoiceMessage(transcript: nil, isSentByCurrentUser: false)
 
-    func test_transcriptView_longTranscriptExpanded_snapshot() {
-        let view = VoiceRecordingTranscriptView(
-            transcript: VoiceTranscript(status: .completed, text: longText),
-            isSentByCurrentUser: false,
-            isExpanded: true
-        )
-        .frame(width: 280)
-        .padding()
-
-        AssertSnapshot(view, variants: [.defaultLight], size: CGSize(width: 312, height: 300))
+        assertMessageSnapshot(message, height: 140, canTranscribe: true)
     }
 
-    func test_transcriptView_shortTranscriptExpanded_doesNotShowViewFullTranscript_snapshot() {
-        let view = VoiceRecordingTranscriptView(
-            transcript: VoiceTranscript(status: .completed, text: shortText),
-            isSentByCurrentUser: false,
-            isExpanded: true
-        )
-        .frame(width: 280)
-        .padding()
+    func test_messageView_withoutTranscript_whenCanTranscribe_showsTranscribeFromMe_snapshot() {
+        let message = makeVoiceMessage(transcript: nil, isSentByCurrentUser: true)
 
-        AssertSnapshot(view, variants: [.defaultLight], size: CGSize(width: 312, height: 100))
+        assertMessageSnapshot(message, height: 140, canTranscribe: true)
     }
 
-    // MARK: - Text Heights
+    func test_messageView_withoutTranscript_whenCannotTranscribe_snapshot() {
+        let message = makeVoiceMessage(transcript: nil, isSentByCurrentUser: false)
 
-    func test_textHeights_whenFullHeightFitsLimits_doesNotExceedThem() {
-        let heights = TranscriptTextHeights(collapsed: 54, expanded: 54, full: 54)
-
-        XCTAssertFalse(heights.exceedsCollapsed)
-        XCTAssertFalse(heights.exceedsExpanded)
+        assertMessageSnapshot(message, height: 110, canTranscribe: false)
     }
 
-    func test_textHeights_whenFullHeightIsTallerThanLimits_exceedsThem() {
-        let heights = TranscriptTextHeights(collapsed: 54, expanded: 216, full: 300)
+    // MARK: - Transcript Text
 
-        XCTAssertTrue(heights.exceedsCollapsed)
-        XCTAssertTrue(heights.exceedsExpanded)
+    func test_transcriptText_whenWithinLimit_isNotTruncated() {
+        let text = VoiceTranscriptText("Hello there", characterLimit: 11)
+
+        XCTAssertEqual(text.text, "Hello there")
+        XCTAssertFalse(text.isTruncated)
     }
 
-    func test_textHeightsKey_keepsTheTallestOfEachMeasurement() {
-        var value = TranscriptTextHeights(collapsed: 54)
-        TranscriptTextHeightsKey.reduce(value: &value) { TranscriptTextHeights(expanded: 216) }
-        TranscriptTextHeightsKey.reduce(value: &value) { TranscriptTextHeights(full: 300) }
+    func test_transcriptText_whenLimitFallsInsideAWord_cutsAtThePreviousWord() {
+        let text = VoiceTranscriptText("Hello there friend", characterLimit: 14)
 
-        XCTAssertEqual(value, TranscriptTextHeights(collapsed: 54, expanded: 216, full: 300))
+        XCTAssertEqual(text.text, "Hello there…")
+        XCTAssertTrue(text.isTruncated)
+    }
+
+    func test_transcriptText_whenLimitFallsOnAWordEnd_keepsTheWholeWord() {
+        let text = VoiceTranscriptText("Hello there friend", characterLimit: 11)
+
+        XCTAssertEqual(text.text, "Hello there…")
+        XCTAssertTrue(text.isTruncated)
+    }
+
+    func test_transcriptText_whenFirstWordIsLongerThanLimit_cutsTheWord() {
+        let text = VoiceTranscriptText("Supercalifragilistic", characterLimit: 5)
+
+        XCTAssertEqual(text.text, "Super…")
+        XCTAssertTrue(text.isTruncated)
+    }
+
+    func test_transcriptText_defaultLimit_cutsLongTranscriptWithin400Characters() {
+        let text = VoiceTranscriptText(longText, characterLimit: 400)
+
+        XCTAssertTrue(text.isTruncated)
+        XCTAssertLessThanOrEqual(text.text.count, 401)
+        XCTAssertTrue(longText.hasPrefix(String(text.text.dropLast())))
+        XCTAssertTrue(text.text.hasSuffix("…"))
+    }
+
+    // MARK: - Can Request Transcript
+
+    func test_canRequestVoiceTranscript_whenVoiceRecordingHasNoTranscript_isTrue() {
+        let message = makeVoiceMessage(transcript: nil, isSentByCurrentUser: false)
+
+        XCTAssertTrue(message.canRequestVoiceTranscript)
+    }
+
+    func test_canRequestVoiceTranscript_whenVoiceRecordingHasTranscript_isFalse() {
+        let transcripts: [VoiceTranscript] = [
+            VoiceTranscript(status: .pending),
+            VoiceTranscript(status: .completed, text: "Hello"),
+            VoiceTranscript(status: .failed, failureReason: .unavailable)
+        ]
+
+        for transcript in transcripts {
+            let message = makeVoiceMessage(transcript: transcript, isSentByCurrentUser: false)
+
+            XCTAssertFalse(message.canRequestVoiceTranscript, "\(transcript.status.rawValue)")
+        }
+    }
+
+    func test_canRequestVoiceTranscript_whenMessageIsNotSent_isFalse() {
+        let message = makeVoiceMessage(transcript: nil, isSentByCurrentUser: true, localState: .pendingSend)
+
+        XCTAssertFalse(message.canRequestVoiceTranscript)
+    }
+
+    func test_canRequestVoiceTranscript_whenMessageHasNoVoiceRecording_isFalse() {
+        let message = ChatMessage.mock(id: .unique, cid: .unique, text: "Hello", author: .mock(id: .unique))
+
+        XCTAssertFalse(message.canRequestVoiceTranscript)
     }
 
     // MARK: - Private
 
     private func makeVoiceMessage(
         text: String = "",
-        transcript: VoiceTranscript,
-        isSentByCurrentUser: Bool
+        transcript: VoiceTranscript?,
+        isSentByCurrentUser: Bool,
+        localState: LocalMessageState? = nil
     ) -> ChatMessage {
         ChatMessage.mock(
             id: .unique,
@@ -163,6 +205,7 @@ import XCTest
             text: text,
             author: .mock(id: .unique),
             attachments: ChatChannelTestHelpers.voiceRecordingAttachments(count: 1, voiceTranscript: transcript),
+            localState: localState,
             isSentByCurrentUser: isSentByCurrentUser
         )
     }
@@ -170,6 +213,7 @@ import XCTest
     private func assertMessageSnapshot(
         _ message: ChatMessage,
         height: CGFloat,
+        canTranscribe: Bool = false,
         line: UInt = #line,
         file: StaticString = #filePath,
         function: String = #function
@@ -181,6 +225,7 @@ import XCTest
             isFirst: true,
             scrolledId: .constant(nil)
         )
+        .environment(\.canTranscribeVoiceRecordings, canTranscribe)
         .frame(width: defaultScreenSize.width, height: height)
         .padding()
 

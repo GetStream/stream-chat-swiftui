@@ -48,7 +48,6 @@
 "message.actions.thread-reply" = "Thread Reply";
 "message.actions.edit" = "Edit Message";
 "message.actions.copy" = "Copy Message";
-"message.actions.transcribe" = "Transcribe";
 "message.actions.delete" = "Delete Message";
 "message.actions.pin" = "Pin to conversation";
 "message.actions.unpin" = "Unpin from conversation";
@@ -200,8 +199,7 @@
 "message.voice-recording.transcript.unavailable" = "Transcript unavailable";
 "message.voice-recording.transcript.no-speech" = "No speech detected";
 "message.voice-recording.transcript.view-full" = "View full transcript";
-"message.voice-recording.transcript.accessibility.collapsed" = "Collapsed";
-"message.voice-recording.transcript.accessibility.expanded" = "Expanded";
+"message.voice-recording.transcript.transcribe" = "Transcribe";
 
 "composer.title.edit" = "Edit Message";
 "composer.title.reply" = "Reply to Message";
