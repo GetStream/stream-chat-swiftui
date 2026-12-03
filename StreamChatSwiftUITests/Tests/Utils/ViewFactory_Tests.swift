@@ -963,7 +963,7 @@ import XCTest
 
         // When
         let view = viewFactory.makeScheduledMessagesBannerView(
-            options: ScheduledMessagesBannerViewOptions(state: .multiple(count: 2), onView: {})
+            options: ScheduledMessagesBannerViewOptions(state: .multiple(count: 2), onTap: {})
         )
 
         // Then

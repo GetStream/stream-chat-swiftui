@@ -53,7 +53,7 @@ extension ScheduledMessagesBannerState {
 /// Part of the design system, where it is the `Chat / Mobile / Scheduled Messages Banner` component.
 ///
 /// ```swift
-/// ScheduledMessagesBannerView(state: .multiple(count: 3), onView: { showList() })
+/// ScheduledMessagesBannerView(state: .multiple(count: 3), action: { showList() })
 /// ```
 struct ScheduledMessagesBannerView: View {
     @Injected(\.colors) private var colors
@@ -64,10 +64,10 @@ struct ScheduledMessagesBannerView: View {
     /// What the banner shows.
     let state: ScheduledMessagesBannerState
     /// Opens the scheduled message list.
-    let onView: @MainActor () -> Void
+    let action: @MainActor () -> Void
 
     var body: some View {
-        Button(action: onView) {
+        Button(action: action) {
             HStack(spacing: tokens.spacingSm) {
                 Image(uiImage: state.isFailed ? images.scheduledMessagesBannerFailed : images.scheduledMessagesBanner)
                     .customizable()

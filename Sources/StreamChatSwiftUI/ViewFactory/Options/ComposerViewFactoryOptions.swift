@@ -426,11 +426,11 @@ public final class ScheduledMessagesBannerViewOptions: Sendable {
     /// What the banner shows.
     public let state: ScheduledMessagesBannerState
     /// Opens the scheduled message list.
-    public let onView: @MainActor () -> Void
+    public let onTap: @MainActor () -> Void
 
-    public init(state: ScheduledMessagesBannerState, onView: @escaping @MainActor () -> Void) {
+    public init(state: ScheduledMessagesBannerState, onTap: @escaping @MainActor () -> Void) {
         self.state = state
-        self.onView = onView
+        self.onTap = onTap
     }
 }
 

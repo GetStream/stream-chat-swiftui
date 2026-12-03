@@ -36,7 +36,7 @@ import XCTest
     private let size = CGSize(width: 375, height: 100)
 
     private func makeView(_ state: ScheduledMessagesBannerState) -> some View {
-        ScheduledMessagesBannerView(state: state, onView: {})
+        ScheduledMessagesBannerView(state: state, action: {})
             .padding()
             .frame(width: size.width)
     }

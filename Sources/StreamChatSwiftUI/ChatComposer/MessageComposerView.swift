@@ -424,7 +424,7 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
             factory.makeScheduledMessagesBannerView(
                 options: ScheduledMessagesBannerViewOptions(
                     state: state,
-                    onView: { viewModel.showScheduledMessageList() }
+                    onTap: { viewModel.showScheduledMessageList() }
                 )
             )
             // VoiceOver reads overlays last, but the banner is above the input.
