@@ -40,7 +40,7 @@ struct EmptyContentView: View {
                     .foregroundColor(Color(colors.textSecondary))
                 if let action {
                     StreamTextButton(role: .secondary, style: .outline, size: .medium) {
-                        action()
+                        action.action()
                     } text: {
                         Text(action.title)
                             .font(fonts.bodyBold)
@@ -64,9 +64,4 @@ struct EmptyContentView: View {
 struct EmptyContentAction {
     let title: String
     let action: @MainActor () -> Void
-
-    @MainActor
-    func callAsFunction() {
-        action()
-    }
 }

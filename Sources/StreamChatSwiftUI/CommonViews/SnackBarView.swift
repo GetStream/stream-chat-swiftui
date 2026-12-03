@@ -59,7 +59,7 @@ public struct SnackBarView: View {
                 .padding(.vertical, tokens.spacingSm)
             if let action {
                 Button {
-                    action()
+                    action.action()
                     onDismiss?()
                 } label: {
                     Text(action.title)
@@ -84,12 +84,13 @@ public struct SnackBarView: View {
             x: tokens.lightElevation3.x,
             y: tokens.lightElevation3.y
         )
-        .onAppear {
+        .compatibility.task(id: text) { @MainActor in
             // Reading the text and reaching the action with VoiceOver takes longer than a glance and a tap.
             let visibleDuration = UIAccessibility.isVoiceOverRunning ? max(duration, 5) : duration
-            DispatchQueue.main.asyncAfter(deadline: .now() + visibleDuration) {
-                onDismiss?()
-            }
+            try? await Task.sleep(nanoseconds: UInt64(visibleDuration * 1_000_000_000))
+            // The task is cancelled when the snack bar is dismissed earlier, such as by its action.
+            guard !Task.isCancelled else { return }
+            onDismiss?()
         }
         .transition(.offset(y: 8).combined(with: .opacity))
         .accessibilityElement(children: action == nil ? .combine : .contain)
@@ -108,12 +109,6 @@ public struct SnackBarAction {
     public init(title: String, action: @escaping @MainActor () -> Void) {
         self.title = title
         self.action = action
-    }
-
-    /// Calls the action.
-    @MainActor
-    public func callAsFunction() {
-        action()
     }
 }
 

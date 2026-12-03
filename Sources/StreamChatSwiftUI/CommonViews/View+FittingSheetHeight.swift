@@ -29,6 +29,7 @@ private struct FittingSheetHeightModifier: ViewModifier {
                         .padding(.bottom, tokens.spacingMd)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
                 }
+                .compatibility.scrollBounceBehaviorBasedOnSize()
                 // The navigation bar is outside the measured content and contributes to the scroll view's top inset.
                 .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
                 .presentationDetents([.height(topInset + contentHeight)])
