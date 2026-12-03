@@ -698,22 +698,10 @@ import SwiftUI
         )
     }
 
-    /// Validates the message in the composer for scheduling at the given date. These are the checks the SDK runs on
-    /// the device before it saves a scheduled message. Completes with the error, or `nil` when the message can be
-    /// scheduled.
-    open func validateForScheduling(at date: Date, completion: @escaping @MainActor (Error?) -> Void) {
-        channelController.validateForScheduling(
-            text: messageText,
-            quotedMessageId: quotedMessage?.wrappedValue?.id,
-            scheduledAt: date,
-            completion: completion
-        )
-    }
-
     /// Schedules the message in the composer to be sent at the given date.
     ///
-    /// The message is first checked with `validateForScheduling(at:completion:)`. When it can't be scheduled, the snack
-    /// bar shows why. Otherwise it is saved on the device, and the composer is cleared without waiting for the server.
+    /// The message is first checked with the checks the SDK runs before it saves a scheduled message. When it can't be
+    /// scheduled, the snack bar shows why. Otherwise it is saved on the device, and the composer is cleared without waiting for the server.
     /// A message the server fails to schedule stays with the scheduled messages of the channel as failed. Without a
     /// connection, the message is scheduled once connected, or sent right away when its time has passed.
     open func scheduleMessage(
@@ -1344,7 +1332,11 @@ import SwiftUI
     private func scheduleComposerMessage(at date: Date, silent: Bool, skipPush: Bool, extraData: [String: RawJSON]) {
         guard !isSendingMessage else { return }
         isSendingMessage = true
-        validateForScheduling(at: date) { [weak self] error in
+        channelController.validateForScheduling(
+            text: messageText,
+            quotedMessageId: quotedMessage?.wrappedValue?.id,
+            scheduledAt: date
+        ) { [weak self] error in
             guard let self else { return }
             if let error {
                 failScheduling(error)

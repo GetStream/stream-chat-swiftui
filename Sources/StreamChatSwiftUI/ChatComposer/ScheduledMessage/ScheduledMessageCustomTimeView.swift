@@ -10,7 +10,6 @@ import SwiftUI
 /// It sets a title and toolbar items, so it is shown inside a navigation container.
 public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
     @Injected(\.colors) private var colors
-    @Injected(\.fonts) private var fonts
     @Injected(\.images) private var images
     @Injected(\.tokens) private var tokens
 
@@ -66,23 +65,7 @@ public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
         .padding(.top, tokens.spacingXs)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarThemed {
-            ToolbarItem(placement: .navigationBarLeading) {
-                Button(action: onDismiss) {
-                    Image(uiImage: images.close)
-                        .renderingMode(.template)
-                        .foregroundColor(Color(colors.buttonSecondaryText))
-                }
-                .accessibilityLabel(Text(L10n.Alert.Actions.cancel))
-                .accessibilityIdentifier("SheetHeaderCloseButton")
-            }
-
-            ToolbarItem(placement: .principal) {
-                Text(L10n.Composer.ScheduleMessage.title)
-                    .font(fonts.bodyBold)
-                    .foregroundColor(Color(colors.navigationBarTitle))
-                    .accessibilityAddTraits(.isHeader)
-            }
-
+            ScheduledMessageToolbarContent(title: L10n.Composer.ScheduleMessage.title, onDismiss: onDismiss)
             ToolbarItem(placement: .topBarTrailing) {
                 Button { viewModel.confirm() } label: {
                     Image(uiImage: images.whiteCheckmark)

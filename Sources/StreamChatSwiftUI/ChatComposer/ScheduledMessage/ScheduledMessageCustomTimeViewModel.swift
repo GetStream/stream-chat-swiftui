@@ -21,9 +21,6 @@ import StreamChat
         }
     }
 
-    @Published private(set) var earliestDate: Date
-    @Published private(set) var latestDate: Date
-
     @Published private var validationError: Error?
 
     /// How many scheduled messages the current user has, and the limits of the app.
@@ -57,8 +54,6 @@ import StreamChat
         self.quotedMessageId = quotedMessageId
         self.onSchedule = onSchedule
         let (earliestDate, latestDate) = Self.dateLimits(in: channelController.channel)
-        self.earliestDate = earliestDate
-        self.latestDate = latestDate
         date = min(max(Date.tomorrowMorning ?? earliestDate, earliestDate), latestDate)
         validatePickedDate()
     }
@@ -103,7 +98,6 @@ import StreamChat
     }
 
     private func didPickDate() {
-        updateDateLimits()
         guard pickedDate > earliestDate else {
             date = earliestDate.addingTimeInterval(60)
             return
@@ -111,19 +105,9 @@ import StreamChat
         validatePickedDate()
     }
 
-    // Moves the earliest and the latest time to the current time.
-    private func updateDateLimits() {
-        let (earliestDate, latestDate) = Self.dateLimits(in: channelController.channel)
-        // The limits change once a minute, the view doesn't need an update in between.
-        guard earliestDate != self.earliestDate || latestDate != self.latestDate else { return }
-        self.earliestDate = earliestDate
-        self.latestDate = latestDate
-    }
-
     /// Schedules the message at the picked time, unless validation fails, for example when the time became too soon
     /// while the view was shown. It doesn't wait for the server.
     open func confirm() {
-        updateDateLimits()
         let date = pickedDate
         validatePickedDate { [weak self] error in
             guard let self else { return }
@@ -143,6 +127,14 @@ import StreamChat
             validationError = error
             completion?(error)
         }
+    }
+
+    var earliestDate: Date {
+        Self.dateLimits(in: channelController.channel).earliest
+    }
+
+    private var latestDate: Date {
+        Self.dateLimits(in: channelController.channel).latest
     }
 
     // A controller whose channel isn't loaded has no config, so the picker has no limits.

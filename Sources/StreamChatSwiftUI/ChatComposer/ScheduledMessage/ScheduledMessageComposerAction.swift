@@ -22,11 +22,6 @@ public final class ScheduledMessageComposerAction: Identifiable, Sendable {
     public let action: @MainActor () -> Void
 
     /// Creates an action.
-    /// - Parameters:
-    ///   - title: The title of the action.
-    ///   - icon: The icon before the title.
-    ///   - showsChevron: Whether the row has a chevron, for an action that opens another view.
-    ///   - action: Runs the action.
     public init(
         title: String,
         icon: UIImage,

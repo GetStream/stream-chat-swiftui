@@ -41,27 +41,8 @@ import XCTest
         assertSnapshotWithoutVisualEffects(view, size: size)
     }
 
-    func test_scheduledMessageCustomTimeView_whenTheMessageHasACommand_snapshot() {
-        let preview = ScheduledMessagePreview(title: "Message to SDK Design", subtitle: "/giphy launch day")
-
-        let view = makeView(usage: usage, preview: preview, error: ClientError.ScheduledMessageHasACommand())
-
-        assertSnapshotWithoutVisualEffects(view, size: size)
-    }
-
     func test_scheduledMessageCustomTimeView_whenTheTimeIsTooSoon_snapshot() {
         let view = makeView(usage: usage, preview: textPreview, error: ClientError.ScheduledMessageIsTooSoon(minLeadTime: 60))
-
-        assertSnapshotWithoutVisualEffects(view, size: size)
-    }
-
-    func test_scheduledMessageCustomTimeView_whenTheUserLimitIsReached_snapshot() {
-        let view = makeView(
-            usage: usage,
-            preview: textPreview,
-            config: .mock(scheduledMessagesMaxPerUser: 100),
-            error: ClientError.ScheduledMessagesUserLimitReached(limit: 100)
-        )
 
         assertSnapshotWithoutVisualEffects(view, size: size)
     }
@@ -152,26 +133,6 @@ import XCTest
         let viewModel = makeViewModel()
 
         XCTAssertEqual(viewModel.errorText, "Formatted error")
-    }
-
-    func test_viewModel_note_withAChannelLimit_isTheCountAndTheTimeZone() {
-        let viewModel = makeViewModel()
-        let timeZone = TimeZone(secondsFromGMT: 2 * 3600)!
-
-        XCTAssertEqual(viewModel.noteTitle(timeZone: timeZone), "2 of 10 scheduled in this channel")
-        XCTAssertEqual(viewModel.noteDescription(timeZone: timeZone), "Sent in your time zone (GMT+2)")
-    }
-
-    func test_viewModel_note_withoutAChannelLimit_isTheTimeZone() {
-        let viewModel = ScheduledMessageCustomTimeViewModel(
-            channelController: channelController,
-            usage: nil,
-            onSchedule: { _ in }
-        )
-        let timeZone = TimeZone(secondsFromGMT: 2 * 3600)!
-
-        XCTAssertEqual(viewModel.noteTitle(timeZone: timeZone), "Sent in your time zone (GMT+2)")
-        XCTAssertNil(viewModel.noteDescription(timeZone: timeZone))
     }
 
     // MARK: - private

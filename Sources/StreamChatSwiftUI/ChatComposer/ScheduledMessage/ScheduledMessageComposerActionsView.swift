@@ -8,10 +8,6 @@ import SwiftUI
 ///
 /// It sets a title and a toolbar item, so it is shown inside a navigation container.
 public struct ScheduledMessageComposerActionsView: View {
-    @Injected(\.colors) private var colors
-    @Injected(\.fonts) private var fonts
-    @Injected(\.images) private var images
-
     private let actions: [ScheduledMessageComposerAction]
     private let reachedLimit: Int?
     private let onDismiss: @MainActor () -> Void
@@ -48,22 +44,7 @@ public struct ScheduledMessageComposerActionsView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbarThemed {
-            ToolbarItem(placement: .navigationBarLeading) {
-                Button(action: onDismiss) {
-                    Image(uiImage: images.close)
-                        .renderingMode(.template)
-                        .foregroundColor(Color(colors.buttonSecondaryText))
-                }
-                .accessibilityLabel(Text(L10n.Alert.Actions.cancel))
-                .accessibilityIdentifier("SheetHeaderCloseButton")
-            }
-
-            ToolbarItem(placement: .principal) {
-                Text(title)
-                    .font(fonts.bodyBold)
-                    .foregroundColor(Color(colors.navigationBarTitle))
-                    .accessibilityAddTraits(.isHeader)
-            }
+            ScheduledMessageToolbarContent(title: title, onDismiss: onDismiss)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ScheduledMessageComposerActionsView")
@@ -74,6 +55,34 @@ public struct ScheduledMessageComposerActionsView: View {
             L10n.Composer.ScheduleMessage.limitReached(reachedLimit)
         } else {
             L10n.Composer.ScheduleMessage.title
+        }
+    }
+}
+
+// The close button and the title in the navigation bar of the views for scheduling a message.
+struct ScheduledMessageToolbarContent: ToolbarContent {
+    @Injected(\.colors) private var colors
+    @Injected(\.fonts) private var fonts
+    @Injected(\.images) private var images
+
+    let title: String
+    let onDismiss: @MainActor () -> Void
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .navigationBarLeading) {
+            Button(action: onDismiss) {
+                Image(uiImage: images.close)
+                    .renderingMode(.template)
+                    .foregroundColor(Color(colors.buttonSecondaryText))
+            }
+            .accessibilityLabel(Text(L10n.Alert.Actions.cancel))
+            .accessibilityIdentifier("SheetHeaderCloseButton")
+        }
+        ToolbarItem(placement: .principal) {
+            Text(title)
+                .font(fonts.bodyBold)
+                .foregroundColor(Color(colors.navigationBarTitle))
+                .accessibilityAddTraits(.isHeader)
         }
     }
 }

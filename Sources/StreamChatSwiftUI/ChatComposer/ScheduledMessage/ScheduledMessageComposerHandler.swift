@@ -11,7 +11,7 @@ import StreamChat
 @MainActor final class ScheduledMessageComposerHandler: ObservableObject {
     @Published var actionsShown = false
     @Published var customTimeShown = false
-    @Published private(set) var usage: ScheduledMessagesUsage?
+    private(set) var usage: ScheduledMessagesUsage?
 
     // It is kept while the custom time view is shown, because the composer is cleared before the view is dismissed.
     private(set) var preview = ScheduledMessagePreview(title: "", subtitle: "")

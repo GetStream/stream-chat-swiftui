@@ -3013,19 +3013,6 @@ import XCTest
         XCTAssertTrue(viewModel.snackBarShowsErrorIcon)
     }
 
-    func test_validateForScheduling_checksTheMessageInTheComposer() {
-        let channelController = makeChannelController()
-        channelController.validateForScheduling_error = ClientError.ScheduledMessageIsTooFarAhead(maxLeadTime: 3600)
-        let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
-        viewModel.text = "Later"
-        var error: Error?
-
-        viewModel.validateForScheduling(at: Date().addingTimeInterval(7200)) { error = $0 }
-
-        XCTAssertEqual(channelController.validateForScheduling_text, "Later")
-        XCTAssertTrue(error is ClientError.ScheduledMessageIsTooFarAhead, "\(String(describing: error))")
-    }
-
     func test_scheduleMessage_afterItIsScheduled_schedulesANewMessage() {
         let channelController = makeChannelController()
         let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
