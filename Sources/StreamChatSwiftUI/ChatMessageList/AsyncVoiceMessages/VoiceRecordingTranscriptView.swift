@@ -73,9 +73,7 @@ public struct VoiceRecordingTranscriptView: View {
         Button(action: onTranscribe) {
             HStack(spacing: tokens.spacingXxs) {
                 Image(uiImage: images.voiceTranscript)
-                    .resizable()
                     .renderingMode(.template)
-                    .frame(width: tokens.iconSizeMd, height: tokens.iconSizeMd)
                     .accessibilityHidden(true)
                 Text(L10n.Message.VoiceRecording.Transcript.transcribe)
                     .font(fonts.footnoteBold)
