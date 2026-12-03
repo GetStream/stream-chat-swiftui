@@ -162,17 +162,21 @@ public final class VoiceRecordingViewOptions: Sendable {
     public let availableWidth: CGFloat
     /// Binding to the currently scrolled message ID.
     public let scrolledId: Binding<String?>
+    /// The view model of the message, used to request transcripts of its voice recordings.
+    public let messageViewModel: MessageViewModel?
     
     public init(
         message: ChatMessage,
         isFirst: Bool,
         availableWidth: CGFloat,
-        scrolledId: Binding<String?>
+        scrolledId: Binding<String?>,
+        messageViewModel: MessageViewModel? = nil
     ) {
         self.message = message
         self.isFirst = isFirst
         self.availableWidth = availableWidth
         self.scrolledId = scrolledId
+        self.messageViewModel = messageViewModel
     }
 }
 
@@ -242,19 +246,23 @@ public final class MessageAttachmentsViewOptions: Sendable {
     public let scrolledId: Binding<String?>
     /// The translation language to apply, or `nil` to show the original text.
     public let translationLanguage: TranslationLanguage?
+    /// The view model of the message, used by attachments that act on the message.
+    public let messageViewModel: MessageViewModel?
 
     public init(
         message: ChatMessage,
         isFirst: Bool,
         availableWidth: CGFloat,
         scrolledId: Binding<String?>,
-        translationLanguage: TranslationLanguage?
+        translationLanguage: TranslationLanguage?,
+        messageViewModel: MessageViewModel? = nil
     ) {
         self.message = message
         self.isFirst = isFirst
         self.availableWidth = availableWidth
         self.scrolledId = scrolledId
         self.translationLanguage = translationLanguage
+        self.messageViewModel = messageViewModel
     }
 }
 

@@ -218,14 +218,18 @@ import XCTest
         file: StaticString = #filePath,
         function: String = #function
     ) {
+        let messageViewModel = MessageViewModel(
+            message: message,
+            channel: .mockDMChannel(ownCapabilities: canTranscribe ? [.transcribeVoiceMessage] : [])
+        )
         let view = MessageView(
             factory: DefaultViewFactory.shared,
             message: message,
             contentWidth: defaultScreenSize.width,
             isFirst: true,
-            scrolledId: .constant(nil)
+            scrolledId: .constant(nil),
+            messageViewModel: messageViewModel
         )
-        .environment(\.canTranscribeVoiceRecordings, canTranscribe)
         .frame(width: defaultScreenSize.width, height: height)
         .padding()
 

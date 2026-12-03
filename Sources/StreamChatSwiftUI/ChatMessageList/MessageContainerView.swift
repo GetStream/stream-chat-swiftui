@@ -55,7 +55,6 @@ struct MessageContainerView<Factory: ViewFactory>: View {
                         \.messageCompositeAccessibilityLabel,
                         messageViewModel.captionAccessibilityLabel(showsAllInfo: showsAllInfo)
                     )
-                    .environment(\.canTranscribeVoiceRecordings, channel.canTranscribeVoiceMessage)
 
                 if messageViewModel.threadRepliesShown {
                     factory.makeMessageRepliesView(
@@ -116,7 +115,8 @@ struct MessageContainerView<Factory: ViewFactory>: View {
             contentWidth: contentWidth,
             isFirst: showsAllInfo,
             scrolledId: $scrolledId,
-            translationLanguage: messageViewModel.translationLanguage
+            translationLanguage: messageViewModel.translationLanguage,
+            messageViewModel: messageViewModel
         )
         .allowsHitTesting(!shownAsPreview)
     }
@@ -252,18 +252,5 @@ extension EnvironmentValues {
     var messageCompositeAccessibilityLabel: String? {
         get { self[MessageCompositeAccessibilityLabelKey.self] }
         set { self[MessageCompositeAccessibilityLabelKey.self] = newValue }
-    }
-}
-
-/// Whether the voice recordings of the message can be transcribed on demand,
-/// passed through the `Environment` for the same reason as the accessibility label above.
-struct CanTranscribeVoiceRecordingsKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
-extension EnvironmentValues {
-    var canTranscribeVoiceRecordings: Bool {
-        get { self[CanTranscribeVoiceRecordingsKey.self] }
-        set { self[CanTranscribeVoiceRecordingsKey.self] = newValue }
     }
 }

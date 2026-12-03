@@ -68,6 +68,13 @@ public class ChatMessageControllerSUI_Mock: ChatMessageController, @unchecked Se
         super.startObserversIfNeeded()
     }
 
+    var transcribe_callCount = 0
+    var transcribe_completion: (@MainActor (Error?) -> Void)?
+    override public func transcribe(completion: (@MainActor (Error?) -> Void)? = nil) {
+        transcribe_callCount += 1
+        transcribe_completion = completion
+    }
+
     var synchronize_callCount = 0
     override public func synchronize(_ completion: (@MainActor (Error?) -> Void)? = nil) {
         synchronize_callCount += 1

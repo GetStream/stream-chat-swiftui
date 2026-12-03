@@ -6,7 +6,6 @@ import StreamChat
 import SwiftUI
 
 public struct VoiceRecordingContainerView<Factory: ViewFactory>: View {
-    @Injected(\.chatClient) var chatClient
     @Injected(\.colors) var colors
     @Injected(\.images) var images
     @Injected(\.tokens) var tokens
@@ -16,23 +15,24 @@ public struct VoiceRecordingContainerView<Factory: ViewFactory>: View {
     let message: ChatMessage
     let width: CGFloat
     let isFirst: Bool
+    let messageViewModel: MessageViewModel?
     @Binding var scrolledId: String?
     
     @ObservedObject var handler: AudioSessionHandler
-
-    @Environment(\.canTranscribeVoiceRecordings) private var canTranscribeVoiceRecordings
     
     public init(
         factory: Factory,
         message: ChatMessage,
         width: CGFloat,
         isFirst: Bool,
-        scrolledId: Binding<String?>
+        scrolledId: Binding<String?>,
+        messageViewModel: MessageViewModel? = nil
     ) {
         self.factory = factory
         self.message = message
         self.width = width
         self.isFirst = isFirst
+        self.messageViewModel = messageViewModel
         _scrolledId = scrolledId
         _handler = ObservedObject(wrappedValue: InjectedValues[\.utils].audioSessionHandler)
     }
@@ -53,16 +53,12 @@ public struct VoiceRecordingContainerView<Factory: ViewFactory>: View {
                             duration: attachment.payload.duration ?? 0
                         )
                     )
-                    if attachment.payload.voiceTranscript != nil || canRequestTranscript {
-                        factory.makeVoiceRecordingTranscriptView(
-                            options: VoiceRecordingTranscriptViewOptions(
-                                message: message,
-                                attachment: attachment,
-                                transcript: attachment.payload.voiceTranscript,
-                                onTranscribe: transcribe
-                            )
-                        )
-                        .padding(.top, tokens.spacingXxxs)
+                    if let messageViewModel {
+                        MessageViewModelObserver(messageViewModel: messageViewModel) { messageViewModel in
+                            transcriptView(for: attachment, canTranscribe: messageViewModel.canTranscribeVoiceRecordings)
+                        }
+                    } else {
+                        transcriptView(for: attachment, canTranscribe: false)
                     }
                 }
                 .modifier(
@@ -83,16 +79,21 @@ public struct VoiceRecordingContainerView<Factory: ViewFactory>: View {
         )
     }
 
-    private var canRequestTranscript: Bool {
-        canTranscribeVoiceRecordings && message.canRequestVoiceTranscript
-    }
-
-    private func transcribe() {
-        guard let cid = message.cid else { return }
-        chatClient.messageController(cid: cid, messageId: message.id).transcribe { error in
-            guard let error, !(error is ClientError.MessageAlreadyTranscribed) else { return }
-            log.error("Failed to transcribe the voice recordings of message \(message.id): \(error)")
-            NotificationCenter.default.post(name: .showChannelAlertBannerNotification, object: nil)
+    @ViewBuilder
+    private func transcriptView(
+        for attachment: ChatMessageVoiceRecordingAttachment,
+        canTranscribe: Bool
+    ) -> some View {
+        if attachment.payload.voiceTranscript != nil || canTranscribe {
+            factory.makeVoiceRecordingTranscriptView(
+                options: VoiceRecordingTranscriptViewOptions(
+                    message: message,
+                    attachment: attachment,
+                    transcript: attachment.payload.voiceTranscript,
+                    onTranscribe: { messageViewModel?.transcribeVoiceRecordings() }
+                )
+            )
+            .padding(.top, tokens.spacingXxxs)
         }
     }
 
@@ -103,6 +104,17 @@ public struct VoiceRecordingContainerView<Factory: ViewFactory>: View {
                 duration: utils.messageAccessibilityFormatter.duration(from: duration)
             )
         )
+    }
+}
+
+/// Redraws its content when the message view model changes, which happens after the message passed to the
+/// parent view, so the content does not read a stale state.
+private struct MessageViewModelObserver<Content: View>: View {
+    @ObservedObject var messageViewModel: MessageViewModel
+    let content: (MessageViewModel) -> Content
+
+    var body: some View {
+        content(messageViewModel)
     }
 }
 

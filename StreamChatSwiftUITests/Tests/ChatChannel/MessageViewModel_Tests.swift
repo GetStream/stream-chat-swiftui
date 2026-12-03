@@ -333,7 +333,87 @@ import XCTest
         XCTAssertTrue(viewModel.isTranslated)
     }
 
+    // MARK: - Voice Transcription
+
+    func test_canTranscribeVoiceRecordings_whenCapabilityAndUntranscribedRecording_isTrue() {
+        let viewModel = MessageViewModel(
+            message: makeVoiceMessage(voiceTranscript: nil),
+            channel: .mockDMChannel(ownCapabilities: [.transcribeVoiceMessage])
+        )
+
+        XCTAssertTrue(viewModel.canTranscribeVoiceRecordings)
+    }
+
+    func test_canTranscribeVoiceRecordings_withoutCapability_isFalse() {
+        let viewModel = MessageViewModel(
+            message: makeVoiceMessage(voiceTranscript: nil),
+            channel: .mockDMChannel(ownCapabilities: [])
+        )
+
+        XCTAssertFalse(viewModel.canTranscribeVoiceRecordings)
+    }
+
+    func test_canTranscribeVoiceRecordings_whenRecordingHasTranscript_isFalse() {
+        let viewModel = MessageViewModel(
+            message: makeVoiceMessage(voiceTranscript: VoiceTranscript(status: .pending)),
+            channel: .mockDMChannel(ownCapabilities: [.transcribeVoiceMessage])
+        )
+
+        XCTAssertFalse(viewModel.canTranscribeVoiceRecordings)
+    }
+
+    func test_transcribeVoiceRecordings_transcribesThroughTheMessageController() {
+        let viewModel = MessageViewModel(
+            message: makeVoiceMessage(voiceTranscript: nil),
+            channel: .mockDMChannel(ownCapabilities: [.transcribeVoiceMessage])
+        )
+        let messageController = ChatMessageControllerSUI_Mock.mock(chatClient: chatClient)
+        viewModel.messageController = messageController
+
+        viewModel.transcribeVoiceRecordings()
+
+        XCTAssertEqual(messageController.transcribe_callCount, 1)
+    }
+
+    func test_transcribeVoiceRecordings_whenRequestFails_showsAlertBanner() {
+        let viewModel = MessageViewModel(
+            message: makeVoiceMessage(voiceTranscript: nil),
+            channel: .mockDMChannel(ownCapabilities: [.transcribeVoiceMessage])
+        )
+        let messageController = ChatMessageControllerSUI_Mock.mock(chatClient: chatClient)
+        viewModel.messageController = messageController
+        let bannerShown = expectation(forNotification: .showChannelAlertBannerNotification, object: nil)
+
+        viewModel.transcribeVoiceRecordings()
+        messageController.transcribe_completion?(TestError())
+
+        wait(for: [bannerShown], timeout: defaultTimeout)
+    }
+
+    func test_transcribeVoiceRecordings_whenAlreadyTranscribed_doesNotShowAlertBanner() {
+        let viewModel = MessageViewModel(
+            message: makeVoiceMessage(voiceTranscript: nil),
+            channel: .mockDMChannel(ownCapabilities: [.transcribeVoiceMessage])
+        )
+        let messageController = ChatMessageControllerSUI_Mock.mock(chatClient: chatClient)
+        viewModel.messageController = messageController
+        let bannerShown = expectation(forNotification: .showChannelAlertBannerNotification, object: nil)
+        bannerShown.isInverted = true
+
+        viewModel.transcribeVoiceRecordings()
+        messageController.transcribe_completion?(ClientError.MessageAlreadyTranscribed())
+
+        wait(for: [bannerShown], timeout: 0.1)
+    }
+
     // MARK: - Helpers
+
+    private func makeVoiceMessage(voiceTranscript: VoiceTranscript?) -> ChatMessage {
+        makeMessage(
+            isSentByCurrentUser: false,
+            attachments: ChatChannelTestHelpers.voiceRecordingAttachments(count: 1, voiceTranscript: voiceTranscript)
+        )
+    }
 
     private func makeMessage(
         author: ChatUser = .mock(id: "yoda", name: "Yoda"),

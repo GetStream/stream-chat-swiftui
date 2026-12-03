@@ -308,7 +308,8 @@ extension ViewFactory {
             width: min(options.availableWidth, utils.messageListConfig.attachmentPreviewWidth),
             isFirst: options.isFirst,
             scrolledId: options.scrolledId,
-            translationLanguage: options.translationLanguage
+            translationLanguage: options.translationLanguage,
+            messageViewModel: options.messageViewModel
         )
     }
 
@@ -671,7 +672,8 @@ extension ViewFactory {
             message: options.message,
             width: min(options.availableWidth, utils.messageListConfig.attachmentPreviewWidth),
             isFirst: options.isFirst,
-            scrolledId: options.scrolledId
+            scrolledId: options.scrolledId,
+            messageViewModel: options.messageViewModel
         )
     }
 
