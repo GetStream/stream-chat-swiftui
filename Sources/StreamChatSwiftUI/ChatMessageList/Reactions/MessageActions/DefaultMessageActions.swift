@@ -295,7 +295,7 @@ public extension MessageAction {
         return MessageAction(
             id: MessageActionId.transcribe,
             title: L10n.Message.Actions.transcribe,
-            iconName: "sparkles",
+            iconName: "icn_sparkle",
             action: transcribe,
             confirmationPopup: nil,
             isDestructive: false
