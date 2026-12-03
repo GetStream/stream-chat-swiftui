@@ -434,20 +434,28 @@ public final class ScheduledMessageCustomTimeViewOptions: Sendable {
 
 /// Options for creating the scheduled messages banner above the composer.
 public final class ScheduledMessagesBannerViewOptions: Sendable {
-    /// What the banner shows.
-    public let state: ScheduledMessagesBannerState
-    /// Opens the scheduled message list, or removes the quote of the edited scheduled message for `.quoteDeleted`.
+    /// The scheduled messages of the channel, or of the thread when the composer is in a thread.
+    public let scheduledMessages: [ScheduledMessage]
+    /// The number of pending scheduled messages of the current user in the whole channel.
+    public let channelCount: Int
+    /// The number of pending scheduled messages the app allows in a channel, `nil` without a limit.
+    public let channelLimit: Int?
+    /// The edited scheduled message quotes a message which was deleted. The banner offers to remove the quote.
+    public let quoteDeleted: Bool
+    /// Opens the scheduled message list, or removes the quote when `quoteDeleted` is set.
     public let onTap: @MainActor () -> Void
 
     public init(
         scheduledMessages: [ScheduledMessage],
         channelCount: Int,
         channelLimit: Int?,
+        quoteDeleted: Bool = false,
         onTap: @escaping @MainActor () -> Void
     ) {
         self.scheduledMessages = scheduledMessages
         self.channelCount = channelCount
         self.channelLimit = channelLimit
+        self.quoteDeleted = quoteDeleted
         self.onTap = onTap
     }
 }

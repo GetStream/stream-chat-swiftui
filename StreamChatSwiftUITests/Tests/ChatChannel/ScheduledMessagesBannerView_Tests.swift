@@ -30,28 +30,34 @@ import XCTest
     }
 
     func test_scheduledMessagesBannerState_linksToAllMessagesWhenThereAreSeveral() {
-        XCTAssertEqual(ScheduledMessagesBannerState.single(scheduledAt: Date()).linkText, "View")
-        XCTAssertEqual(ScheduledMessagesBannerState.failed(count: 1).linkText, "View")
-        XCTAssertEqual(ScheduledMessagesBannerState.failed(count: 2).linkText, "View all")
-        XCTAssertEqual(ScheduledMessagesBannerState.multiple(count: 2).linkText, "View all")
-        XCTAssertEqual(ScheduledMessagesBannerState.limitReached(count: 10, limit: 10).linkText, "View all")
+        XCTAssertEqual(makeState(pending: 1).linkText, "View")
+        XCTAssertEqual(makeState(pending: 2, failed: 1).linkText, "View")
+        XCTAssertEqual(makeState(failed: 2).linkText, "View all")
+        XCTAssertEqual(makeState(pending: 2).linkText, "View all")
+        XCTAssertEqual(makeState(pending: 1, limit: 1).linkText, "View all")
     }
 
     func test_scheduledMessagesBannerState_whenTheQuoteIsDeleted_offersToRemoveIt() {
-        XCTAssertEqual(ScheduledMessagesBannerState.quoteDeleted.text, "The quoted message was deleted")
-        XCTAssertEqual(ScheduledMessagesBannerState.quoteDeleted.linkText, "Remove quote")
+        XCTAssertEqual(makeState(quoteDeleted: true).text, "The quoted message was deleted")
+        XCTAssertEqual(makeState(quoteDeleted: true).linkText, "Remove quote")
     }
 
     // MARK: - Helpers
 
     private let size = CGSize(width: 375, height: 100)
 
-    private func makeState(pending: Int = 0, failed: Int = 0, limit: Int? = nil) -> ScheduledMessagesBannerState {
+    private func makeState(
+        pending: Int = 0,
+        failed: Int = 0,
+        limit: Int? = nil,
+        quoteDeleted: Bool = false
+    ) -> ScheduledMessagesBannerState {
         ScheduledMessagesBannerState(
             scheduledMessages: (0..<pending).map { _ in .mock(status: .scheduled) }
                 + (0..<failed).map { _ in .mock(status: .failed) },
             channelCount: pending,
-            channelLimit: limit
+            channelLimit: limit,
+            quoteDeleted: quoteDeleted
         )
     }
 

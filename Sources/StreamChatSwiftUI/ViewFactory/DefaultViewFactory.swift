@@ -662,7 +662,8 @@ extension ViewFactory {
             state: ScheduledMessagesBannerState(
                 scheduledMessages: options.scheduledMessages,
                 channelCount: options.channelCount,
-                channelLimit: options.channelLimit
+                channelLimit: options.channelLimit,
+                quoteDeleted: options.quoteDeleted
             ),
             action: options.onTap
         )

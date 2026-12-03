@@ -3384,7 +3384,7 @@ import XCTest
         XCTAssertNotNil(editedScheduledMessage.value)
         XCTAssertEqual(viewModel.text, "Edited")
         XCTAssertNotNil(viewModel.snackBarText)
-        XCTAssertEqual(viewModel.scheduledMessagesBannerState, .quoteDeleted)
+        XCTAssertEqual(viewModel.scheduledMessagesBannerState?.quoteDeleted, true)
     }
 
     func test_saveEditedScheduledMessage_whenTheTimeIsTooSoon_showsTheErrorOfAnEdit() {
@@ -3472,7 +3472,7 @@ import XCTest
         viewModel.fillEditedScheduledMessage()
 
         XCTAssertEqual(channelController.validateForScheduling_quotedMessageId, "quoted")
-        XCTAssertEqual(viewModel.scheduledMessagesBannerState, .quoteDeleted)
+        XCTAssertEqual(viewModel.scheduledMessagesBannerState?.quoteDeleted, true)
         XCTAssertFalse(viewModel.canSaveEditedScheduledMessage)
 
         channelController.validateForScheduling_error = nil

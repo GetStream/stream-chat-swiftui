@@ -5,33 +5,31 @@
 import StreamChat
 import SwiftUI
 
-/// What the scheduled messages banner above the composer shows.
-public enum ScheduledMessagesBannerState: Equatable, Sendable {
-    /// Scheduled messages failed to send.
-    case failed(count: Int)
-    /// The current user has as many pending scheduled messages in the channel as the app allows.
-    case limitReached(count: Int, limit: Int)
-    /// More than one scheduled message is pending.
-    case multiple(count: Int)
-    /// One scheduled message is pending, with the date it is sent at.
-    case single(scheduledAt: Date)
-    /// The edited scheduled message quotes a message which was deleted. The link removes the quote.
-    case quoteDeleted
-}
+/// The scheduled messages which the banner above the composer shows.
+struct ScheduledMessagesBannerState: Equatable {
+    // Of the channel, or of the thread when the composer is in a thread.
+    let scheduledMessages: [ScheduledMessage]
+    // The limit is for the whole channel, also in a thread.
+    let channelCount: Int
+    let channelLimit: Int?
+    // The edited scheduled message quotes a message which was deleted, and the link removes the quote.
+    let quoteDeleted: Bool
+
+    var failedCount: Int {
+        scheduledMessages.filter { $0.status == .failed }.count
+    }
+
+    // Failed messages come first, and the limit counts pending messages only.
+    var showsLimit: Bool {
+        failedCount == 0 && channelLimit.map { channelCount > 0 && channelCount >= $0 } == true
+    }
 
     @MainActor var text: String {
-        switch self {
-        case let .failed(count):
-            return L10n.Composer.ScheduledMessagesBanner.failed(count)
-        case let .limitReached(count, limit):
-            return L10n.Composer.ScheduledMessagesBanner.limit(count, limit)
-        case let .multiple(count):
-            return L10n.Composer.ScheduledMessagesBanner.count(count)
-        case let .single(scheduledAt):
-            let formatter = InjectedValues[\.utils].scheduledMessagesConfig.dateFormatter
-            return L10n.Composer.ScheduledMessagesBanner.scheduledFor(formatter.format(scheduledAt))
-        case .quoteDeleted:
+        if quoteDeleted {
             return L10n.Composer.ScheduleMessage.Error.quoteDeleted
+        }
+        if failedCount > 0 {
+            return L10n.Composer.ScheduledMessagesBanner.failed(failedCount)
         }
         if let channelLimit, showsLimit {
             return L10n.Composer.ScheduledMessagesBanner.limit(channelCount, channelLimit)
@@ -44,23 +42,16 @@ public enum ScheduledMessagesBannerState: Equatable, Sendable {
     }
 
     var linkText: String {
-        switch self {
-        case .failed(count: 1), .single:
-            return L10n.Composer.ScheduledMessagesBanner.view
-        case .failed, .limitReached, .multiple:
-            return L10n.Composer.ScheduledMessagesBanner.viewAll
-        case .quoteDeleted:
+        if quoteDeleted {
             return L10n.Composer.ScheduledMessagesBanner.removeQuote
         }
+        return failedCount == 1 || (!showsLimit && scheduledMessages.count == 1)
+            ? L10n.Composer.ScheduledMessagesBanner.view
+            : L10n.Composer.ScheduledMessagesBanner.viewAll
     }
 
     var isFailed: Bool {
-        switch self {
-        case .failed, .quoteDeleted:
-            return true
-        case .limitReached, .multiple, .single:
-            return false
-        }
+        failedCount > 0 || quoteDeleted
     }
 }
 
@@ -80,7 +71,7 @@ struct ScheduledMessagesBannerView: View {
 
     /// What the banner shows.
     let state: ScheduledMessagesBannerState
-    /// Opens the scheduled message list, or removes the quote of the edited scheduled message for `.quoteDeleted`.
+    /// Opens the scheduled message list, or removes the quote when `state.quoteDeleted` is set.
     let action: @MainActor () -> Void
 
     var body: some View {

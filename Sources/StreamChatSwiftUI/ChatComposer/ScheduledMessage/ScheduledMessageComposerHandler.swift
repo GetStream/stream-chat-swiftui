@@ -199,7 +199,8 @@ import SwiftUI
     private func makeBannerState() -> ScheduledMessagesBannerState? {
         if isEditing {
             // The edit can't be saved until the quote is removed.
-            return editedMessageValidationError is ClientError.ScheduledMessageQuotesADeletedMessage ? .quoteDeleted : nil
+            guard editedMessageValidationError is ClientError.ScheduledMessageQuotesADeletedMessage else { return nil }
+            return ScheduledMessagesBannerState(scheduledMessages: [], channelCount: 0, channelLimit: nil, quoteDeleted: true)
         }
         guard let channel = channelController.channel else { return nil }
         // Failed messages show without the capability too, for example in a frozen channel, so they stay reachable.
@@ -207,7 +208,8 @@ import SwiftUI
         let state = ScheduledMessagesBannerState(
             scheduledMessages: scheduledMessages.filter { threadId == nil || $0.message.parentMessageId == threadId },
             channelCount: scheduledMessages.filter { $0.status != .failed }.count,
-            channelLimit: channel.config.scheduledMessagesMaxPerChannel
+            channelLimit: channel.config.scheduledMessagesMaxPerChannel,
+            quoteDeleted: false
         )
         return state.scheduledMessages.isEmpty && !state.showsLimit ? nil : state
     }

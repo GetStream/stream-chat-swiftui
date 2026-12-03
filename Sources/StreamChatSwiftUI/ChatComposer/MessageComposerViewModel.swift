@@ -878,7 +878,7 @@ import SwiftUI
     /// message was deleted, and shows the scheduled message list otherwise.
     open func scheduledMessagesBannerLinkTapped() {
         // The view model's members are called, so that a subclass overriding them is asked.
-        if scheduledMessagesBannerState == .quoteDeleted {
+        if scheduledMessagesBannerState?.quoteDeleted == true {
             removeEditedScheduledMessageQuote()
         } else {
             showScheduledMessageList()
