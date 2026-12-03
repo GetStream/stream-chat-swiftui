@@ -4,7 +4,6 @@
 
 import SwiftUI
 
-/// The default scheduled message list loading view.
 struct ScheduledMessageListLoadingView: View {
     @Injected(\.colors) private var colors
 
@@ -14,7 +13,6 @@ struct ScheduledMessageListLoadingView: View {
                 ForEach(0..<10) { _ in
                     ScheduledMessageListSkeletonRow()
                         .shimmering(duration: 0.8, delay: 0.1)
-
                     Divider()
                         .overlay(Color(colors.borderCoreSubtle))
                 }

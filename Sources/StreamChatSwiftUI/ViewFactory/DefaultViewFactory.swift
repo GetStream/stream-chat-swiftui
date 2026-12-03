@@ -1088,12 +1088,13 @@ extension ViewFactory {
 
     public func makeScheduledMessageChannelAvatarView(options: ScheduledMessageChannelAvatarViewOptions) -> some View {
         let channel = options.channel
+        // The current user is last, like in the avatar of a channel.
+        let members = channel.members.filter { $0.id != chatClient.currentUserId }
+            + channel.members.filter { $0.id == chatClient.currentUserId }
         return ChannelAvatar(
             url: channel.imageURL,
             size: options.size,
-            stackedPlaceholders: channel.members
-                .filter { $0.id != chatClient.currentUserId }
-                .map { ($0.imageURL, UserAvatar.initials(from: $0.name ?? "")) },
+            stackedPlaceholders: members.map { ($0.imageURL, UserAvatar.initials(from: $0.name ?? "")) },
             memberCount: channel.memberCount,
             directMessageChannel: channel.isDirectMessageChannel
         )

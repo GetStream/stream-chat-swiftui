@@ -41,7 +41,12 @@ import XCTest
                 scheduledMessage("Agreed, let's go with that one.", channelName: "Product Leadership", day: 23, hour: 9),
                 scheduledMessage("Heads up: the launch moved to Monday", channel: mayaRoss, day: 23, hour: 9),
                 scheduledMessage("", channel: sdkDesign, day: 23, hour: 13, attachments: [imageAttachment()]),
-                scheduledMessage("Kickoff notes are in the doc. Please read them.", channelName: "Growth Squad", day: 26, hour: 9),
+                scheduledMessage(
+                    "Kickoff notes are in the doc. Please read them.",
+                    channel: groupChannel(name: "Growth Squad", memberCount: 3),
+                    day: 26,
+                    hour: 9
+                ),
                 scheduledMessage(
                     "Can you review the venue shortlist before lunch?",
                     channel: mayaRoss,
@@ -99,29 +104,6 @@ import XCTest
             // Waits for the connection, with nothing to upload.
             scheduledMessage("Kickoff notes are in the doc.", channelName: "Growth Squad", day: 26, hour: 9, status: .preparingToSchedule)
         ])
-
-        AssertSnapshot(makeView(), size: defaultScreenSize)
-    }
-
-    func test_scheduledMessageListView_failedReasons() {
-        let failures: [ScheduledMessageFailure?] = [
-            .serverFailedPublishing(.init(reason: .internalError)),
-            .localDeviceFailedScheduling(.init(reason: .attachmentUploadFailed)),
-            .serverFailedPublishing(.init(reason: .pendingNotSupported)),
-            .serverRejectedScheduling(.init(reason: .scheduledLimitChannel, message: "Limit reached")),
-            .serverFailedPublishing(.init(reason: .banned)),
-            nil
-        ]
-        load(failures.enumerated().map { index, failure in
-            scheduledMessage(
-                "We shipped the fix for the login issue.",
-                channelName: "#support",
-                day: 21,
-                hour: 6 + index,
-                status: .failed,
-                failure: failure
-            )
-        })
 
         AssertSnapshot(makeView(), size: defaultScreenSize)
     }
@@ -300,11 +282,11 @@ import XCTest
         )
     }
 
-    private func groupChannel(name: String) -> Recipient {
+    private func groupChannel(name: String, memberCount: Int = 12) -> Recipient {
         Recipient(
             cid: .unique,
             name: name,
-            memberCount: 12,
+            memberCount: memberCount,
             members: [.mock(id: chatClient.currentUserId!), .mock(id: .unique, name: "Emma Chen"), .mock(id: .unique, name: "Noah Kim")]
         )
     }

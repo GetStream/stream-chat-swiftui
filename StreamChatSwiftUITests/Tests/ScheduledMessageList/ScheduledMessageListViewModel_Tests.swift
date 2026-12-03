@@ -43,21 +43,12 @@ import XCTest
 
     func test_viewDidAppear_showsTheFirstPage() {
         viewModel.viewDidAppear()
-        controller.scheduledMessages_mock = [.mock(id: "first")]
+        controller.scheduledMessages_mock = [.mock(id: "pending"), .mock(id: "failed", status: .failed)]
         controller.synchronize_completion?(nil)
 
         XCTAssertEqual(viewModel.viewState, .loaded)
-        XCTAssertEqual(viewModel.scheduledMessages.map(\.id), ["first"])
-        XCTAssertEqual(controller.loadMoreScheduledMessages_callCount, 0)
-    }
-
-    func test_scheduledMessages_keepTheOrderOfTheController() {
-        let pending = ScheduledMessage.mock(id: "pending", scheduledAt: Date(timeIntervalSince1970: 200))
-        let failed = ScheduledMessage.mock(id: "failed", scheduledAt: Date(timeIntervalSince1970: 100), status: .failed)
-
-        load([pending, failed])
-
         XCTAssertEqual(viewModel.scheduledMessages.map(\.id), ["pending", "failed"])
+        XCTAssertEqual(controller.loadMoreScheduledMessages_callCount, 0)
     }
 
     func test_viewDidAppear_whenCalledAgain_doesNotLoadAgain() {
@@ -100,6 +91,15 @@ import XCTest
         controller.loadMoreScheduledMessages_completion?(.success([]))
 
         XCTAssertFalse(viewModel.isLoadingMoreScheduledMessages)
+    }
+
+    func test_didAppearScheduledMessage_whileTheFirstPageLoads_doesNotLoad() {
+        controller.scheduledMessages_mock = [.mock(id: "stored")]
+        viewModel.viewDidAppear()
+
+        viewModel.didAppearScheduledMessage(viewModel.scheduledMessages[0])
+
+        XCTAssertEqual(controller.loadMoreScheduledMessages_callCount, 0)
     }
 
     func test_didAppearScheduledMessage_awayFromTheEnd_doesNotLoad() {
@@ -239,17 +239,10 @@ import XCTest
         XCTAssertFalse(viewModel.snackBarShowsSpinner)
     }
 
-    func test_sendNow_whenTheMessageIsGone_showsNothing() {
+    func test_sendNow_whenTheMessageIsGoneOrAlreadySent_showsNothing() {
         viewModel.sendNow(.mock(id: "scheduled"))
 
         controller.sendScheduledMessageNow_completion?(ClientError.ScheduledMessageDoesNotExist(id: "scheduled"))
-
-        XCTAssertNil(viewModel.snackBarText)
-    }
-
-    func test_sendNow_whenTheMessageWasAlreadySent_showsNothing() {
-        viewModel.sendNow(.mock(id: "scheduled"))
-
         controller.sendScheduledMessageNow_completion?(ClientError.ScheduledMessageAlreadySent(id: "scheduled"))
 
         XCTAssertNil(viewModel.snackBarText)
@@ -342,19 +335,6 @@ import XCTest
     }
 
     // MARK: - Reschedule
-
-    func test_channelController_isMadeOncePerChannel() {
-        let cid = ChannelId.unique
-        let otherCid = ChannelId.unique
-        channelController.mockCid = cid
-
-        let first = viewModel.channelController(of: .mock(cid: cid))
-        let second = viewModel.channelController(of: .mock(cid: cid))
-        _ = viewModel.channelController(of: .mock(cid: otherCid))
-
-        XCTAssertTrue(first === second)
-        XCTAssertEqual(channelControllerFactory.makeChannelController_channelIds, [cid, otherCid])
-    }
 
     func test_canReschedule_whenTheChannelIsNotStored_isTrue() {
         XCTAssertTrue(viewModel.canReschedule(.mock(id: "scheduled")))
@@ -530,11 +510,9 @@ import XCTest
 
 private final class ChannelControllerFactory_Mock: ChannelControllerFactory {
     var channelController: ChatChannelController?
-    var makeChannelController_channelIds = [ChannelId]()
 
     override func makeChannelController(for channelId: ChannelId) -> ChatChannelController {
-        makeChannelController_channelIds.append(channelId)
-        return channelController ?? super.makeChannelController(for: channelId)
+        channelController ?? super.makeChannelController(for: channelId)
     }
 }
 

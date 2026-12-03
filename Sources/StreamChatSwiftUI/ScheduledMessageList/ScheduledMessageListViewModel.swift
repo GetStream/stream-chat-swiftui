@@ -24,9 +24,9 @@ import UIKit
 
     private let scheduledMessageListController: ScheduledMessageListController
     private var hasStartedLoading = false
+    private var isLoadingFirstPage = false
     private var actionPendingActionsDismissal: (@MainActor () -> Void)?
     private var scheduledMessageToDelete: ScheduledMessage?
-    private var scheduledMessageChannelController: ChatChannelController?
 
     /// The scheduled messages matching `searchText`, in the order of the controller: pending ones first, then failed ones,
     /// each by the time they are sent. Search covers the loaded pages.
@@ -94,6 +94,7 @@ import UIKit
     /// Loads the first page of the scheduled messages. Call it again to retry after a failure.
     public func loadScheduledMessages() {
         viewState = .loading
+        isLoadingFirstPage = true
         updateScheduledMessages()
         scheduledMessageListController.synchronize { [weak self] error in
             self?.didLoadFirstPage(error: error)
@@ -106,6 +107,8 @@ import UIKit
     public func didAppearScheduledMessage(_ scheduledMessage: ScheduledMessage) {
         guard let index = scheduledMessages.firstIndex(where: { $0.id == scheduledMessage.id }),
               index >= scheduledMessages.count - 5,
+              // Stored messages are shown while the first page loads, and loading more would request it again.
+              !isLoadingFirstPage,
               !isLoadingMoreScheduledMessages,
               !scheduledMessageListController.hasLoadedAllScheduledMessages else { return }
         isLoadingMoreScheduledMessages = true
@@ -199,14 +202,9 @@ import UIKit
     }
 
     // The list can have messages of many channels. A controller is made only for the channel of the message the user
-    // acts on, and the actions, the view for picking a new time and its checks share it.
+    // acts on. The factory keeps it, so the actions, the view for picking a new time and its checks share it.
     func channelController(of scheduledMessage: ScheduledMessage) -> ChatChannelController {
-        if let scheduledMessageChannelController, scheduledMessageChannelController.cid == scheduledMessage.cid {
-            return scheduledMessageChannelController
-        }
-        let controller = utils.channelControllerFactory.makeChannelController(for: scheduledMessage.cid)
-        scheduledMessageChannelController = controller
-        return controller
+        utils.channelControllerFactory.makeChannelController(for: scheduledMessage.cid)
     }
 
     // A channel which is not stored locally allows it. Rescheduling loads the channel and shows an error when it doesn't
@@ -308,6 +306,7 @@ import UIKit
     }
 
     private func didLoadFirstPage(error: Error?) {
+        isLoadingFirstPage = false
         viewState = error == nil ? .empty : .failed
         updateScheduledMessages()
         if error != nil, viewState == .loaded {

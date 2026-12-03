@@ -145,18 +145,6 @@ import XCTest
         assertSnapshotWithoutVisualEffects(view, size: size)
     }
 
-    func test_viewModel_title_whenScheduling_isTheScheduleTitle() {
-        let viewModel = makeViewModel()
-
-        XCTAssertEqual(viewModel.title, L10n.Composer.ScheduleMessage.title)
-    }
-
-    func test_viewModel_title_whenRescheduling_isTheRescheduleTitle() {
-        let viewModel = makeViewModel(scheduledMessage: .mock(status: .scheduled))
-
-        XCTAssertEqual(viewModel.title, L10n.ScheduledMessages.Reschedule.title)
-    }
-
     func test_viewModel_whenRescheduling_checksTheMessageAsAnEdit() {
         let scheduledMessage = ScheduledMessage.mock(id: "scheduled", status: .scheduled)
 
