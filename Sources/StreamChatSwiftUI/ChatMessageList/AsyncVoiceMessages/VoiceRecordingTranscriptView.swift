@@ -11,37 +11,38 @@ import SwiftUI
 /// A transcript longer than ``VoiceTranscriptOptions/characterLimit`` is cut at the last whole word
 /// within the limit, and the full transcript opens in a sheet.
 /// The detected languages are listed under the text when ``VoiceTranscriptOptions/showLanguages`` is enabled.
+/// Customize it with a subclass of ``VoiceRecordingTranscriptViewModel``.
 public struct VoiceRecordingTranscriptView: View {
     @Injected(\.colors) private var colors
     @Injected(\.fonts) private var fonts
     @Injected(\.images) private var images
     @Injected(\.tokens) private var tokens
-    @Injected(\.utils) private var utils
 
-    let transcript: VoiceTranscript?
-    let isSentByCurrentUser: Bool
-    let onTranscribe: @MainActor () -> Void
+    let viewModel: VoiceRecordingTranscriptViewModel
 
     @State private var isFullTranscriptShown = false
 
-    public init(
-        transcript: VoiceTranscript?,
-        isSentByCurrentUser: Bool,
-        onTranscribe: @escaping @MainActor () -> Void
-    ) {
-        self.transcript = transcript
-        self.isSentByCurrentUser = isSentByCurrentUser
-        self.onTranscribe = onTranscribe
+    public init(viewModel: VoiceRecordingTranscriptViewModel) {
+        self.viewModel = viewModel
     }
 
     public var body: some View {
-        content(for: VoiceTranscriptDisplayState(transcript: transcript))
+        content(for: viewModel.displayState)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(tokens.spacingXxs)
     }
 
     @ViewBuilder
     private func content(for state: VoiceTranscriptDisplayState) -> some View {
+        if let text = state.text {
+            transcriptText(text)
+        } else {
+            statusContent(for: state)
+        }
+    }
+
+    @ViewBuilder
+    private func statusContent(for state: VoiceTranscriptDisplayState) -> some View {
         switch state {
         case .transcribe:
             transcribeButton
@@ -57,30 +58,34 @@ public struct VoiceRecordingTranscriptView: View {
             statusHeader(title: L10n.Message.VoiceRecording.Transcript.unavailable)
         case .noSpeech:
             statusHeader(title: L10n.Message.VoiceRecording.Transcript.noSpeech)
-        case let .text(text):
-            let options = utils.messageListConfig.voiceTranscriptOptions
-            let shownText = VoiceTranscriptText(text, characterLimit: options.characterLimit)
-            let languages = options.showLanguages ? transcript?.languagesDescription() : nil
-            VStack(alignment: .leading, spacing: tokens.spacingXxs) {
-                header(
-                    title: L10n.Message.VoiceRecording.Transcript.title,
-                    font: fonts.footnoteBold,
-                    color: textColor,
-                    iconColor: textColor
-                )
-                Text(shownText.text)
+        default:
+            EmptyView()
+        }
+    }
+
+    // MARK: - Text
+
+    private func transcriptText(_ text: String) -> some View {
+        let shownText = VoiceTranscriptText(text, characterLimit: viewModel.characterLimit)
+        return VStack(alignment: .leading, spacing: tokens.spacingXxs) {
+            header(
+                title: L10n.Message.VoiceRecording.Transcript.title,
+                font: fonts.footnoteBold,
+                color: textColor,
+                iconColor: textColor
+            )
+            Text(shownText.text)
+                .font(fonts.footnote)
+                .foregroundColor(textColor)
+                .fixedSize(horizontal: false, vertical: true)
+            if let languages = viewModel.languagesText {
+                Text(languages)
                     .font(fonts.footnote)
-                    .foregroundColor(textColor)
+                    .foregroundColor(Color(colors.textTertiary))
                     .fixedSize(horizontal: false, vertical: true)
-                if let languages {
-                    Text(languages)
-                        .font(fonts.footnote)
-                        .foregroundColor(Color(colors.textTertiary))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if shownText.isTruncated {
-                    viewFullTranscriptButton(text: text)
-                }
+            }
+            if shownText.isTruncated {
+                viewFullTranscriptButton(text: text)
             }
         }
     }
@@ -88,7 +93,7 @@ public struct VoiceRecordingTranscriptView: View {
     // MARK: - Transcribe
 
     private var transcribeButton: some View {
-        Button(action: onTranscribe) {
+        Button(action: viewModel.transcribe) {
             HStack(spacing: tokens.spacingXxs) {
                 Image(uiImage: images.voiceTranscript)
                     .renderingMode(.template)
@@ -154,36 +159,7 @@ public struct VoiceRecordingTranscriptView: View {
     }
 
     private var textColor: Color {
-        Color(isSentByCurrentUser ? colors.chatTextOutgoing : colors.chatTextIncoming)
-    }
-}
-
-enum VoiceTranscriptDisplayState: Equatable {
-    case transcribe
-    case transcribing
-    case unavailable
-    case noSpeech
-    case text(String)
-
-    init(transcript: VoiceTranscript?) {
-        guard let transcript else {
-            self = .transcribe
-            return
-        }
-        switch transcript.status {
-        case .pending:
-            self = .transcribing
-        case .failed:
-            self = .unavailable
-        case .completed where transcript.hasNoSpeech:
-            self = .noSpeech
-        default:
-            if let text = transcript.text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty {
-                self = .text(text)
-            } else {
-                self = .unavailable
-            }
-        }
+        Color(viewModel.isSentByCurrentUser ? colors.chatTextOutgoing : colors.chatTextIncoming)
     }
 }
 

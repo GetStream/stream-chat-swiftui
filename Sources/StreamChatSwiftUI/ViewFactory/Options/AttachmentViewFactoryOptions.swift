@@ -192,20 +192,17 @@ public final class VoiceRecordingTranscriptViewOptions: Sendable {
     ///
     /// Its transcript is `attachment.payload.voiceTranscript`, `nil` when it has none yet and one can be requested.
     public let attachment: ChatMessageVoiceRecordingAttachment
-    /// Requests transcripts of the voice recordings of the message that have none.
-    ///
-    /// The completion is called with the error when the request fails, so it can be handled in your own way.
-    /// The default view only logs it.
-    public let transcribe: @MainActor (_ completion: @escaping @MainActor (Error?) -> Void) -> Void
+    /// The channel of the message.
+    public let channel: ChatChannel?
 
     public init(
         message: ChatMessage,
         attachment: ChatMessageVoiceRecordingAttachment,
-        transcribe: @escaping @MainActor (_ completion: @escaping @MainActor (Error?) -> Void) -> Void
+        channel: ChatChannel? = nil
     ) {
         self.message = message
         self.attachment = attachment
-        self.transcribe = transcribe
+        self.channel = channel
     }
 }
 

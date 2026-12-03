@@ -680,17 +680,7 @@ extension ViewFactory {
     public func makeVoiceRecordingTranscriptView(
         options: VoiceRecordingTranscriptViewOptions
     ) -> some View {
-        VoiceRecordingTranscriptView(
-            transcript: options.attachment.payload.voiceTranscript,
-            isSentByCurrentUser: options.message.isSentByCurrentUser,
-            onTranscribe: {
-                let messageId = options.message.id
-                options.transcribe { error in
-                    guard let error, !(error is ClientError.MessageAlreadyTranscribed) else { return }
-                    log.error("Failed to transcribe the voice recordings of message \(messageId): \(error)")
-                }
-            }
-        )
+        VoiceRecordingTranscriptView(viewModel: VoiceRecordingTranscriptViewModel(options: options))
     }
 
     public func makeAudioAttachmentView(

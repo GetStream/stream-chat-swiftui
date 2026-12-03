@@ -10,7 +10,6 @@ public struct VoiceRecordingContainerView<Factory: ViewFactory>: View {
     @Injected(\.images) var images
     @Injected(\.tokens) var tokens
     @Injected(\.utils) var utils
-    @Injected(\.chatClient) private var chatClient
     
     let factory: Factory
     let message: ChatMessage
@@ -85,7 +84,7 @@ public struct VoiceRecordingContainerView<Factory: ViewFactory>: View {
                 options: VoiceRecordingTranscriptViewOptions(
                     message: message,
                     attachment: attachment,
-                    transcribe: transcribe(completion:)
+                    channel: channel
                 )
             )
             .padding(.top, tokens.spacingXxxs)
@@ -94,16 +93,6 @@ public struct VoiceRecordingContainerView<Factory: ViewFactory>: View {
 
     private var canTranscribe: Bool {
         channel?.canRequestVoiceTranscript(for: message) ?? false
-    }
-
-    private func transcribe(completion: @escaping @MainActor (Error?) -> Void) {
-        guard let cid = message.cid ?? channel?.cid else {
-            completion(ClientError("The message \(message.id) has no channel id."))
-            return
-        }
-        chatClient
-            .messageController(cid: cid, messageId: message.id)
-            .transcribe(completion: completion)
     }
 
     private func voiceMessageAccessibilityLabel(duration: TimeInterval) -> String {

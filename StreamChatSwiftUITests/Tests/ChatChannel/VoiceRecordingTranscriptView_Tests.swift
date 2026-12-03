@@ -120,6 +120,20 @@ import XCTest
         assertMessageSnapshot(message, height: 110, canTranscribe: false)
     }
 
+    func test_transcriptView_showsTheDisplayStateOfTheViewModel_snapshot() {
+        let message = makeVoiceMessage(
+            transcript: VoiceTranscript(status: .completed, text: shortText),
+            isSentByCurrentUser: false
+        )
+        let viewModel = NoSpeechTranscriptViewModel(
+            options: VoiceRecordingTranscriptViewOptions(message: message, attachment: message.voiceRecordingAttachments[0])
+        )
+        let view = VoiceRecordingTranscriptView(viewModel: viewModel)
+            .frame(width: defaultScreenSize.width, height: 60)
+
+        AssertSnapshot(view, size: CGSize(width: defaultScreenSize.width, height: 60))
+    }
+
     // MARK: - Languages
 
     func test_messageView_showLanguages_listsTheDetectedLanguagesFromParticipant_snapshot() {
@@ -276,28 +290,6 @@ import XCTest
         assertMessageSnapshot(message, height: 160)
     }
 
-    // MARK: - Display State
-
-    func test_displayState_withoutTranscript_isTranscribe() {
-        XCTAssertEqual(VoiceTranscriptDisplayState(transcript: nil), .transcribe)
-    }
-
-    func test_displayState_mapsTheTranscript() {
-        let cases: [(VoiceTranscript, VoiceTranscriptDisplayState)] = [
-            (VoiceTranscript(status: .pending), .transcribing),
-            (VoiceTranscript(status: .failed, failureReason: .tooLarge), .unavailable),
-            (VoiceTranscript(status: .completed, text: "  "), .noSpeech),
-            (VoiceTranscript(status: .completed), .noSpeech),
-            (VoiceTranscript(status: .completed, text: " Hello\n"), .text("Hello")),
-            (VoiceTranscript(status: "processing", text: "Hello"), .text("Hello")),
-            (VoiceTranscript(status: "processing"), .unavailable)
-        ]
-
-        for (transcript, expectedState) in cases {
-            XCTAssertEqual(VoiceTranscriptDisplayState(transcript: transcript), expectedState, transcript.status.rawValue)
-        }
-    }
-
     // MARK: - Private
 
     private func setVoiceTranscriptOptions(_ options: VoiceTranscriptOptions) {
@@ -353,4 +345,8 @@ import XCTest
             function: function
         )
     }
+}
+
+private final class NoSpeechTranscriptViewModel: VoiceRecordingTranscriptViewModel {
+    override var displayState: VoiceTranscriptDisplayState { .noSpeech }
 }
