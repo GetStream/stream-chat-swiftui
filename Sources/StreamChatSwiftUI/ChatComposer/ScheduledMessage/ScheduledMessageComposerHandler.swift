@@ -102,9 +102,6 @@ import StreamChat
     }
 
     private func errorText(for error: Error) -> String {
-        let text = channelController.channel.map {
-            utils.scheduledMessagesConfig.validationErrorFormatter.format(error, channel: $0, editing: false)
-        }
-        return text ?? L10n.Composer.ScheduleMessage.Error.generic
+        utils.scheduledMessagesConfig.failureFormatter.format(error, channel: channelController.channel, editing: false)
     }
 }

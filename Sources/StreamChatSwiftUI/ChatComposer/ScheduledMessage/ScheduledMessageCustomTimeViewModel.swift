@@ -80,10 +80,8 @@ import StreamChat
     /// The error to show, for example that the picked time is too soon or too far ahead. It is the result of checking
     /// the message for scheduling at the picked time. `nil` when the message can be scheduled.
     public var errorText: String? {
-        validationError.map { error in
-            channelController.channel.map {
-                utils.scheduledMessagesConfig.validationErrorFormatter.format(error, channel: $0, editing: isRescheduling)
-            } ?? L10n.Composer.ScheduleMessage.Error.generic
+        validationError.map {
+            utils.scheduledMessagesConfig.failureFormatter.format($0, channel: channelController.channel, editing: isRescheduling)
         }
     }
 
