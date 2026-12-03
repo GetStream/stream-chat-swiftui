@@ -3395,7 +3395,7 @@ import XCTest
 
         viewModel.saveEditedScheduledMessage(scheduledAt: Date())
 
-        XCTAssertEqual(viewModel.snackBarText, L10n.Composer.ScheduleMessage.Error.tooSoonEdit)
+        XCTAssertEqual(viewModel.snackBarText, "Pick a later time. Editing can't send a message right away.")
         XCTAssertFalse(viewModel.editedScheduledMessageTimeShown)
     }
 
@@ -3453,7 +3453,7 @@ import XCTest
         XCTAssertNotNil(channelController.validateForScheduling_scheduledMessageId)
         XCTAssertEqual(channelController.validateForScheduling_scheduledMessageId, viewModel.editedScheduledMessage?.wrappedValue?.id)
         XCTAssertFalse(viewModel.canSaveEditedScheduledMessage)
-        XCTAssertEqual(viewModel.snackBarText, L10n.Composer.ScheduleMessage.Error.command)
+        XCTAssertEqual(viewModel.snackBarText, "Commands can't be scheduled. Remove the / command to continue.")
         XCTAssertTrue(viewModel.snackBarShowsErrorIcon)
 
         channelController.validateForScheduling_error = nil

@@ -26,7 +26,7 @@ struct ScheduledMessagesBannerState: Equatable {
 
     @MainActor var text: String {
         if quoteDeleted {
-            return L10n.Composer.ScheduleMessage.Error.quoteDeleted
+            return L10n.Composer.ScheduledMessagesBanner.quoteDeleted
         }
         if failedCount > 0 {
             return L10n.Composer.ScheduledMessagesBanner.failed(failedCount)
