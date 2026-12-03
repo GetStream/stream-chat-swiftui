@@ -437,7 +437,7 @@ public final class ScheduledMessagesBannerViewOptions: Sendable {
     /// What the banner shows.
     public let state: ScheduledMessagesBannerState
     /// Opens the scheduled message list, or removes the quote of the edited scheduled message for `.quoteDeleted`.
-    public let onView: @MainActor () -> Void
+    public let onTap: @MainActor () -> Void
 
     public init(
         scheduledMessages: [ScheduledMessage],

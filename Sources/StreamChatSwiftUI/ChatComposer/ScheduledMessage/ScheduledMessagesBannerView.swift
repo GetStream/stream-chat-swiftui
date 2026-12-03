@@ -81,7 +81,7 @@ struct ScheduledMessagesBannerView: View {
     /// What the banner shows.
     let state: ScheduledMessagesBannerState
     /// Opens the scheduled message list, or removes the quote of the edited scheduled message for `.quoteDeleted`.
-    let onView: @MainActor () -> Void
+    let action: @MainActor () -> Void
 
     var body: some View {
         Button(action: action) {
