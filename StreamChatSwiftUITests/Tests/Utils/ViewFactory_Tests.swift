@@ -963,7 +963,12 @@ import XCTest
 
         // When
         let view = viewFactory.makeScheduledMessagesBannerView(
-            options: ScheduledMessagesBannerViewOptions(state: .multiple(count: 2), onTap: {})
+            options: ScheduledMessagesBannerViewOptions(
+                scheduledMessages: [.mock(status: .scheduled), .mock(status: .scheduled)],
+                channelCount: 2,
+                channelLimit: nil,
+                onTap: {}
+            )
         )
 
         // Then

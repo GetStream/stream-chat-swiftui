@@ -423,7 +423,9 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
         if let state = viewModel.scheduledMessagesBannerState {
             factory.makeScheduledMessagesBannerView(
                 options: ScheduledMessagesBannerViewOptions(
-                    state: state,
+                    scheduledMessages: state.scheduledMessages,
+                    channelCount: state.channelCount,
+                    channelLimit: state.channelLimit,
                     onTap: { viewModel.showScheduledMessageList() }
                 )
             )

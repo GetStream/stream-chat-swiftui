@@ -3041,7 +3041,7 @@ import XCTest
         let date = Date().addingTimeInterval(3600)
         let viewModel = makeBannerViewModel(scheduledMessages: [.mock(scheduledAt: date, status: .preparingToSchedule)])
 
-        XCTAssertEqual(viewModel.scheduledMessagesBannerState, .single(scheduledAt: date))
+        XCTAssertEqual(viewModel.scheduledMessagesBannerState?.scheduledMessages.map(\.scheduledAt), [date])
     }
 
     func test_scheduledMessagesBannerState_withSeveralPendingMessages_countsThemWithTheThreadReplies() {
@@ -3051,7 +3051,7 @@ import XCTest
             .mock(message: .mock(parentMessageId: .unique), status: .scheduled)
         ])
 
-        XCTAssertEqual(viewModel.scheduledMessagesBannerState, .multiple(count: 3))
+        XCTAssertEqual(viewModel.scheduledMessagesBannerState?.scheduledMessages.count, 3)
     }
 
     func test_scheduledMessagesBannerState_withFailedMessages_showsTheFailedCount() {
@@ -3061,13 +3061,16 @@ import XCTest
             .mock(status: .failed)
         ])
 
-        XCTAssertEqual(viewModel.scheduledMessagesBannerState, .failed(count: 1))
+        XCTAssertEqual(viewModel.scheduledMessagesBannerState?.failedCount, 1)
+        XCTAssertEqual(viewModel.scheduledMessagesBannerState?.showsLimit, false)
     }
 
     func test_scheduledMessagesBannerState_whenTheChannelLimitIsReached_showsTheLimit() {
         let viewModel = makeBannerViewModel(limit: 2, scheduledMessages: [.mock(status: .scheduled), .mock(status: .scheduled)])
 
-        XCTAssertEqual(viewModel.scheduledMessagesBannerState, .limitReached(count: 2, limit: 2))
+        XCTAssertEqual(viewModel.scheduledMessagesBannerState?.showsLimit, true)
+        XCTAssertEqual(viewModel.scheduledMessagesBannerState?.channelCount, 2)
+        XCTAssertEqual(viewModel.scheduledMessagesBannerState?.channelLimit, 2)
     }
 
     func test_scheduledMessagesBannerState_whenTheUserCannotSchedule_isNil() {
@@ -3079,7 +3082,7 @@ import XCTest
     func test_scheduledMessagesBannerState_whenTheUserCannotSchedule_showsTheFailedMessages() {
         let viewModel = makeBannerViewModel(ownCapabilities: [], scheduledMessages: [.mock(status: .failed)])
 
-        XCTAssertEqual(viewModel.scheduledMessagesBannerState, .failed(count: 1))
+        XCTAssertEqual(viewModel.scheduledMessagesBannerState?.failedCount, 1)
     }
 
     func test_scheduledMessagesBannerState_inAThread_countsTheRepliesOfTheThread() {
@@ -3094,7 +3097,7 @@ import XCTest
             ]
         )
 
-        XCTAssertEqual(viewModel.scheduledMessagesBannerState, .single(scheduledAt: date))
+        XCTAssertEqual(viewModel.scheduledMessagesBannerState?.scheduledMessages.map(\.scheduledAt), [date])
         XCTAssertEqual(viewModel.scheduledMessageHandler.listParentMessageId, messageController.messageId)
     }
 
@@ -3109,7 +3112,8 @@ import XCTest
             ]
         )
 
-        XCTAssertEqual(viewModel.scheduledMessagesBannerState, .limitReached(count: 2, limit: 2))
+        XCTAssertEqual(viewModel.scheduledMessagesBannerState?.showsLimit, true)
+        XCTAssertEqual(viewModel.scheduledMessagesBannerState?.channelCount, 2)
         XCTAssertNil(viewModel.scheduledMessageHandler.listParentMessageId)
     }
 
@@ -3138,7 +3142,7 @@ import XCTest
 
         channelController.simulate(channel: channel, change: .update(channel), typingUsers: nil)
 
-        XCTAssertEqual(viewModel.scheduledMessagesBannerState, .multiple(count: 2))
+        XCTAssertEqual(viewModel.scheduledMessagesBannerState?.scheduledMessages.count, 2)
     }
 
     // MARK: - Scheduled Message Sent Now

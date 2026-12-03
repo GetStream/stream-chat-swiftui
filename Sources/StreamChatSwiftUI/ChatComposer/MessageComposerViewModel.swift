@@ -774,9 +774,8 @@ import SwiftUI
     
     // MARK: - Scheduled Messages Banner
 
-    /// What the scheduled messages banner above the composer shows. `nil` hides the banner, also while the suggestions
-    /// or the voice recording lock are shown.
-    public var scheduledMessagesBannerState: ScheduledMessagesBannerState? {
+    // `nil` hides the banner.
+    var scheduledMessagesBannerState: ScheduledMessagesBannerState? {
         // The voice recording lock floats where the banner is.
         showSuggestionsOverlay || !recordingState.showsComposer ? nil : scheduledMessageHandler.bannerState
     }

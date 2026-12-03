@@ -16,24 +16,39 @@ import XCTest
     }
 
     func test_scheduledMessagesBannerView_single() {
-        AssertSnapshot(makeView(.single(scheduledAt: Date())), size: size)
+        AssertSnapshot(makeView(makeState(pending: 1)), size: size)
     }
 
     func test_scheduledMessagesBannerView_failed() {
-        AssertSnapshot(makeView(.failed(count: 1)), size: size)
+        AssertSnapshot(makeView(makeState(failed: 1)), size: size)
+    }
+
+    func test_scheduledMessagesBannerState_text_showsFailedMessagesBeforeTheLimitAndTheCount() {
+        XCTAssertEqual(makeState(pending: 2).text, L10n.Composer.ScheduledMessagesBanner.count(2))
+        XCTAssertEqual(makeState(pending: 2, limit: 2).text, L10n.Composer.ScheduledMessagesBanner.limit(2, 2))
+        XCTAssertEqual(makeState(pending: 2, failed: 1, limit: 2).text, L10n.Composer.ScheduledMessagesBanner.failed(1))
     }
 
     func test_scheduledMessagesBannerState_linksToAllMessagesWhenThereAreSeveral() {
-        XCTAssertEqual(ScheduledMessagesBannerState.single(scheduledAt: Date()).linkText, "View")
-        XCTAssertEqual(ScheduledMessagesBannerState.failed(count: 1).linkText, "View")
-        XCTAssertEqual(ScheduledMessagesBannerState.failed(count: 2).linkText, "View all")
-        XCTAssertEqual(ScheduledMessagesBannerState.multiple(count: 2).linkText, "View all")
-        XCTAssertEqual(ScheduledMessagesBannerState.limitReached(count: 10, limit: 10).linkText, "View all")
+        XCTAssertEqual(makeState(pending: 1).linkText, "View")
+        XCTAssertEqual(makeState(pending: 2, failed: 1).linkText, "View")
+        XCTAssertEqual(makeState(failed: 2).linkText, "View all")
+        XCTAssertEqual(makeState(pending: 2).linkText, "View all")
+        XCTAssertEqual(makeState(pending: 1, limit: 1).linkText, "View all")
     }
 
     // MARK: - Helpers
 
     private let size = CGSize(width: 375, height: 100)
+
+    private func makeState(pending: Int = 0, failed: Int = 0, limit: Int? = nil) -> ScheduledMessagesBannerState {
+        ScheduledMessagesBannerState(
+            scheduledMessages: (0..<pending).map { _ in .mock(status: .scheduled) }
+                + (0..<failed).map { _ in .mock(status: .failed) },
+            channelCount: pending,
+            channelLimit: limit
+        )
+    }
 
     private func makeView(_ state: ScheduledMessagesBannerState) -> some View {
         ScheduledMessagesBannerView(state: state, action: {})

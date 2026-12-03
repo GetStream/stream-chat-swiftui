@@ -16,8 +16,7 @@ import StreamChat
     @Published private(set) var bannerState: ScheduledMessagesBannerState? {
         didSet {
             // A message that fails at its send time is only shown in the banner otherwise.
-            guard case let .failed(count) = bannerState else { return }
-            if case let .failed(oldCount) = oldValue, oldCount >= count { return }
+            guard let count = bannerState?.failedCount, count > oldValue?.failedCount ?? 0 else { return }
             ComposerAccessibilityAnnouncer.announce(L10n.Composer.ScheduledMessagesBanner.failed(count))
         }
     }
@@ -122,10 +121,7 @@ import StreamChat
     // MARK: - Banner
 
     var listParentMessageId: MessageId? {
-        if case .limitReached = bannerState {
-            return nil
-        }
-        return threadId
+        bannerState?.showsLimit == true ? nil : threadId
     }
 
     func snackBarActionTitle(for snackBarText: String?) -> String? {
@@ -169,24 +165,14 @@ import StreamChat
 
     private func makeBannerState() -> ScheduledMessagesBannerState? {
         guard let channel = channelController.channel else { return nil }
-        let scheduledMessages = channel.scheduledMessages.filter {
-            threadId == nil || $0.message.parentMessageId == threadId
-        }
-        let pending = scheduledMessages.filter { $0.status != .failed }
-        if pending.count < scheduledMessages.count {
-            return .failed(count: scheduledMessages.count - pending.count)
-        }
         // Failed messages show without the capability too, for example in a frozen channel, so they stay reachable.
-        guard channel.canScheduleMessage else { return nil }
-        // The limit is for the whole channel, also in a thread.
-        let channelCount = channel.scheduledMessages.filter { $0.status != .failed }.count
-        if let limit = channel.config.scheduledMessagesMaxPerChannel, channelCount > 0, channelCount >= limit {
-            return .limitReached(count: channelCount, limit: limit)
-        }
-        if pending.count > 1 {
-            return .multiple(count: pending.count)
-        }
-        return pending.first.map { .single(scheduledAt: $0.scheduledAt) }
+        let scheduledMessages = channel.scheduledMessages.filter { channel.canScheduleMessage || $0.status == .failed }
+        let state = ScheduledMessagesBannerState(
+            scheduledMessages: scheduledMessages.filter { threadId == nil || $0.message.parentMessageId == threadId },
+            channelCount: scheduledMessages.filter { $0.status != .failed }.count,
+            channelLimit: channel.config.scheduledMessagesMaxPerChannel
+        )
+        return state.scheduledMessages.isEmpty && !state.showsLimit ? nil : state
     }
 
     private func sentMessageNotice(for event: ScheduledMessageSentEvent) -> EventNotice? {

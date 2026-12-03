@@ -5,45 +5,45 @@
 import StreamChat
 import SwiftUI
 
-/// What the scheduled messages banner above the composer shows.
-public enum ScheduledMessagesBannerState: Equatable, Sendable {
-    /// Scheduled messages failed to send.
-    case failed(count: Int)
-    /// The current user has as many pending scheduled messages in the channel as the app allows.
-    case limitReached(count: Int, limit: Int)
-    /// More than one scheduled message is pending.
-    case multiple(count: Int)
-    /// One scheduled message is pending, with the date it is sent at.
-    case single(scheduledAt: Date)
-}
+/// The scheduled messages which the banner above the composer shows.
+struct ScheduledMessagesBannerState: Equatable {
+    // Of the channel, or of the thread when the composer is in a thread.
+    let scheduledMessages: [ScheduledMessage]
+    // The limit is for the whole channel, also in a thread.
+    let channelCount: Int
+    let channelLimit: Int?
 
-extension ScheduledMessagesBannerState {
+    var failedCount: Int {
+        scheduledMessages.filter { $0.status == .failed }.count
+    }
+
+    // Failed messages come first, and the limit counts pending messages only.
+    var showsLimit: Bool {
+        failedCount == 0 && channelLimit.map { channelCount > 0 && channelCount >= $0 } == true
+    }
+
     @MainActor var text: String {
-        switch self {
-        case let .failed(count):
-            return L10n.Composer.ScheduledMessagesBanner.failed(count)
-        case let .limitReached(count, limit):
-            return L10n.Composer.ScheduledMessagesBanner.limit(count, limit)
-        case let .multiple(count):
-            return L10n.Composer.ScheduledMessagesBanner.count(count)
-        case let .single(scheduledAt):
-            let formatter = InjectedValues[\.utils].scheduledMessagesConfig.dateFormatter
-            return L10n.Composer.ScheduledMessagesBanner.scheduledFor(formatter.format(scheduledAt))
+        if failedCount > 0 {
+            return L10n.Composer.ScheduledMessagesBanner.failed(failedCount)
         }
+        if let channelLimit, showsLimit {
+            return L10n.Composer.ScheduledMessagesBanner.limit(channelCount, channelLimit)
+        }
+        if scheduledMessages.count == 1, let scheduledMessage = scheduledMessages.first {
+            let formatter = InjectedValues[\.utils].scheduledMessagesConfig.dateFormatter
+            return L10n.Composer.ScheduledMessagesBanner.scheduledFor(formatter.format(scheduledMessage.scheduledAt))
+        }
+        return L10n.Composer.ScheduledMessagesBanner.count(scheduledMessages.count)
     }
 
     var linkText: String {
-        switch self {
-        case .failed(count: 1), .single:
-            return L10n.Composer.ScheduledMessagesBanner.view
-        case .failed, .limitReached, .multiple:
-            return L10n.Composer.ScheduledMessagesBanner.viewAll
-        }
+        failedCount == 1 || (!showsLimit && scheduledMessages.count == 1)
+            ? L10n.Composer.ScheduledMessagesBanner.view
+            : L10n.Composer.ScheduledMessagesBanner.viewAll
     }
 
     var isFailed: Bool {
-        if case .failed = self { return true }
-        return false
+        failedCount > 0
     }
 }
 
@@ -53,7 +53,7 @@ extension ScheduledMessagesBannerState {
 /// Part of the design system, where it is the `Chat / Mobile / Scheduled Messages Banner` component.
 ///
 /// ```swift
-/// ScheduledMessagesBannerView(state: .multiple(count: 3), action: { showList() })
+/// ScheduledMessagesBannerView(state: state, action: { showList() })
 /// ```
 struct ScheduledMessagesBannerView: View {
     @Injected(\.colors) private var colors
