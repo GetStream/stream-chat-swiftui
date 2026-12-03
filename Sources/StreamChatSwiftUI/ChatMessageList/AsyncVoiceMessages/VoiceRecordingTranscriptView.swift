@@ -27,7 +27,7 @@ public struct VoiceRecordingTranscriptView: View {
     public init(
         transcript: VoiceTranscript?,
         isSentByCurrentUser: Bool,
-        onTranscribe: @escaping @MainActor () -> Void = {}
+        onTranscribe: @escaping @MainActor () -> Void
     ) {
         self.transcript = transcript
         self.isSentByCurrentUser = isSentByCurrentUser
@@ -158,14 +158,11 @@ public struct VoiceRecordingTranscriptView: View {
     }
 }
 
-/// What the transcript view shows for a transcript.
 enum VoiceTranscriptDisplayState: Equatable {
-    /// There is no transcript, so one can be requested.
     case transcribe
     case transcribing
     case unavailable
     case noSpeech
-    /// The transcribed text, without leading and trailing whitespace.
     case text(String)
 
     init(transcript: VoiceTranscript?) {
