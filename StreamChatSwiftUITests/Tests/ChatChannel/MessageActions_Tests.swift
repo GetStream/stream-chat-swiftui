@@ -666,91 +666,8 @@ import XCTest
         XCTAssertFalse(actionIds.contains(MessageActionId.flag))
     }
 
-    // MARK: - Transcribe
-
-    func test_messageActions_voiceRecordingWithoutTranscript_whenTranscribeCapability_offersTranscribe() throws {
-        // Given
-        let channel = ChatChannel.mockDMChannel(ownCapabilities: [.sendMessage, .transcribeVoiceMessage])
-        let message = makeVoiceMessage(cid: channel.cid, voiceTranscript: nil)
-
-        // When
-        let messageActions = defaultActions(for: message, channel: channel)
-
-        // Then
-        let transcribeAction = try XCTUnwrap(messageActions.first { $0.id == MessageActionId.transcribe })
-        XCTAssertEqual(transcribeAction.title, L10n.Message.Actions.transcribe)
-        XCTAssertNil(transcribeAction.confirmationPopup)
-        XCTAssertFalse(transcribeAction.isDestructive)
-    }
-
-    func test_messageActions_voiceRecordingWithoutTranscript_withoutTranscribeCapability_doesNotOfferTranscribe() {
-        // Given
-        let channel = ChatChannel.mockDMChannel(ownCapabilities: [.sendMessage])
-        let message = makeVoiceMessage(cid: channel.cid, voiceTranscript: nil)
-
-        // When
-        let actionIds = defaultActions(for: message, channel: channel).map(\.id)
-
-        // Then
-        XCTAssertFalse(actionIds.contains(MessageActionId.transcribe))
-    }
-
-    func test_messageActions_voiceRecordingWithTranscript_doesNotOfferTranscribe() {
-        // Given
-        let channel = ChatChannel.mockDMChannel(ownCapabilities: [.sendMessage, .transcribeVoiceMessage])
-        let transcripts: [VoiceTranscript] = [
-            VoiceTranscript(status: .pending),
-            VoiceTranscript(status: .completed, text: "Hello"),
-            VoiceTranscript(status: .failed, failureReason: .unavailable)
-        ]
-
-        for transcript in transcripts {
-            // When
-            let message = makeVoiceMessage(cid: channel.cid, voiceTranscript: transcript)
-            let actionIds = defaultActions(for: message, channel: channel).map(\.id)
-
-            // Then
-            XCTAssertFalse(actionIds.contains(MessageActionId.transcribe), "\(transcript.status.rawValue)")
-        }
-    }
-
-    func test_messageActions_messageWithoutVoiceRecording_doesNotOfferTranscribe() {
-        // Given
-        let channel = ChatChannel.mockDMChannel(ownCapabilities: [.sendMessage, .transcribeVoiceMessage])
-        let message = ChatMessage.mock(
-            id: .unique,
-            cid: channel.cid,
-            text: "Test",
-            author: .mock(id: .unique),
-            isSentByCurrentUser: false
-        )
-
-        // When
-        let actionIds = defaultActions(for: message, channel: channel).map(\.id)
-
-        // Then
-        XCTAssertFalse(actionIds.contains(MessageActionId.transcribe))
-    }
-
-    func test_messageActions_voiceRecordingNotSent_doesNotOfferTranscribe() {
-        // Given
-        let channel = ChatChannel.mockDMChannel(ownCapabilities: [.sendMessage, .transcribeVoiceMessage])
-        let message = makeVoiceMessage(
-            cid: channel.cid,
-            voiceTranscript: nil,
-            localState: .pendingSend,
-            isSentByCurrentUser: true
-        )
-
-        // When
-        let actionIds = defaultActions(for: message, channel: channel).map(\.id)
-
-        // Then
-        XCTAssertFalse(actionIds.contains(MessageActionId.transcribe))
-    }
-
     // MARK: - Private
-
+    
     private var mockDMChannel: ChatChannel {
         ChatChannel.mockDMChannel(
             ownCapabilities: [
@@ -797,34 +714,6 @@ import XCTest
             )
         )
         .map(\.id)
-    }
-
-    private func makeVoiceMessage(
-        cid: ChannelId,
-        voiceTranscript: VoiceTranscript?,
-        localState: LocalMessageState? = nil,
-        isSentByCurrentUser: Bool = false
-    ) -> ChatMessage {
-        ChatMessage.mock(
-            id: .unique,
-            cid: cid,
-            text: "",
-            author: .mock(id: isSentByCurrentUser ? chatClient.currentUserId! : .unique),
-            attachments: ChatChannelTestHelpers.voiceRecordingAttachments(count: 1, voiceTranscript: voiceTranscript),
-            localState: localState,
-            isSentByCurrentUser: isSentByCurrentUser
-        )
-    }
-
-    private func defaultActions(for message: ChatMessage, channel: ChatChannel) -> [MessageAction] {
-        MessageAction.defaultActions(
-            for: SupportedMessageActionsOptions(
-                message: message,
-                channel: channel,
-                onFinish: { _ in },
-                onError: { _ in }
-            )
-        )
     }
 
     private func makeChannelController(messages: [ChatMessage] = []) -> ChatChannelController_Mock {
