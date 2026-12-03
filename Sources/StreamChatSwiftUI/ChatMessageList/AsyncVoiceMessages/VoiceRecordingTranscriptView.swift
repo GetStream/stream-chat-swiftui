@@ -93,11 +93,9 @@ public struct VoiceRecordingTranscriptView: View {
         HStack(spacing: tokens.spacingXxs) {
             Image(uiImage: images.voiceTranscript)
                 .renderingMode(.template)
-                .foregroundColor(headerColor)
+                .foregroundColor(headerIconColor)
                 .accessibilityHidden(true)
-            Text(headerTitle)
-                .font(isStatusOnly ? fonts.footnote : fonts.footnoteBold)
-                .foregroundColor(headerColor)
+            headerTitleView
             if isCollapsible {
                 Image(uiImage: images.voiceTranscriptExpand)
                     .renderingMode(.template)
@@ -107,6 +105,20 @@ public struct VoiceRecordingTranscriptView: View {
             }
         }
         .contentShape(Rectangle())
+    }
+
+    @ViewBuilder
+    private var headerTitleView: some View {
+        if isTranscribing {
+            Text(headerTitle)
+                .font(fonts.footnoteBold)
+                .foregroundColor(textColor)
+                .shimmering()
+        } else {
+            Text(headerTitle)
+                .font(isStatusOnly ? fonts.footnote : fonts.footnoteBold)
+                .foregroundColor(headerColor)
+        }
     }
 
     // MARK: - Text
@@ -181,6 +193,10 @@ public struct VoiceRecordingTranscriptView: View {
         transcriptText == nil
     }
 
+    private var isTranscribing: Bool {
+        transcript.status == .pending
+    }
+
     private var isCollapsible: Bool {
         transcriptText != nil && textHeights.exceedsCollapsed
     }
@@ -204,6 +220,10 @@ public struct VoiceRecordingTranscriptView: View {
 
     private var headerColor: Color {
         isStatusOnly ? Color(colors.textTertiary) : textColor
+    }
+
+    private var headerIconColor: Color {
+        isTranscribing ? Color(colors.textSecondary) : headerColor
     }
 }
 
