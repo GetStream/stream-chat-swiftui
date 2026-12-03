@@ -8,8 +8,9 @@ import SwiftUI
 /// Shows the transcript of a voice recording under its player.
 ///
 /// Without a transcript, it shows a link that requests one.
-/// A transcript longer than ``MessageListConfig/voiceTranscriptCharacterLimit`` is cut at the last whole word
+/// A transcript longer than ``VoiceTranscriptOptions/characterLimit`` is cut at the last whole word
 /// within the limit, and the full transcript opens in a sheet.
+/// The detected languages are listed under the text when ``VoiceTranscriptOptions/showLanguages`` is enabled.
 public struct VoiceRecordingTranscriptView: View {
     @Injected(\.colors) private var colors
     @Injected(\.fonts) private var fonts
@@ -57,7 +58,9 @@ public struct VoiceRecordingTranscriptView: View {
         case .noSpeech:
             statusHeader(title: L10n.Message.VoiceRecording.Transcript.noSpeech)
         case let .text(text):
-            let shownText = VoiceTranscriptText(text, characterLimit: utils.messageListConfig.voiceTranscriptCharacterLimit)
+            let options = utils.messageListConfig.voiceTranscriptOptions
+            let shownText = VoiceTranscriptText(text, characterLimit: options.characterLimit)
+            let languages = options.showLanguages ? transcript?.languagesDescription() : nil
             VStack(alignment: .leading, spacing: tokens.spacingXxs) {
                 header(
                     title: L10n.Message.VoiceRecording.Transcript.title,
@@ -69,6 +72,12 @@ public struct VoiceRecordingTranscriptView: View {
                     .font(fonts.footnote)
                     .foregroundColor(textColor)
                     .fixedSize(horizontal: false, vertical: true)
+                if let languages {
+                    Text(languages)
+                        .font(fonts.footnote)
+                        .foregroundColor(Color(colors.textTertiary))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if shownText.isTruncated {
                     viewFullTranscriptButton(text: text)
                 }
@@ -181,6 +190,22 @@ enum VoiceTranscriptDisplayState: Equatable {
     }
 }
 
+extension VoiceTranscript {
+    func languagesDescription(locale: Locale = .current) -> String? {
+        var names: [String] = []
+        for language in languages {
+            let code = language.code.trimmingCharacters(in: .whitespaces)
+            guard !code.isEmpty else { continue }
+            let name = locale.localizedString(forLanguageCode: code) ?? code
+            if !names.contains(name) {
+                names.append(name)
+            }
+        }
+        guard !names.isEmpty else { return nil }
+        return L10n.Message.VoiceRecording.Transcript.languages(names.joined(separator: ", "))
+    }
+}
+
 /// A transcript cut at the last whole word within a character limit.
 struct VoiceTranscriptText {
     let text: String
@@ -213,22 +238,26 @@ struct VoiceRecordingFullTranscriptView: View {
     let text: String
 
     var body: some View {
-        VStack(spacing: tokens.spacingMd) {
+        VStack(spacing: 0) {
             Text(L10n.Message.VoiceRecording.Transcript.title)
-                .font(fonts.headlineBold)
+                .font(fonts.headline)
                 .foregroundColor(Color(colors.textPrimary))
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, tokens.spacingSm + tokens.spacingXxxs)
+                .padding(tokens.spacingSm)
                 .accessibilityAddTraits(.isHeader)
             ScrollView {
                 Text(text)
                     .font(fonts.body)
                     .foregroundColor(Color(colors.textPrimary))
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, tokens.spacingMd)
+                    .padding(.bottom, tokens.spacingMd)
             }
         }
-        .padding(.top, tokens.spacingLg)
-        .padding(.horizontal, tokens.spacingMd)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(Color(colors.backgroundCoreElevation1).edgesIgnoringSafeArea(.bottom))
+        .background(Color(colors.backgroundCoreElevation1).edgesIgnoringSafeArea(.all))
         .modifier(PresentationDetentsModifier(sheetSizes: [.medium, .large]))
         .modifier(PresentationDragIndicatorModifier())
     }

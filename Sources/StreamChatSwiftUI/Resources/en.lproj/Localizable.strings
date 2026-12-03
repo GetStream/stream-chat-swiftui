@@ -200,6 +200,7 @@
 "message.voice-recording.transcript.no-speech" = "No speech detected";
 "message.voice-recording.transcript.view-full" = "View full transcript";
 "message.voice-recording.transcript.transcribe" = "Transcribe";
+"message.voice-recording.transcript.languages" = "Transcribed in %@";
 
 "composer.title.edit" = "Edit Message";
 "composer.title.reply" = "Reply to Message";

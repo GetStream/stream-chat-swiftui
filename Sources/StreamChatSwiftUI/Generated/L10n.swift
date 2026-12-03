@@ -1075,6 +1075,10 @@ internal enum L10n {
     }
     internal enum VoiceRecording {
       internal enum Transcript {
+        /// Transcribed in %@
+        internal static func languages(_ p1: Any) -> String {
+          return L10n.tr("Localizable", "message.voice-recording.transcript.languages", String(describing: p1))
+        }
         /// No speech detected
         internal static var noSpeech: String { L10n.tr("Localizable", "message.voice-recording.transcript.no-speech") }
         /// Transcript
