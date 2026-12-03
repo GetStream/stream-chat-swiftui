@@ -811,11 +811,6 @@ import SwiftUI
         scheduledMessageHandler.isEditing
     }
 
-    /// The title above the edited message. `nil` uses the default title.
-    public var editedMessageTitle: String? {
-        scheduledMessageHandler.editedMessageTitle
-    }
-
     var editedScheduledMessageAsMessage: Binding<ChatMessage?>? {
         scheduledMessageHandler.editedMessageAsMessage
     }

@@ -123,7 +123,7 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
                         sendInChannelShown: viewModel.sendInChannelShown,
                         showReplyInChannel: $viewModel.showReplyInChannel,
                         onSendMessageLongPress: onSendMessageLongPress,
-                        editedMessageTitle: viewModel.editedMessageTitle
+                        editingScheduledMessage: viewModel.isEditingScheduledMessage
                     )
                 )
                 .alert(isPresented: $viewModel.attachmentSizeExceeded) {
@@ -533,7 +533,7 @@ public struct ComposerInputView<Factory: ViewFactory>: View, KeyboardReadable {
     var sendInChannelShown: Bool
     @Binding var showReplyInChannel: Bool
     var onSendMessageLongPress: (@MainActor () -> Void)?
-    var editedMessageTitle: String?
+    var editingScheduledMessage: Bool
 
     @State var textHeight: CGFloat = TextSizeConstants.defaultInputViewHeight
     @State var keyboardShown = false
@@ -570,7 +570,7 @@ public struct ComposerInputView<Factory: ViewFactory>: View, KeyboardReadable {
         sendInChannelShown: Bool,
         showReplyInChannel: Binding<Bool>,
         onSendMessageLongPress: (@MainActor () -> Void)? = nil,
-        editedMessageTitle: String? = nil
+        editingScheduledMessage: Bool = false
     ) {
         self.factory = factory
         self.channelController = channelController
@@ -603,7 +603,7 @@ public struct ComposerInputView<Factory: ViewFactory>: View, KeyboardReadable {
         self.sendInChannelShown = sendInChannelShown
         _showReplyInChannel = showReplyInChannel
         self.onSendMessageLongPress = onSendMessageLongPress
-        self.editedMessageTitle = editedMessageTitle
+        self.editingScheduledMessage = editingScheduledMessage
     }
 
     var textFieldHeight: CGFloat {
@@ -744,7 +744,7 @@ public struct ComposerInputView<Factory: ViewFactory>: View, KeyboardReadable {
                 factory.makeComposerEditedMessageView(
                     options: .init(
                         editedMessage: editedMessage,
-                        title: editedMessageTitle,
+                        scheduled: editingScheduledMessage,
                         onDismiss: {
                             withAnimation {
                                 self.editedMessage.wrappedValue = nil

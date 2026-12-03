@@ -89,8 +89,8 @@ public final class ComposerInputViewOptions: @unchecked Sendable {
     public let quotedMessage: Binding<ChatMessage?>
     /// Binding to the edited message.
     public let editedMessage: Binding<ChatMessage?>
-    /// The title shown above the edited message, "Edit Message" when `nil`.
-    public let editedMessageTitle: String?
+    /// A Boolean value indicating whether the edited message is a scheduled message.
+    public let editingScheduledMessage: Bool
     /// The maximum message length.
     public let maxMessageLength: Int?
     /// The cooldown duration in seconds.
@@ -161,7 +161,7 @@ public final class ComposerInputViewOptions: @unchecked Sendable {
         sendInChannelShown: Bool,
         showReplyInChannel: Binding<Bool>,
         onSendMessageLongPress: (@MainActor () -> Void)? = nil,
-        editedMessageTitle: String? = nil
+        editingScheduledMessage: Bool = false
     ) {
         self.channelController = channelController
         self.text = text
@@ -193,7 +193,7 @@ public final class ComposerInputViewOptions: @unchecked Sendable {
         self.sendInChannelShown = sendInChannelShown
         self.showReplyInChannel = showReplyInChannel
         self.onSendMessageLongPress = onSendMessageLongPress
-        self.editedMessageTitle = editedMessageTitle
+        self.editingScheduledMessage = editingScheduledMessage
     }
 }
 
@@ -618,18 +618,18 @@ public final class EditedMessageHeaderViewOptions: Sendable {
 public final class ComposerEditedMessageViewOptions: Sendable {
     /// The edited message to display.
     public let editedMessage: ChatMessage
-    /// The title shown above the edited message, "Edit Message" by default.
-    public let title: String
+    /// A Boolean value indicating whether the edited message is a scheduled message.
+    public let scheduled: Bool
     /// The callback when the edited message view is dismissed.
     public let onDismiss: @MainActor () -> Void
 
     public init(
         editedMessage: ChatMessage,
-        title: String? = nil,
+        scheduled: Bool = false,
         onDismiss: @escaping @MainActor () -> Void
     ) {
         self.editedMessage = editedMessage
-        self.title = title ?? L10n.Composer.Title.edit
+        self.scheduled = scheduled
         self.onDismiss = onDismiss
     }
 }

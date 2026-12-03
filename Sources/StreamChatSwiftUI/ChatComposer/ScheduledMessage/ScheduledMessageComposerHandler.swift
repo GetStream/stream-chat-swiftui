@@ -230,10 +230,6 @@ import SwiftUI
         editedMessage?.wrappedValue != nil
     }
 
-    var editedMessageTitle: String? {
-        isEditing ? L10n.Composer.Title.editScheduled : nil
-    }
-
     // The edited scheduled message is shown as the edited message, and dismissing it ends the edit.
     var editedMessageAsMessage: Binding<ChatMessage?>? {
         guard let editedMessage, isEditing else { return nil }

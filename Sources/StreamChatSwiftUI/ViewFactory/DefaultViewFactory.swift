@@ -550,7 +550,7 @@ extension ViewFactory {
             sendInChannelShown: options.sendInChannelShown,
             showReplyInChannel: options.showReplyInChannel,
             onSendMessageLongPress: options.onSendMessageLongPress,
-            editedMessageTitle: options.editedMessageTitle
+            editingScheduledMessage: options.editingScheduledMessage
         )
     }
     
@@ -918,10 +918,9 @@ extension ViewFactory {
     ) -> some View {
         EditedMessageView(
             factory: self,
-            viewModel: EditedMessageViewModel(
-                message: options.editedMessage,
-                title: options.title
-            ),
+            viewModel: options.scheduled
+                ? EditedMessageViewModel(scheduledMessage: options.editedMessage)
+                : EditedMessageViewModel(message: options.editedMessage),
             onDismiss: options.onDismiss
         )
     }

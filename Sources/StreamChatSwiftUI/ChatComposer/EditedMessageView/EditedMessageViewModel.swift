@@ -12,7 +12,7 @@ open class EditedMessageViewModel {
     
     /// The edited message.
     private let message: ChatMessage
-    private let customTitle: String?
+    private let isScheduled: Bool
 
     /// The resolved attachment preview data.
     private lazy var attachmentPreviewResolver: MessageAttachmentPreviewResolver = {
@@ -25,23 +25,21 @@ open class EditedMessageViewModel {
     /// - Parameter message: The message being edited.
     public init(message: ChatMessage) {
         self.message = message
-        customTitle = nil
+        isScheduled = false
     }
 
-    /// Creates a new edited message view model with a custom title.
-    /// - Parameters:
-    ///   - message: The message being edited.
-    ///   - title: The title displayed at the top.
-    public init(message: ChatMessage, title: String) {
-        self.message = message
-        customTitle = title
+    /// Creates a new edited message view model for a scheduled message.
+    /// - Parameter scheduledMessage: The message of the scheduled message being edited.
+    public init(scheduledMessage: ChatMessage) {
+        message = scheduledMessage
+        isScheduled = true
     }
     
     // MARK: - Display Properties
     
     /// The title text displayed at the top.
     open var title: String {
-        customTitle ?? L10n.Composer.Title.edit
+        isScheduled ? L10n.Composer.Title.editScheduled : L10n.Composer.Title.edit
     }
 
     /// The subtitle text to display (message preview or attachment description).
