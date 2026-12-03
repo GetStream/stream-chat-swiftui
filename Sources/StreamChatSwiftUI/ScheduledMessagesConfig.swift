@@ -12,21 +12,21 @@ import StreamChatCommonUI
     /// A formatter that converts the date a scheduled message is sent at to textual representation.
     public var dateFormatter: ScheduledMessageDateFormatter
 
+    /// A formatter that converts why a message can't be scheduled, or why a scheduled message failed, to textual
+    /// representation, for example that the picked time is too soon.
+    public var failureFormatter: ScheduledMessageFailureFormatter
+
     /// Returns the actions for picking when to send a message, shown after a long press on the send message button.
     public var supportedScheduledMessageComposerActions: @MainActor (SupportedScheduledMessageComposerActionsOptions) -> [ScheduledMessageComposerAction]
-
-    /// A formatter that converts why a message can't be scheduled to textual representation, for example that the
-    /// picked time is too soon.
-    public var validationErrorFormatter: ScheduledMessageValidationErrorFormatter
 
     /// Creates the configuration. The SDK's default formatters and actions are used for the parameters that are left out.
     public init(
         dateFormatter: ScheduledMessageDateFormatter = DefaultScheduledMessageDateFormatter(),
-        supportedScheduledMessageComposerActions: @escaping @MainActor (SupportedScheduledMessageComposerActionsOptions) -> [ScheduledMessageComposerAction] = ScheduledMessageComposerAction.defaultActions(for:),
-        validationErrorFormatter: ScheduledMessageValidationErrorFormatter = DefaultScheduledMessageValidationErrorFormatter()
+        failureFormatter: ScheduledMessageFailureFormatter = DefaultScheduledMessageFailureFormatter(),
+        supportedScheduledMessageComposerActions: @escaping @MainActor (SupportedScheduledMessageComposerActionsOptions) -> [ScheduledMessageComposerAction] = ScheduledMessageComposerAction.defaultActions(for:)
     ) {
         self.dateFormatter = dateFormatter
+        self.failureFormatter = failureFormatter
         self.supportedScheduledMessageComposerActions = supportedScheduledMessageComposerActions
-        self.validationErrorFormatter = validationErrorFormatter
     }
 }
