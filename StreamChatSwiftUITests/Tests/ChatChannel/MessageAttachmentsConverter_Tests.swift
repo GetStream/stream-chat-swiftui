@@ -218,6 +218,59 @@ class MessageAttachmentsConverter_Tests: StreamChatTestCase {
         XCTAssertNotNil(result?.fileAssets.first?.payload?.payload as? AudioAttachmentPayload)
     }
 
+    func test_attachmentsToAssets_withAnAttachmentTheComposerDoesNotShow_completes() {
+        let linkPreview = ChatMessageLinkAttachment(
+            id: .unique,
+            type: .linkPreview,
+            payload: LinkAttachmentPayload(
+                originalURL: URL(string: "https://example.com")!,
+                title: nil,
+                text: nil,
+                author: nil,
+                titleLink: nil,
+                assetURL: nil,
+                previewURL: nil
+            ),
+            downloadingState: nil,
+            uploadingState: nil
+        ).asAnyAttachment
+        let expectation = XCTestExpectation(description: "Conversion completion")
+        nonisolated(unsafe) var result: TotalAddedAssets?
+
+        converter.attachmentsToAssets([linkPreview, createFileAttachmentWithoutLocalURL()]) { totalAddedAssets in
+            result = totalAddedAssets
+            expectation.fulfill()
+        }
+
+        wait(for: [expectation], timeout: defaultTimeout)
+        XCTAssertEqual(result?.fileAssets.count, 1)
+    }
+
+    func test_assetsToPayloads_uploadedVoiceRecording_keepsItsPayload() throws {
+        let remoteURL = URL(string: "https://example.com/voice.aac")!
+        let attachment = ChatMessageVoiceRecordingAttachment(
+            id: .unique,
+            type: .voiceRecording,
+            payload: VoiceRecordingAttachmentPayload(
+                title: "Voice",
+                voiceRecordingRemoteURL: remoteURL,
+                file: AttachmentFile(type: .aac, size: 120, mimeType: "audio/aac"),
+                duration: 3,
+                waveformData: [0.5],
+                extraData: nil
+            ),
+            downloadingState: nil,
+            uploadingState: nil
+        ).asAnyAttachment
+        let recording = try XCTUnwrap(attachment.toAddedVoiceRecording())
+
+        let payloads = try converter.assetsToPayloads(TotalAddedAssets(voiceAssets: [recording]))
+
+        let payload = try XCTUnwrap(payloads.first?.payload as? VoiceRecordingAttachmentPayload)
+        XCTAssertEqual(payload.voiceRecordingURL, remoteURL)
+        XCTAssertEqual(payload.duration, 3)
+    }
+
     func test_assetsToPayloads_audioFileURL_createsAudioAttachment() throws {
         let audioURL = createTemporaryFileURL(extension: "mp3")
         defer { try? FileManager.default.removeItem(at: audioURL) }

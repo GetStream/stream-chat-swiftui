@@ -30,7 +30,6 @@ import SwiftUI
     }
 
     @Published var editedMessageTimeShown = false
-    @Published private(set) var editedMessageWasSent = false
     // The quote of the edited message, `nil` once it is removed.
     @Published private(set) var editedMessageQuotedMessageId: MessageId?
     // Why the SDK refuses to save the edited message, `nil` when it can be saved.
@@ -84,8 +83,6 @@ import SwiftUI
     }
 
     func showCustomTime(text: String, assets: TotalAddedAssets, repliedMessage: ChatMessage?) {
-        let resolver = MessageAttachmentPreviewResolver(assets: assets)
-        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let title: String
         if let repliedMessage {
             title = L10n.Composer.Quoted.replyTo(repliedMessage.author.name ?? repliedMessage.author.id)
@@ -95,12 +92,7 @@ import SwiftUI
             }
             title = L10n.Composer.ScheduleMessage.Preview.messageTo(channelName ?? "")
         }
-        preview = ScheduledMessagePreview(
-            title: title,
-            subtitle: text.isEmpty ? resolver.previewDescription ?? "" : text,
-            icon: resolver.previewIcon,
-            thumbnail: resolver.previewThumbnail
-        )
+        preview = makePreview(title: title, text: text, assets: assets)
         customTimeShown = true
     }
 
@@ -110,11 +102,18 @@ import SwiftUI
         ComposerAccessibilityAnnouncer.announce(L10n.Composer.ScheduleMessage.Accessibility.scheduled(scheduledAt))
     }
 
-    /// Hides the views for scheduling and returns the error text.
+    /// Hides the views for scheduling and returns the error text. An edit ends when its message no longer exists.
     func schedulingFailed(_ error: Error) -> String {
         hideViews()
-        editedMessageTimeShown = false
-        return errorText(for: error)
+        let text = errorText(for: error)
+        if error is ClientError.ScheduledMessageDoesNotExist {
+            editedMessage?.wrappedValue = nil
+        } else if isEditing, error is ClientError.ScheduledMessageQuotesADeletedMessage {
+            // The quote was deleted after the last check, and the banner offers to remove it.
+            editedMessageValidationError = error
+            updateBannerState()
+        }
+        return text
     }
 
     private func showActionsWithUsage() {
@@ -129,10 +128,25 @@ import SwiftUI
     private func hideViews() {
         customTimeShown = false
         actionsShown = false
+        editedMessageTimeShown = false
     }
 
     private func errorText(for error: Error) -> String {
-        utils.scheduledMessagesConfig.failureFormatter.format(error, channel: channelController.channel, editing: false)
+        let text = channelController.channel.map {
+            utils.scheduledMessagesConfig.validationErrorFormatter.format(error, channel: $0, editing: isEditing)
+        }
+        return text ?? L10n.Composer.ScheduleMessage.Error.generic
+    }
+
+    private func makePreview(title: String, text: String, assets: TotalAddedAssets) -> ScheduledMessagePreview {
+        let resolver = MessageAttachmentPreviewResolver(assets: assets)
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return ScheduledMessagePreview(
+            title: title,
+            subtitle: text.isEmpty ? resolver.previewDescription ?? "" : text,
+            icon: resolver.previewIcon,
+            thumbnail: resolver.previewThumbnail
+        )
     }
 
     // MARK: - Banner
@@ -233,7 +247,6 @@ import SwiftUI
     func canSaveEditedMessage(hasContent: Bool) -> Bool {
         guard let scheduledMessage = editedMessage?.wrappedValue else { return false }
         return hasContent
-            && !editedMessageWasSent
             && scheduledMessage.status != .sending
             && editedMessageValidationError == nil
             // Saving replaces the attachments, so it waits until the ones of the message are in the composer.
@@ -283,26 +296,10 @@ import SwiftUI
             guard let self else { return }
             // Without the usage the view opens with no limit. Saving still checks the limits.
             usage = try? result.get()
-            let resolver = MessageAttachmentPreviewResolver(assets: assets)
-            let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
             let date = utils.scheduledMessagesConfig.dateFormatter.format(scheduledMessage.scheduledAt)
-            preview = ScheduledMessagePreview(
-                title: L10n.Composer.ScheduledMessagesBanner.scheduledFor(date),
-                subtitle: text.isEmpty ? resolver.previewDescription ?? "" : text,
-                icon: resolver.previewIcon,
-                thumbnail: resolver.previewThumbnail
-            )
+            preview = makePreview(title: L10n.Composer.ScheduledMessagesBanner.scheduledFor(date), text: text, assets: assets)
             editedMessageTimeShown = true
         }
-    }
-
-    /// Hides the time view, ends the edit when the message no longer exists and returns the error text.
-    func editedMessageSaveFailed(_ error: Error) -> String {
-        editedMessageTimeShown = false
-        if error is ClientError.ScheduledMessageDoesNotExist {
-            editedMessage?.wrappedValue = nil
-        }
-        return errorText(for: error)
     }
 
     func editedMessageSaved() {
@@ -313,7 +310,6 @@ import SwiftUI
     private func editedMessageEventReceived(_ event: any Event, id: String) -> EventNotice? {
         switch event {
         case let event as ScheduledMessageSentEvent where event.scheduledMessage.id == id:
-            editedMessageWasSent = true
             return .editedMessageSent
         case let event as ScheduledMessageDeletedEvent where event.scheduledMessage.id == id:
             editedMessage?.wrappedValue = nil
@@ -333,7 +329,7 @@ extension ScheduledMessageComposerHandler {
     enum EventNotice {
         /// A scheduled message of the message list was sent.
         case sent
-        /// The edited scheduled message was sent, so the edit can't be saved.
+        /// The edited scheduled message was sent. Validating the edit again finds that it can't be saved.
         case editedMessageSent
     }
 }

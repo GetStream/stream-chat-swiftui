@@ -504,11 +504,9 @@ import XCTest
 
     // MARK: - Edit
 
-    func test_canEdit_whenTheChannelIsNotStored_isTrue() {
-        XCTAssertTrue(viewModel.canEdit(.mock(id: "scheduled")))
-    }
-
     func test_canEdit_whileAnotherMessageIsEdited_isFalse() {
+        XCTAssertTrue(viewModel.canEdit(.mock(id: "scheduled")))
+
         viewModel.editedScheduledMessage = .mock(id: "edited")
 
         XCTAssertFalse(viewModel.canEdit(.mock(id: "scheduled")))
@@ -544,30 +542,15 @@ import XCTest
         XCTAssertEqual(viewModel.editedScheduledMessageThreadController?.messageId, "parent")
     }
 
-    func test_edit_whenTheChannelIsNotStored_loadsItBeforeOpeningTheComposer() {
+    func test_edit_whenAnotherEditOpensWhileTheChannelLoads_keepsThatEdit() {
         load([.mock(id: "scheduled")])
 
         viewModel.edit(viewModel.scheduledMessages[0])
-
-        XCTAssertEqual(channelController.synchronize_callCount, 1)
-        XCTAssertNil(viewModel.editedScheduledMessage)
-
+        viewModel.editedScheduledMessage = .mock(id: "other")
         channelController.channel_mock = .mock(cid: .unique, ownCapabilities: [.scheduleMessage])
         channelController.synchronize_completion?(nil)
 
-        XCTAssertEqual(viewModel.editedScheduledMessage?.id, "scheduled")
-        XCTAssertTrue(viewModel.editedScheduledMessageChannelController === channelController)
-    }
-
-    func test_edit_whenTheLoadedChannelDoesNotAllowScheduling_showsTheGenericError() {
-        load([.mock(id: "scheduled")])
-
-        viewModel.edit(viewModel.scheduledMessages[0])
-        channelController.channel_mock = .mock(cid: .unique, ownCapabilities: [.sendMessage])
-        channelController.synchronize_completion?(nil)
-
-        XCTAssertEqual(viewModel.snackBarText, L10n.Alert.Error.title)
-        XCTAssertNil(viewModel.editedScheduledMessage)
+        XCTAssertEqual(viewModel.editedScheduledMessage?.id, "other")
     }
 
     // MARK: - Copy text

@@ -35,8 +35,11 @@ import XCTest
         XCTAssertEqual(ScheduledMessagesBannerState.failed(count: 2).linkText, "View all")
         XCTAssertEqual(ScheduledMessagesBannerState.multiple(count: 2).linkText, "View all")
         XCTAssertEqual(ScheduledMessagesBannerState.limitReached(count: 10, limit: 10).linkText, "View all")
-        XCTAssertEqual(ScheduledMessagesBannerState.quoteDeleted.linkText, "Remove quote")
+    }
+
+    func test_scheduledMessagesBannerState_whenTheQuoteIsDeleted_offersToRemoveIt() {
         XCTAssertEqual(ScheduledMessagesBannerState.quoteDeleted.text, "The quoted message was deleted")
+        XCTAssertEqual(ScheduledMessagesBannerState.quoteDeleted.linkText, "Remove quote")
     }
 
     // MARK: - Helpers

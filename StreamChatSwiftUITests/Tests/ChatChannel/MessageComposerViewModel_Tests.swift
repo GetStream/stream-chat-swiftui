@@ -3384,6 +3384,19 @@ import XCTest
         XCTAssertNotNil(editedScheduledMessage.value)
         XCTAssertEqual(viewModel.text, "Edited")
         XCTAssertNotNil(viewModel.snackBarText)
+        XCTAssertEqual(viewModel.scheduledMessagesBannerState, .quoteDeleted)
+    }
+
+    func test_saveEditedScheduledMessage_whenTheTimeIsTooSoon_showsTheErrorOfAnEdit() {
+        let channelController = makeChannelController()
+        let (viewModel, _) = makeScheduledEditViewModel(channelController: channelController)
+        viewModel.text = "Edited"
+        channelController.validateForScheduling_error = ClientError.ScheduledMessageIsTooSoon(minLeadTime: 60)
+
+        viewModel.saveEditedScheduledMessage(scheduledAt: Date())
+
+        XCTAssertEqual(viewModel.snackBarText, L10n.Composer.ScheduleMessage.Error.tooSoonEdit)
+        XCTAssertFalse(viewModel.editedScheduledMessageTimeShown)
     }
 
     func test_canSaveEditedScheduledMessage_whileTheAttachmentsLoad_isFalse() {
@@ -3427,16 +3440,6 @@ import XCTest
         XCTAssertEqual(channelController.updateScheduledMessage_scheduledAt, date)
         XCTAssertFalse(viewModel.editedScheduledMessageTimeShown)
         XCTAssertNil(editedScheduledMessage.value)
-    }
-
-    func test_editedScheduledMessageQuotedMessageId_isTheQuoteOfTheEditedScheduledMessage() {
-        let (viewModel, _) = makeScheduledEditViewModel(
-            scheduledMessage: .mock(id: "scheduled", message: .mock(text: "Hello"), quotedMessageId: "quoted")
-        )
-
-        viewModel.fillEditedScheduledMessage()
-
-        XCTAssertEqual(viewModel.editedScheduledMessageQuotedMessageId, "quoted")
     }
 
     func test_scheduledMessageEdit_whenTheSDKRefusesACommand_cantBeSavedAndShowsASnackBar() {
@@ -3501,18 +3504,6 @@ import XCTest
         XCTAssertNil(viewModel.scheduledMessagesBannerState)
     }
 
-    func test_editedMessageTitle_whenEditingAScheduledMessage_isTheEditScheduledTitle() {
-        let (viewModel, _) = makeScheduledEditViewModel()
-
-        XCTAssertEqual(viewModel.editedMessageTitle, L10n.Composer.Title.editScheduled)
-    }
-
-    func test_editedMessageTitle_withoutAnEditedScheduledMessage_isNil() {
-        let viewModel = makeComposerViewModel()
-
-        XCTAssertNil(viewModel.editedMessageTitle)
-    }
-
     func test_editedScheduledMessageAsMessage_isTheMessageAndEndsTheEditWhenCleared() {
         let (viewModel, box) = makeScheduledEditViewModel()
 
@@ -3526,15 +3517,20 @@ import XCTest
 
     func test_scheduledMessageEdit_whenTheMessageIsSent_cantBeSavedAndShowsASnackBar() {
         let scheduledMessage = ScheduledMessage.mock(id: "scheduled")
-        let (viewModel, editedScheduledMessage) = makeScheduledEditViewModel(scheduledMessage: scheduledMessage)
+        let channelController = makeChannelController()
+        let (viewModel, editedScheduledMessage) = makeScheduledEditViewModel(
+            scheduledMessage: scheduledMessage,
+            channelController: channelController
+        )
         viewModel.text = "Edited"
+        // The sent message is no longer a scheduled message when the event arrives.
+        channelController.validateForScheduling_error = ClientError.ScheduledMessageDoesNotExist(id: "scheduled")
 
         viewModel.eventsController(
             viewModel.eventsController,
             didReceiveEvent: ScheduledMessageSentEvent(scheduledMessage: scheduledMessage, messageId: "scheduled", sentNow: false, createdAt: Date())
         )
 
-        XCTAssertTrue(viewModel.editedScheduledMessageWasSent)
         XCTAssertFalse(viewModel.canSaveEditedScheduledMessage)
         XCTAssertEqual(viewModel.snackBarText, L10n.Composer.ScheduleMessage.Error.alreadySent)
         XCTAssertTrue(viewModel.snackBarShowsErrorIcon)

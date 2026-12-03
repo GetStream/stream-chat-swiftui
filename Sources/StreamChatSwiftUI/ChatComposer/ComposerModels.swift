@@ -135,11 +135,14 @@ public final class AddedVoiceRecording: Identifiable, Equatable, Sendable {
     public let duration: TimeInterval
     /// The waveform of the recording.
     public let waveform: [Float]
+    /// The payload of the recording, in case it has been uploaded to the server already.
+    public let payload: AnyAttachmentPayload?
     
-    public init(url: URL, duration: TimeInterval, waveform: [Float]) {
+    public init(url: URL, duration: TimeInterval, waveform: [Float], payload: AnyAttachmentPayload? = nil) {
         self.url = url
         self.duration = duration
         self.waveform = waveform
+        self.payload = payload
     }
 
     public static func == (lhs: AddedVoiceRecording, rhs: AddedVoiceRecording) -> Bool {
@@ -157,7 +160,8 @@ extension AnyChatMessageAttachment {
         return AddedVoiceRecording(
             url: voiceAttachment.voiceRecordingURL,
             duration: duration,
-            waveform: waveform
+            waveform: waveform,
+            payload: uploadingState == nil ? AnyAttachmentPayload(payload: voiceAttachment.payload) : nil
         )
     }
 }

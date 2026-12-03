@@ -221,19 +221,14 @@ import UIKit
     ///
     /// A channel which is not stored locally is loaded first. When loading it fails, a snack bar shows the error.
     open func edit(_ scheduledMessage: ScheduledMessage) {
-        performAfterActionsDismissal { [weak self] in
-            self?.loadChannelIfNeeded(of: scheduledMessage) { [weak self] controller in
-                // The message may have been sent or deleted while the sheet was closing or the channel was loading.
-                guard let self,
-                      let scheduledMessage = self.current(scheduledMessage, in: self.scheduledMessageListController.scheduledMessages) else {
-                    return
-                }
-                self.editedScheduledMessageChannelController = controller
-                self.editedScheduledMessageThreadController = scheduledMessage.message.parentMessageId.map {
-                    self.chatClient.messageController(cid: scheduledMessage.cid, messageId: $0)
-                }
-                self.editedScheduledMessage = scheduledMessage
+        performWithLoadedChannel(of: scheduledMessage) { [weak self] controller, scheduledMessage in
+            // An edit opened while the channel was loading stays.
+            guard let self, editedScheduledMessage == nil else { return }
+            editedScheduledMessageChannelController = controller
+            editedScheduledMessageThreadController = scheduledMessage.message.parentMessageId.map {
+                self.chatClient.messageController(cid: scheduledMessage.cid, messageId: $0)
             }
+            editedScheduledMessage = scheduledMessage
         }
     }
 
@@ -258,22 +253,15 @@ import UIKit
     ///
     /// A channel which is not stored locally is loaded first. When loading it fails, a snack bar shows the error.
     open func reschedule(_ scheduledMessage: ScheduledMessage) {
-        performAfterActionsDismissal { [weak self] in
-            self?.loadChannelIfNeeded(of: scheduledMessage) { [weak self] controller in
-                // The message may have been sent or deleted while the sheet was closing or the channel was loading.
-                guard let self,
-                      let scheduledMessage = self.current(scheduledMessage, in: self.scheduledMessageListController.scheduledMessages) else {
-                    return
-                }
-                guard scheduledMessage.status == .failed else {
-                    self.rescheduleUsage = nil
-                    self.rescheduledScheduledMessage = scheduledMessage
-                    return
-                }
-                controller.scheduledMessagesUsage { [weak self] result in
-                    self?.rescheduleUsage = try? result.get()
-                    self?.rescheduledScheduledMessage = scheduledMessage
-                }
+        performWithLoadedChannel(of: scheduledMessage) { [weak self] controller, scheduledMessage in
+            guard scheduledMessage.status == .failed else {
+                self?.rescheduleUsage = nil
+                self?.rescheduledScheduledMessage = scheduledMessage
+                return
+            }
+            controller.scheduledMessagesUsage { [weak self] result in
+                self?.rescheduleUsage = try? result.get()
+                self?.rescheduledScheduledMessage = scheduledMessage
             }
         }
     }
@@ -356,6 +344,23 @@ import UIKit
     }
 
     // Alerts and sheets opened by an action would be dropped while the sheet is still being dismissed.
+    // Runs the action with the loaded channel once the view with the actions is dismissed. The message may have been
+    // sent or deleted meanwhile, so the action gets its current value and is skipped without one.
+    private func performWithLoadedChannel(
+        of scheduledMessage: ScheduledMessage,
+        _ action: @escaping @MainActor (ChatChannelController, ScheduledMessage) -> Void
+    ) {
+        performAfterActionsDismissal { [weak self] in
+            self?.loadChannelIfNeeded(of: scheduledMessage) { [weak self] controller in
+                guard let self,
+                      let scheduledMessage = current(scheduledMessage, in: scheduledMessageListController.scheduledMessages) else {
+                    return
+                }
+                action(controller, scheduledMessage)
+            }
+        }
+    }
+
     private func performAfterActionsDismissal(_ action: @escaping @MainActor () -> Void) {
         guard selectedScheduledMessage != nil else {
             action()

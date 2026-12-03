@@ -795,12 +795,6 @@ import SwiftUI
         set { scheduledMessageHandler.editedMessage = newValue }
     }
 
-    /// A Boolean value indicating whether the edited scheduled message was sent while it was edited, which disables
-    /// saving it.
-    public var editedScheduledMessageWasSent: Bool {
-        scheduledMessageHandler.editedMessageWasSent
-    }
-
     /// A Boolean value indicating whether the view for picking a new time for the edited scheduled message is shown.
     /// A failed message whose time has passed needs a new time.
     public var editedScheduledMessageTimeShown: Bool {
@@ -1101,7 +1095,7 @@ import SwiftUI
         )
     }
 
-    func updateComposerAssets(_ assets: TotalAddedAssets) {
+    private func updateComposerAssets(_ assets: TotalAddedAssets) {
         addedRemoteFileURLs = assets.fileAssets.reduce(into: [:]) { result, asset in
             result[asset.url] = asset.payload
         }
@@ -1546,6 +1540,7 @@ import SwiftUI
             snackBarText = L10n.Composer.ScheduledMessagesBanner.sent
             ComposerAccessibilityAnnouncer.announce(L10n.Composer.ScheduledMessagesBanner.sent)
         case .editedMessageSent:
+            validateEditedScheduledMessage()
             showErrorSnackBar(L10n.Composer.ScheduleMessage.Error.alreadySent)
         }
     }
@@ -1601,8 +1596,7 @@ import SwiftUI
         ) { [weak self] error in
             guard let self else { return }
             if let error {
-                isSendingMessage = false
-                showErrorSnackBar(scheduledMessageHandler.editedMessageSaveFailed(error))
+                failScheduling(error)
             } else {
                 updateEditedScheduledMessage(scheduledMessage, scheduledAt: scheduledAt)
             }
@@ -1731,6 +1725,9 @@ final class FileAddedAsset {
             return try AnyAttachmentPayload(localFileURL: file.url, attachmentType: attachmentType)
         }
         attachments += try voiceAssets.map { recording in
+            if let uploadedPayload = recording.payload {
+                return uploadedPayload
+            }
             _ = recording.url.startAccessingSecurityScopedResource()
             var localMetadata = AnyAttachmentLocalMetadata()
             localMetadata.duration = recording.duration
@@ -1783,16 +1780,19 @@ final class FileAddedAsset {
                     group?.leave()
                 }
             case .video:
-                guard let asset = videoAttachmentToAddedAsset(attachment) else { break }
-                addedAssets.mediaAssets.append(asset)
+                if let asset = videoAttachmentToAddedAsset(attachment) {
+                    addedAssets.mediaAssets.append(asset)
+                }
                 group?.leave()
             case .file:
-                guard let fileAsset = fileAttachmentToAddedAsset(attachment) else { break }
-                addedAssets.fileAssets.append(fileAsset)
+                if let fileAsset = fileAttachmentToAddedAsset(attachment) {
+                    addedAssets.fileAssets.append(fileAsset)
+                }
                 group?.leave()
             case .audio:
-                guard let fileAsset = audioAttachmentToAddedAsset(attachment) else { break }
-                addedAssets.fileAssets.append(fileAsset)
+                if let fileAsset = audioAttachmentToAddedAsset(attachment) {
+                    addedAssets.fileAssets.append(fileAsset)
+                }
                 group?.leave()
             case .voiceRecording:
                 if let addedVoiceRecording = attachment.toAddedVoiceRecording() {
@@ -1800,10 +1800,11 @@ final class FileAddedAsset {
                 }
                 group?.leave()
             case .linkPreview, .giphy, .unknown:
-                break
+                group?.leave()
             default:
-                guard let customAttachment = customAttachmentToAddedAsset(attachment) else { break }
-                addedAssets.customAssets.append(customAttachment)
+                if let customAttachment = customAttachmentToAddedAsset(attachment) {
+                    addedAssets.customAssets.append(customAttachment)
+                }
                 group?.leave()
             }
         }
