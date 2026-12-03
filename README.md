@@ -18,6 +18,13 @@ The SwiftUI SDK is built on top of the [StreamChat](https://getstream.io/chat/do
 
 The complete documentation and capabilities of the SwiftUI SDK can be found [here](https://getstream.io/chat/docs/sdk/ios/swiftui/) and you may find our [SwiftUI Chat App tutorial](https://getstream.io/tutorials/swiftui-chat/) helpful as well.
 
+## Quick Links
+
+- [SwiftUI Chat Tutorial](https://getstream.io/tutorials/swiftui-chat/)
+- [AI Agent Skills](https://getstream.io/agent-skills/docs/skills/stream-swift/) for Claude Code, Cursor, and Codex
+- [MCP Server](https://mcp.getstream.io/mcp)
+- [Documentation](https://getstream.io/chat/docs/sdk/ios/swiftui/)
+
 ## Main Features
 
 - **Channel list:** Browse channels and perform actions on them.
