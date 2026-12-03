@@ -65,23 +65,7 @@ public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
         .padding(.top, tokens.spacingXs)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarThemed {
-            ToolbarItem(placement: .navigationBarLeading) {
-                Button(action: onDismiss) {
-                    Image(uiImage: images.close)
-                        .renderingMode(.template)
-                        .foregroundColor(Color(colors.buttonSecondaryText))
-                }
-                .accessibilityLabel(Text(L10n.Alert.Actions.cancel))
-                .accessibilityIdentifier("SheetHeaderCloseButton")
-            }
-
-            ToolbarItem(placement: .principal) {
-                Text(viewModel.title)
-                    .font(fonts.bodyBold)
-                    .foregroundColor(Color(colors.navigationBarTitle))
-                    .accessibilityAddTraits(.isHeader)
-            }
-
+            ScheduledMessageToolbarContent(title: viewModel.title, onDismiss: onDismiss)
             ToolbarItem(placement: .topBarTrailing) {
                 Button { viewModel.confirm() } label: {
                     Image(uiImage: images.whiteCheckmark)

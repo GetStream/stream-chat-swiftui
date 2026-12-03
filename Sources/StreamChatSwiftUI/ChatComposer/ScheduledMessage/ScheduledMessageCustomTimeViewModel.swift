@@ -61,8 +61,6 @@ import StreamChat
         self.quotedMessageId = quotedMessageId
         self.onSchedule = onSchedule
         let (earliestDate, latestDate) = Self.dateLimits(in: channelController.channel)
-        self.earliestDate = earliestDate
-        self.latestDate = latestDate
         if let initialDate = scheduledMessage?.scheduledAt, initialDate > Date() {
             date = min(initialDate, latestDate)
         } else {
@@ -158,6 +156,14 @@ import StreamChat
 
     private var isRescheduling: Bool {
         scheduledMessageId != nil
+    }
+
+    var earliestDate: Date {
+        Self.dateLimits(in: channelController.channel).earliest
+    }
+
+    private var latestDate: Date {
+        Self.dateLimits(in: channelController.channel).latest
     }
 
     // A controller whose channel isn't loaded has no config, so the picker has no limits.
