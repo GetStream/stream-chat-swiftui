@@ -984,12 +984,12 @@ import XCTest
         _ = viewModel.jumpToMessage(messageId: message2.messageId)
 
         // Then
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
             XCTAssertNil(viewModel.highlightedMessageId)
             testExpectation.fulfill()
         }
 
-        wait(for: [testExpectation], timeout: defaultTimeout * 2)
+        wait(for: [testExpectation], timeout: 1.5)
     }
 
     func test_chatChannelVM_jumpToMessage_setsScrolledId() {

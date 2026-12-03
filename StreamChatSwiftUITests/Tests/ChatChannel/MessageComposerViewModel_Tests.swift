@@ -3095,7 +3095,7 @@ import XCTest
         )
 
         XCTAssertEqual(viewModel.scheduledMessagesBannerState, .single(scheduledAt: date))
-        XCTAssertEqual(viewModel.scheduledMessageListParentMessageId, messageController.messageId)
+        XCTAssertEqual(viewModel.scheduledMessageHandler.listParentMessageId, messageController.messageId)
     }
 
     func test_scheduledMessagesBannerState_inAThread_whenTheChannelLimitIsReached_showsTheChannel() {
@@ -3110,7 +3110,7 @@ import XCTest
         )
 
         XCTAssertEqual(viewModel.scheduledMessagesBannerState, .limitReached(count: 2, limit: 2))
-        XCTAssertNil(viewModel.scheduledMessageListParentMessageId)
+        XCTAssertNil(viewModel.scheduledMessageHandler.listParentMessageId)
     }
 
     func test_scheduledMessagesBannerState_whileSuggestionsAreShown_isNil() {
@@ -3121,20 +3121,14 @@ import XCTest
         XCTAssertNil(viewModel.scheduledMessagesBannerState)
     }
 
-    func test_scheduledMessagesBannerState_whileRecording_isNil() {
+    func test_scheduledMessagesBannerState_whileRecordingOrLocked_isNil() {
         let viewModel = makeBannerViewModel(scheduledMessages: [.mock(status: .scheduled)])
 
-        viewModel.recordingState = .recording
+        for state in [VoiceRecordingState.recording, .locked] {
+            viewModel.recordingState = state
 
-        XCTAssertNil(viewModel.scheduledMessagesBannerState)
-    }
-
-    func test_scheduledMessagesBannerState_whenTheRecordingIsLocked_isNil() {
-        let viewModel = makeBannerViewModel(scheduledMessages: [.mock(status: .scheduled)])
-
-        viewModel.recordingState = .locked
-
-        XCTAssertNil(viewModel.scheduledMessagesBannerState)
+            XCTAssertNil(viewModel.scheduledMessagesBannerState)
+        }
     }
 
     func test_scheduledMessagesBannerState_followsTheChannel() {

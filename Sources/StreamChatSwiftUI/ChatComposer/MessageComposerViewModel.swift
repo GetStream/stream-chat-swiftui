@@ -181,9 +181,7 @@ import SwiftUI
     @Published public private(set) var isSendingMessage = false
 
     public let channelController: ChatChannelController
-    public var messageController: ChatMessageController? {
-        didSet { scheduledMessageHandler.threadId = messageController?.messageId }
-    }
+    public var messageController: ChatMessageController?
 
     public let eventsController: EventsController
     public var quotedMessage: Binding<ChatMessage?>?
@@ -780,20 +778,13 @@ import SwiftUI
     /// or the voice recording lock are shown.
     public var scheduledMessagesBannerState: ScheduledMessagesBannerState? {
         // The voice recording lock floats where the banner is.
-        let isRecording = recordingState.isRecording || recordingState.isLockedOrStopped
-        return showSuggestionsOverlay || isRecording ? nil : scheduledMessageHandler.bannerState
+        showSuggestionsOverlay || !recordingState.showsComposer ? nil : scheduledMessageHandler.bannerState
     }
 
     /// A Boolean value indicating whether the scheduled message list opened from the banner is shown.
     public var scheduledMessageListShown: Bool {
         get { scheduledMessageHandler.listShown }
         set { scheduledMessageHandler.listShown = newValue }
-    }
-
-    /// The thread whose scheduled replies the list opened from the banner shows, `nil` for all the scheduled
-    /// messages of the channel.
-    var scheduledMessageListParentMessageId: MessageId? {
-        scheduledMessageHandler.listParentMessageId
     }
 
     func makeScheduledMessageListViewModel() -> ScheduledMessageListViewModel? {
@@ -810,10 +801,7 @@ import SwiftUI
         scheduledMessageHandler.snackBarActionTitle(for: snackBarText)
     }
 
-    /// Called when the action button of the snack bar is tapped.
-    ///
-    /// By default it scrolls the message list to the scheduled message that was just sent.
-    open func snackBarActionTapped() {
+    func snackBarActionTapped() {
         scheduledMessageHandler.jumpToSentMessage()
     }
 

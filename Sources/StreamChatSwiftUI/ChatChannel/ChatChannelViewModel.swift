@@ -421,7 +421,7 @@ import SwiftUI
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
             self?.highlightedMessageId = messageId
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in
             withAnimation {
                 self?.highlightedMessageId = nil
             }

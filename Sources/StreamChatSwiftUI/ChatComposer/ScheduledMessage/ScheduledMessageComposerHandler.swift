@@ -30,7 +30,7 @@ import StreamChat
 
     private let channelController: ChatChannelController
     // The thread of the composer, `nil` in the channel.
-    var threadId: MessageId?
+    private let threadId: MessageId?
     private var sentMessageId: MessageId?
 
     init(channelController: ChatChannelController, threadId: MessageId?) {
