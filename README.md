@@ -10,20 +10,32 @@
 
 ## SwiftUI StreamChat SDK
 
-We have redesigned the SwiftUI SDK with a new modern look, a unified design system, cleaner API and many other improvements. The new major v5 version is available since April, 2026. To learn more, check our [v5 docs](https://getstream.io/chat/docs/sdk/ios/).
-
-If you are still using our previous version, the v4 releases are available [here](https://github.com/GetStream/stream-chat-swiftui/releases).
-
 The SwiftUI SDK is built on top of the [StreamChat](https://getstream.io/chat/docs/ios-swift/?language=swift) framework and it's a SwiftUI alternative to the [StreamChatUI](https://getstream.io/chat/docs/sdk/ios/) SDK. It's built completely in SwiftUI, using declarative patterns, that will be familiar to developers working with SwiftUI. The SDK includes an extensive set of performant and customizable UI components which allow you to get started quickly with little to no plumbing required.
 
-The complete documentation and capabilities of the SwiftUI SDK can be found [here](https://getstream.io/chat/docs/sdk/ios/swiftui/) and you may find our [SwiftUI Chat App tutorial](https://getstream.io/tutorials/swiftui-chat/) helpful as well.
+The complete documentation and capabilities of the SwiftUI SDK can be found [here](https://getstream.io/chat/docs/sdk/ios/swiftui/getting-started/) and you may find our [SwiftUI Chat App tutorial](https://getstream.io/tutorials/swiftui-chat/) helpful as well.
+
+## Current Version
+
+**v5** is the current major version. Available since April 2026, it brings a new modern look, a unified design system, a cleaner API and many other improvements. Read the [v5 documentation](https://getstream.io/chat/docs/sdk/ios/), find the latest release on the [releases page](https://github.com/GetStream/stream-chat-swiftui/releases), and follow the [migration guide](https://getstream.io/chat/docs/sdk/ios/guides/migrating-from-4-to-5/) to upgrade from v4. If you are still using v4, its releases are on the same page.
+
+Newer features include:
+
+- **Polls**: create polls, vote and show the results in the message list
+- **Pinned messages**: pin messages and list a channel's pinned messages
+- **Voice messages**: record, send and play back voice recordings
+- **Threads**: reply in threads and browse them in a thread list
+- **Drafts**: keep unsent messages and replies as drafts
+- **Message reminders**: show when a message has a reminder set
+- **Delivery and read receipts**: show when a message was delivered and read
+- **Message translation**: translate messages automatically into each user's language
+- **AI components**: SwiftUI views for AI assistants (streaming responses, reasoning and tool call steps), in the StreamChatAI module of [stream-chat-swift](https://github.com/GetStream/stream-chat-swift)
 
 ## Quick Links
 
 - [SwiftUI Chat Tutorial](https://getstream.io/tutorials/swiftui-chat/)
 - [AI Agent Skills](https://getstream.io/agent-skills/docs/skills/stream-swift/) for Claude Code, Cursor, and Codex
 - [MCP Server](https://mcp.getstream.io/mcp)
-- [Documentation](https://getstream.io/chat/docs/sdk/ios/swiftui/)
+- [Documentation](https://getstream.io/chat/docs/sdk/ios/swiftui/getting-started/)
 
 ## Main Features
 
