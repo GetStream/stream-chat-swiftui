@@ -157,38 +157,39 @@ import XCTest
         XCTAssertTrue(text.text.hasSuffix("…"))
     }
 
-    // MARK: - Can Request Transcript
+    func test_transcriptText_whenLimitIsNegative_cutsEverything() {
+        let text = VoiceTranscriptText("Hello there", characterLimit: -1)
 
-    func test_canRequestVoiceTranscript_whenVoiceRecordingHasNoTranscript_isTrue() {
-        let message = makeVoiceMessage(transcript: nil, isSentByCurrentUser: false)
-
-        XCTAssertTrue(message.canRequestVoiceTranscript)
+        XCTAssertEqual(text.text, "…")
+        XCTAssertTrue(text.isTruncated)
     }
 
-    func test_canRequestVoiceTranscript_whenVoiceRecordingHasTranscript_isFalse() {
-        let transcripts: [VoiceTranscript] = [
-            VoiceTranscript(status: .pending),
-            VoiceTranscript(status: .completed, text: "Hello"),
-            VoiceTranscript(status: .failed, failureReason: .unavailable)
+    func test_messageListConfig_voiceTranscriptCharacterLimit_isNeverNegative() {
+        XCTAssertEqual(MessageListConfig().voiceTranscriptCharacterLimit, 400)
+        XCTAssertEqual(MessageListConfig(voiceTranscriptCharacterLimit: 20).voiceTranscriptCharacterLimit, 20)
+        XCTAssertEqual(MessageListConfig(voiceTranscriptCharacterLimit: -5).voiceTranscriptCharacterLimit, 0)
+    }
+
+    // MARK: - Display State
+
+    func test_displayState_withoutTranscript_isTranscribe() {
+        XCTAssertEqual(VoiceTranscriptDisplayState(transcript: nil), .transcribe)
+    }
+
+    func test_displayState_mapsTheTranscript() {
+        let cases: [(VoiceTranscript, VoiceTranscriptDisplayState)] = [
+            (VoiceTranscript(status: .pending), .transcribing),
+            (VoiceTranscript(status: .failed, failureReason: .tooLarge), .unavailable),
+            (VoiceTranscript(status: .completed, text: "  "), .noSpeech),
+            (VoiceTranscript(status: .completed), .noSpeech),
+            (VoiceTranscript(status: .completed, text: " Hello\n"), .text("Hello")),
+            (VoiceTranscript(status: "processing", text: "Hello"), .text("Hello")),
+            (VoiceTranscript(status: "processing"), .unavailable)
         ]
 
-        for transcript in transcripts {
-            let message = makeVoiceMessage(transcript: transcript, isSentByCurrentUser: false)
-
-            XCTAssertFalse(message.canRequestVoiceTranscript, "\(transcript.status.rawValue)")
+        for (transcript, expectedState) in cases {
+            XCTAssertEqual(VoiceTranscriptDisplayState(transcript: transcript), expectedState, transcript.status.rawValue)
         }
-    }
-
-    func test_canRequestVoiceTranscript_whenMessageIsNotSent_isFalse() {
-        let message = makeVoiceMessage(transcript: nil, isSentByCurrentUser: true, localState: .pendingSend)
-
-        XCTAssertFalse(message.canRequestVoiceTranscript)
-    }
-
-    func test_canRequestVoiceTranscript_whenMessageHasNoVoiceRecording_isFalse() {
-        let message = ChatMessage.mock(id: .unique, cid: .unique, text: "Hello", author: .mock(id: .unique))
-
-        XCTAssertFalse(message.canRequestVoiceTranscript)
     }
 
     // MARK: - Private
@@ -196,8 +197,7 @@ import XCTest
     private func makeVoiceMessage(
         text: String = "",
         transcript: VoiceTranscript?,
-        isSentByCurrentUser: Bool,
-        localState: LocalMessageState? = nil
+        isSentByCurrentUser: Bool
     ) -> ChatMessage {
         ChatMessage.mock(
             id: .unique,
@@ -205,7 +205,6 @@ import XCTest
             text: text,
             author: .mock(id: .unique),
             attachments: ChatChannelTestHelpers.voiceRecordingAttachments(count: 1, voiceTranscript: transcript),
-            localState: localState,
             isSentByCurrentUser: isSentByCurrentUser
         )
     }
@@ -218,17 +217,13 @@ import XCTest
         file: StaticString = #filePath,
         function: String = #function
     ) {
-        let messageViewModel = MessageViewModel(
-            message: message,
-            channel: .mockDMChannel(ownCapabilities: canTranscribe ? [.transcribeVoiceMessage] : [])
-        )
         let view = MessageView(
             factory: DefaultViewFactory.shared,
             message: message,
             contentWidth: defaultScreenSize.width,
             isFirst: true,
             scrolledId: .constant(nil),
-            messageViewModel: messageViewModel
+            channel: .mockDMChannel(ownCapabilities: canTranscribe ? [.transcribeVoiceMessage] : [])
         )
         .frame(width: defaultScreenSize.width, height: height)
         .padding()

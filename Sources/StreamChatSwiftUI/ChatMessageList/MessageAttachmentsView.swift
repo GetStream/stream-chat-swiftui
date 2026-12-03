@@ -18,7 +18,7 @@ public struct MessageAttachmentsView<Factory: ViewFactory>: View {
     let width: CGFloat
     let isFirst: Bool
     let translationLanguage: TranslationLanguage?
-    let messageViewModel: MessageViewModel?
+    let channel: ChatChannel?
     @Binding var scrolledId: String?
 
     public init(
@@ -28,14 +28,14 @@ public struct MessageAttachmentsView<Factory: ViewFactory>: View {
         isFirst: Bool,
         scrolledId: Binding<String?>,
         translationLanguage: TranslationLanguage? = nil,
-        messageViewModel: MessageViewModel? = nil
+        channel: ChatChannel? = nil
     ) {
         self.factory = factory
         self.message = message
         self.width = width
         self.isFirst = isFirst
         self.translationLanguage = translationLanguage
-        self.messageViewModel = messageViewModel
+        self.channel = channel
         self._scrolledId = scrolledId
     }
 
@@ -110,7 +110,7 @@ public struct MessageAttachmentsView<Factory: ViewFactory>: View {
                             isFirst: isFirst,
                             availableWidth: width,
                             scrolledId: $scrolledId,
-                            messageViewModel: messageViewModel
+                            channel: channel
                         )
                     )
                 }

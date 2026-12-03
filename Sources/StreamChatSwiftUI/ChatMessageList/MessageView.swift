@@ -17,8 +17,8 @@ public struct MessageView<Factory: ViewFactory>: View {
     public var contentWidth: CGFloat
     public var isFirst: Bool
     public var translationLanguage: TranslationLanguage?
-    /// The view model of the message, used by attachments that act on the message.
-    public var messageViewModel: MessageViewModel?
+    /// The channel of the message, used by attachments that depend on the current user's capabilities.
+    public var channel: ChatChannel?
     @Binding public var scrolledId: String?
 
     public init(
@@ -28,14 +28,14 @@ public struct MessageView<Factory: ViewFactory>: View {
         isFirst: Bool,
         scrolledId: Binding<String?>,
         translationLanguage: TranslationLanguage? = nil,
-        messageViewModel: MessageViewModel? = nil
+        channel: ChatChannel? = nil
     ) {
         self.factory = factory
         self.message = message
         self.contentWidth = contentWidth
         self.isFirst = isFirst
         self.translationLanguage = translationLanguage
-        self.messageViewModel = messageViewModel
+        self.channel = channel
         _scrolledId = scrolledId
     }
 
@@ -85,7 +85,7 @@ public struct MessageView<Factory: ViewFactory>: View {
                         availableWidth: contentWidth,
                         scrolledId: $scrolledId,
                         translationLanguage: translationLanguage,
-                        messageViewModel: messageViewModel
+                        channel: channel
                     )
                 )
             } else {

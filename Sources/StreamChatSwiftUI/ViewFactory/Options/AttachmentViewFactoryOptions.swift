@@ -162,21 +162,23 @@ public final class VoiceRecordingViewOptions: Sendable {
     public let availableWidth: CGFloat
     /// Binding to the currently scrolled message ID.
     public let scrolledId: Binding<String?>
-    /// The view model of the message, used to request transcripts of its voice recordings.
-    public let messageViewModel: MessageViewModel?
+    /// The channel of the message, used to check if the current user can request transcripts.
+    ///
+    /// Transcripts can't be requested when it is `nil`.
+    public let channel: ChatChannel?
     
     public init(
         message: ChatMessage,
         isFirst: Bool,
         availableWidth: CGFloat,
         scrolledId: Binding<String?>,
-        messageViewModel: MessageViewModel? = nil
+        channel: ChatChannel? = nil
     ) {
         self.message = message
         self.isFirst = isFirst
         self.availableWidth = availableWidth
         self.scrolledId = scrolledId
-        self.messageViewModel = messageViewModel
+        self.channel = channel
     }
 }
 
@@ -187,22 +189,23 @@ public final class VoiceRecordingTranscriptViewOptions: Sendable {
     /// The message containing the voice recording.
     public let message: ChatMessage
     /// The voice recording the transcript belongs to.
+    ///
+    /// Its transcript is `attachment.payload.voiceTranscript`, `nil` when it has none yet and one can be requested.
     public let attachment: ChatMessageVoiceRecordingAttachment
-    /// The transcript of the voice recording, `nil` when it has none yet and one can be requested.
-    public let transcript: VoiceTranscript?
-    /// Requests a transcript of the voice recordings of the message.
-    public let onTranscribe: @MainActor () -> Void
+    /// Requests transcripts of the voice recordings of the message that have none.
+    ///
+    /// The completion is called with the error when the request fails, so it can be handled in your own way.
+    /// The default view only logs it.
+    public let transcribe: @MainActor (_ completion: @escaping @MainActor (Error?) -> Void) -> Void
 
     public init(
         message: ChatMessage,
         attachment: ChatMessageVoiceRecordingAttachment,
-        transcript: VoiceTranscript?,
-        onTranscribe: @escaping @MainActor () -> Void
+        transcribe: @escaping @MainActor (_ completion: @escaping @MainActor (Error?) -> Void) -> Void
     ) {
         self.message = message
         self.attachment = attachment
-        self.transcript = transcript
-        self.onTranscribe = onTranscribe
+        self.transcribe = transcribe
     }
 }
 
@@ -246,8 +249,8 @@ public final class MessageAttachmentsViewOptions: Sendable {
     public let scrolledId: Binding<String?>
     /// The translation language to apply, or `nil` to show the original text.
     public let translationLanguage: TranslationLanguage?
-    /// The view model of the message, used by attachments that act on the message.
-    public let messageViewModel: MessageViewModel?
+    /// The channel of the message, used by attachments that depend on the current user's capabilities.
+    public let channel: ChatChannel?
 
     public init(
         message: ChatMessage,
@@ -255,14 +258,14 @@ public final class MessageAttachmentsViewOptions: Sendable {
         availableWidth: CGFloat,
         scrolledId: Binding<String?>,
         translationLanguage: TranslationLanguage?,
-        messageViewModel: MessageViewModel? = nil
+        channel: ChatChannel? = nil
     ) {
         self.message = message
         self.isFirst = isFirst
         self.availableWidth = availableWidth
         self.scrolledId = scrolledId
         self.translationLanguage = translationLanguage
-        self.messageViewModel = messageViewModel
+        self.channel = channel
     }
 }
 

@@ -10,12 +10,13 @@ public struct VoiceRecordingContainerView<Factory: ViewFactory>: View {
     @Injected(\.images) var images
     @Injected(\.tokens) var tokens
     @Injected(\.utils) var utils
+    @Injected(\.chatClient) private var chatClient
     
     let factory: Factory
     let message: ChatMessage
     let width: CGFloat
     let isFirst: Bool
-    let messageViewModel: MessageViewModel?
+    let channel: ChatChannel?
     @Binding var scrolledId: String?
     
     @ObservedObject var handler: AudioSessionHandler
@@ -26,18 +27,19 @@ public struct VoiceRecordingContainerView<Factory: ViewFactory>: View {
         width: CGFloat,
         isFirst: Bool,
         scrolledId: Binding<String?>,
-        messageViewModel: MessageViewModel? = nil
+        channel: ChatChannel? = nil
     ) {
         self.factory = factory
         self.message = message
         self.width = width
         self.isFirst = isFirst
-        self.messageViewModel = messageViewModel
+        self.channel = channel
         _scrolledId = scrolledId
         _handler = ObservedObject(wrappedValue: InjectedValues[\.utils].audioSessionHandler)
     }
     
     public var body: some View {
+        let canTranscribe = self.canTranscribe
         VStack(spacing: tokens.spacingXxxs) {
             ForEach(message.voiceRecordingAttachments) { attachment in
                 VStack(alignment: .leading, spacing: 0) {
@@ -53,13 +55,7 @@ public struct VoiceRecordingContainerView<Factory: ViewFactory>: View {
                             duration: attachment.payload.duration ?? 0
                         )
                     )
-                    if let messageViewModel {
-                        MessageViewModelObserver(messageViewModel: messageViewModel) { messageViewModel in
-                            transcriptView(for: attachment, canTranscribe: messageViewModel.canTranscribeVoiceRecordings)
-                        }
-                    } else {
-                        transcriptView(for: attachment, canTranscribe: false)
-                    }
+                    transcriptView(for: attachment, canTranscribe: canTranscribe)
                 }
                 .modifier(
                     factory.styles.makeMessageAttachmentItemViewModifier(
@@ -89,12 +85,25 @@ public struct VoiceRecordingContainerView<Factory: ViewFactory>: View {
                 options: VoiceRecordingTranscriptViewOptions(
                     message: message,
                     attachment: attachment,
-                    transcript: attachment.payload.voiceTranscript,
-                    onTranscribe: { messageViewModel?.transcribeVoiceRecordings() }
+                    transcribe: transcribe(completion:)
                 )
             )
             .padding(.top, tokens.spacingXxxs)
         }
+    }
+
+    private var canTranscribe: Bool {
+        channel?.canRequestVoiceTranscript(for: message) ?? false
+    }
+
+    private func transcribe(completion: @escaping @MainActor (Error?) -> Void) {
+        guard let cid = message.cid ?? channel?.cid else {
+            completion(ClientError("The message \(message.id) has no channel id."))
+            return
+        }
+        chatClient
+            .messageController(cid: cid, messageId: message.id)
+            .transcribe(completion: completion)
     }
 
     private func voiceMessageAccessibilityLabel(duration: TimeInterval) -> String {
@@ -104,17 +113,6 @@ public struct VoiceRecordingContainerView<Factory: ViewFactory>: View {
                 duration: utils.messageAccessibilityFormatter.duration(from: duration)
             )
         )
-    }
-}
-
-/// Redraws its content when the message view model changes, which happens after the message passed to the
-/// parent view, so the content does not read a stale state.
-private struct MessageViewModelObserver<Content: View>: View {
-    @ObservedObject var messageViewModel: MessageViewModel
-    let content: (MessageViewModel) -> Content
-
-    var body: some View {
-        content(messageViewModel)
     }
 }
 

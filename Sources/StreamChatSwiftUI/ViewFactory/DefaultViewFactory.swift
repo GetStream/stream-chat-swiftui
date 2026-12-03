@@ -309,7 +309,7 @@ extension ViewFactory {
             isFirst: options.isFirst,
             scrolledId: options.scrolledId,
             translationLanguage: options.translationLanguage,
-            messageViewModel: options.messageViewModel
+            channel: options.channel
         )
     }
 
@@ -673,7 +673,7 @@ extension ViewFactory {
             width: min(options.availableWidth, utils.messageListConfig.attachmentPreviewWidth),
             isFirst: options.isFirst,
             scrolledId: options.scrolledId,
-            messageViewModel: options.messageViewModel
+            channel: options.channel
         )
     }
 
@@ -681,9 +681,15 @@ extension ViewFactory {
         options: VoiceRecordingTranscriptViewOptions
     ) -> some View {
         VoiceRecordingTranscriptView(
-            transcript: options.transcript,
+            transcript: options.attachment.payload.voiceTranscript,
             isSentByCurrentUser: options.message.isSentByCurrentUser,
-            onTranscribe: options.onTranscribe
+            onTranscribe: {
+                let messageId = options.message.id
+                options.transcribe { error in
+                    guard let error, !(error is ClientError.MessageAlreadyTranscribed) else { return }
+                    log.error("Failed to transcribe the voice recordings of message \(messageId): \(error)")
+                }
+            }
         )
     }
 

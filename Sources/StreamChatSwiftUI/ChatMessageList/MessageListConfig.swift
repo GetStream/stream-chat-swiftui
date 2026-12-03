@@ -43,7 +43,8 @@ import SwiftUI
         videoAttachmentCachingPolicy: VideoAttachmentCachingPolicy? = nil,
         navigationBarDisplayMode: NavigationBarItem.TitleDisplayMode = .inline,
         supportedMessageActions: @escaping @MainActor (SupportedMessageActionsOptions) -> [MessageAction] = { MessageAction.defaultActions(for: $0) },
-        shouldMessagesStartAtTheTop: Bool = false
+        shouldMessagesStartAtTheTop: Bool = false,
+        voiceTranscriptCharacterLimit: Int = 400
     ) {
         self.messageListType = messageListType
         self.typingIndicatorPlacement = typingIndicatorPlacement
@@ -80,6 +81,7 @@ import SwiftUI
         self.navigationBarDisplayMode = navigationBarDisplayMode
         self.supportedMessageActions = supportedMessageActions
         self.shouldMessagesStartAtTheTop = shouldMessagesStartAtTheTop
+        self.voiceTranscriptCharacterLimit = max(0, voiceTranscriptCharacterLimit)
     }
 
     public let messageListType: MessageListType
@@ -155,6 +157,11 @@ import SwiftUI
     /// A boolean value that determines whether the messages should start at the top
     /// of the list when there are few messages. By default it is `false`.
     public let shouldMessagesStartAtTheTop: Bool
+
+    /// The number of characters of a voice recording transcript shown in the message list. By default it is `400`.
+    ///
+    /// A longer transcript is cut at the last whole word within the limit, and the full transcript opens in a sheet.
+    public let voiceTranscriptCharacterLimit: Int
 }
 
 /// Contains information about the message paddings.

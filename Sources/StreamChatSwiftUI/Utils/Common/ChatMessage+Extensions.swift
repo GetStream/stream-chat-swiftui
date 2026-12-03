@@ -264,11 +264,3 @@ extension TranslationLanguage {
         Locale.current.localizedString(forLanguageCode: languageCode)
     }
 }
-
-extension ChatMessage {
-    /// Whether the message has a sent voice recording that has not been transcribed yet.
-    var canRequestVoiceTranscript: Bool {
-        guard localState == nil, type == .regular || type == .reply, !isDeleted else { return false }
-        return voiceRecordingAttachments.contains { $0.payload.voiceTranscript == nil }
-    }
-}

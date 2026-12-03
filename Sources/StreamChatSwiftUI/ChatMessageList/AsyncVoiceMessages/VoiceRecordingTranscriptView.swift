@@ -8,17 +8,17 @@ import SwiftUI
 /// Shows the transcript of a voice recording under its player.
 ///
 /// Without a transcript, it shows a link that requests one.
-/// A long transcript is cut at the last whole word within the character limit,
-/// and the full transcript opens in a sheet.
+/// A transcript longer than ``MessageListConfig/voiceTranscriptCharacterLimit`` is cut at the last whole word
+/// within the limit, and the full transcript opens in a sheet.
 public struct VoiceRecordingTranscriptView: View {
     @Injected(\.colors) private var colors
     @Injected(\.fonts) private var fonts
     @Injected(\.images) private var images
     @Injected(\.tokens) private var tokens
+    @Injected(\.utils) private var utils
 
     let transcript: VoiceTranscript?
     let isSentByCurrentUser: Bool
-    let characterLimit: Int
     let onTranscribe: @MainActor () -> Void
 
     @State private var isFullTranscriptShown = false
@@ -26,44 +26,53 @@ public struct VoiceRecordingTranscriptView: View {
     public init(
         transcript: VoiceTranscript?,
         isSentByCurrentUser: Bool,
-        characterLimit: Int = 400,
         onTranscribe: @escaping @MainActor () -> Void = {}
     ) {
         self.transcript = transcript
         self.isSentByCurrentUser = isSentByCurrentUser
-        self.characterLimit = characterLimit
         self.onTranscribe = onTranscribe
     }
 
     public var body: some View {
-        content
+        content(for: VoiceTranscriptDisplayState(transcript: transcript))
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(tokens.spacingXxs)
-            .sheet(isPresented: $isFullTranscriptShown) {
-                if let text = transcriptText {
-                    VoiceRecordingFullTranscriptView(text: text)
-                }
-            }
     }
 
     @ViewBuilder
-    private var content: some View {
-        if let transcript {
+    private func content(for state: VoiceTranscriptDisplayState) -> some View {
+        switch state {
+        case .transcribe:
+            transcribeButton
+        case .transcribing:
+            header(
+                title: L10n.Message.VoiceRecording.Transcript.transcribing,
+                font: fonts.footnoteBold,
+                color: textColor,
+                iconColor: Color(colors.textSecondary),
+                shimmers: true
+            )
+        case .unavailable:
+            statusHeader(title: L10n.Message.VoiceRecording.Transcript.unavailable)
+        case .noSpeech:
+            statusHeader(title: L10n.Message.VoiceRecording.Transcript.noSpeech)
+        case let .text(text):
+            let shownText = VoiceTranscriptText(text, characterLimit: utils.messageListConfig.voiceTranscriptCharacterLimit)
             VStack(alignment: .leading, spacing: tokens.spacingXxs) {
-                header(for: transcript)
-                if let text = transcriptText {
-                    let shownText = VoiceTranscriptText(text, characterLimit: characterLimit)
-                    Text(shownText.text)
-                        .font(fonts.footnote)
-                        .foregroundColor(textColor)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if shownText.isTruncated {
-                        viewFullTranscriptButton
-                    }
+                header(
+                    title: L10n.Message.VoiceRecording.Transcript.title,
+                    font: fonts.footnoteBold,
+                    color: textColor,
+                    iconColor: textColor
+                )
+                Text(shownText.text)
+                    .font(fonts.footnote)
+                    .foregroundColor(textColor)
+                    .fixedSize(horizontal: false, vertical: true)
+                if shownText.isTruncated {
+                    viewFullTranscriptButton(text: text)
                 }
             }
-        } else {
-            transcribeButton
         }
     }
 
@@ -86,32 +95,42 @@ public struct VoiceRecordingTranscriptView: View {
 
     // MARK: - Header
 
-    private func header(for transcript: VoiceTranscript) -> some View {
+    private func statusHeader(title: String) -> some View {
+        header(
+            title: title,
+            font: fonts.footnote,
+            color: Color(colors.textTertiary),
+            iconColor: Color(colors.textTertiary)
+        )
+    }
+
+    private func header(
+        title: String,
+        font: Font,
+        color: Color,
+        iconColor: Color,
+        shimmers: Bool = false
+    ) -> some View {
         HStack(spacing: tokens.spacingXxs) {
             Image(uiImage: images.voiceTranscript)
                 .renderingMode(.template)
-                .foregroundColor(headerIconColor)
+                .foregroundColor(iconColor)
                 .accessibilityHidden(true)
-            headerTitleView(for: transcript)
+            if shimmers {
+                Text(title)
+                    .font(font)
+                    .foregroundColor(color)
+                    .shimmering()
+            } else {
+                Text(title)
+                    .font(font)
+                    .foregroundColor(color)
+            }
         }
         .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder
-    private func headerTitleView(for transcript: VoiceTranscript) -> some View {
-        if isTranscribing {
-            Text(headerTitle(for: transcript))
-                .font(fonts.footnoteBold)
-                .foregroundColor(textColor)
-                .shimmering()
-        } else {
-            Text(headerTitle(for: transcript))
-                .font(isStatusOnly ? fonts.footnote : fonts.footnoteBold)
-                .foregroundColor(headerColor)
-        }
-    }
-
-    private var viewFullTranscriptButton: some View {
+    private func viewFullTranscriptButton(text: String) -> some View {
         Button {
             isFullTranscriptShown = true
         } label: {
@@ -120,51 +139,45 @@ public struct VoiceRecordingTranscriptView: View {
                 .foregroundColor(Color(colors.chatTextLink))
         }
         .buttonStyle(.plain)
-    }
-
-    // MARK: - State
-
-    /// The text shown under the header, `nil` while there is nothing to read.
-    private var transcriptText: String? {
-        guard let transcript, transcript.status != .pending, transcript.status != .failed else { return nil }
-        guard let text = transcript.text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else {
-            return nil
-        }
-        return text
-    }
-
-    /// Whether the header shows a status instead of introducing the text.
-    private var isStatusOnly: Bool {
-        transcriptText == nil
-    }
-
-    private var isTranscribing: Bool {
-        transcript?.status == .pending
-    }
-
-    private func headerTitle(for transcript: VoiceTranscript) -> String {
-        switch transcript.status {
-        case .pending:
-            return L10n.Message.VoiceRecording.Transcript.transcribing
-        case .failed:
-            return L10n.Message.VoiceRecording.Transcript.unavailable
-        default:
-            return transcriptText == nil
-                ? L10n.Message.VoiceRecording.Transcript.noSpeech
-                : L10n.Message.VoiceRecording.Transcript.title
+        .sheet(isPresented: $isFullTranscriptShown) {
+            VoiceRecordingFullTranscriptView(text: text)
         }
     }
 
     private var textColor: Color {
         Color(isSentByCurrentUser ? colors.chatTextOutgoing : colors.chatTextIncoming)
     }
+}
 
-    private var headerColor: Color {
-        isStatusOnly ? Color(colors.textTertiary) : textColor
-    }
+/// What the transcript view shows for a transcript.
+enum VoiceTranscriptDisplayState: Equatable {
+    /// There is no transcript, so one can be requested.
+    case transcribe
+    case transcribing
+    case unavailable
+    case noSpeech
+    /// The transcribed text, without leading and trailing whitespace.
+    case text(String)
 
-    private var headerIconColor: Color {
-        isTranscribing ? Color(colors.textSecondary) : headerColor
+    init(transcript: VoiceTranscript?) {
+        guard let transcript else {
+            self = .transcribe
+            return
+        }
+        switch transcript.status {
+        case .pending:
+            self = .transcribing
+        case .failed:
+            self = .unavailable
+        case .completed where transcript.hasNoSpeech:
+            self = .noSpeech
+        default:
+            if let text = transcript.text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty {
+                self = .text(text)
+            } else {
+                self = .unavailable
+            }
+        }
     }
 }
 
@@ -174,12 +187,14 @@ struct VoiceTranscriptText {
     let isTruncated: Bool
 
     init(_ text: String, characterLimit: Int) {
-        guard text.count > characterLimit else {
+        guard
+            let cutIndex = text.index(text.startIndex, offsetBy: max(0, characterLimit), limitedBy: text.endIndex),
+            cutIndex < text.endIndex
+        else {
             self.text = text
             isTruncated = false
             return
         }
-        let cutIndex = text.index(text.startIndex, offsetBy: characterLimit)
         var kept = text[..<cutIndex]
         if !text[cutIndex].isWhitespace, let lastWhitespace = kept.lastIndex(where: \.isWhitespace) {
             kept = kept[..<lastWhitespace]

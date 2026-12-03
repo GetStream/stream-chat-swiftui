@@ -16,10 +16,6 @@ import StreamChat
     @Published public var usesScrollView: Bool = false
     public let isInThread: Bool
     private var cancellables = Set<AnyCancellable>()
-    lazy var messageController: ChatMessageController = chatClient.messageController(
-        cid: channel.cid,
-        messageId: message.id
-    )
 
     public init(
         message: ChatMessage,
@@ -49,25 +45,10 @@ import StreamChat
         utils.originalTranslationsStore.hideOriginalText(for: message.id)
     }
 
-    /// Request transcripts of the voice recordings of the message that have none.
-    public func transcribeVoiceRecordings() {
-        let messageId = message.id
-        messageController.transcribe { error in
-            guard let error, !(error is ClientError.MessageAlreadyTranscribed) else { return }
-            log.error("Failed to transcribe the voice recordings of message \(messageId): \(error)")
-            NotificationCenter.default.post(name: .showChannelAlertBannerNotification, object: nil)
-        }
-    }
-
     // MARK: - Outputs
 
     public var originalTextShown: Bool {
         utils.originalTranslationsStore.shouldShowOriginalText(for: message.id)
-    }
-
-    /// Whether the current user can request transcripts of the voice recordings of the message.
-    public var canTranscribeVoiceRecordings: Bool {
-        channel.canTranscribeVoiceMessage && message.canRequestVoiceTranscript
     }
 
     public var systemMessageShown: Bool {
