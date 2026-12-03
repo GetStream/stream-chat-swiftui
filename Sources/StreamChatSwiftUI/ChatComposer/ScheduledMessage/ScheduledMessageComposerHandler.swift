@@ -12,7 +12,7 @@ import StreamChat
     @Published var actionsShown = false
     @Published var customTimeShown = false
     @Published var listShown = false
-    @Published private(set) var usage: ScheduledMessagesUsage?
+    private(set) var usage: ScheduledMessagesUsage?
     @Published private(set) var bannerState: ScheduledMessagesBannerState? {
         didSet {
             // A message that fails at its send time is only shown in the banner otherwise.
