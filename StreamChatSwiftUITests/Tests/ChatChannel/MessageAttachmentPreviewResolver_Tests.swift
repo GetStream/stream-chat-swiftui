@@ -11,6 +11,39 @@ import XCTest
 @MainActor class MessageAttachmentPreviewResolver_Tests: StreamChatTestCase {
     private let author = ChatUser.mock(id: "emma", name: "Emma Chen")
 
+    // MARK: - Composer Assets
+
+    func test_resolver_assets_none() {
+        let resolver = MessageAttachmentPreviewResolver(assets: TotalAddedAssets())
+
+        XCTAssertNil(resolver.previewDescription)
+        XCTAssertNil(resolver.previewIcon)
+        XCTAssertNil(resolver.previewThumbnail)
+    }
+
+    func test_resolver_assets_singleImage_hasAThumbnail() {
+        let image = AddedAsset(image: UIImage(), id: .unique, url: .localYodaImage, type: .image)
+
+        let resolver = MessageAttachmentPreviewResolver(assets: TotalAddedAssets(mediaAssets: [image]))
+
+        XCTAssertEqual(resolver.previewDescription, "Photo")
+        XCTAssertEqual(resolver.previewIcon, .photo)
+        XCTAssertEqual(resolver.previewThumbnail?.url, .localYodaImage)
+    }
+
+    func test_resolver_assets_ofDifferentKinds_areCountedAsFilesWithoutAThumbnail() {
+        let image = AddedAsset(image: UIImage(), id: .unique, url: .localYodaImage, type: .image)
+        let video = AddedAsset(image: UIImage(), id: .unique, url: .localYodaQuote, type: .video)
+        let file = FileAddedAsset(url: .localYodaQuote)
+
+        let resolver = MessageAttachmentPreviewResolver(
+            assets: TotalAddedAssets(mediaAssets: [image, video], fileAssets: [file])
+        )
+
+        XCTAssertEqual(resolver.previewDescription, "3 files")
+        XCTAssertNil(resolver.previewThumbnail)
+    }
+
     // MARK: - No Attachments
 
     func test_resolver_noAttachments() {
