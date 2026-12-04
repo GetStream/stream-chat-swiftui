@@ -32,7 +32,7 @@ jobs:
     strategy:
       matrix:
         include:
-          - ios: "26.2"
+          - ios: "26.5"
             device: "iPhone 17 Pro"
             setup_runtime: false
             coverage: true # builds the map that selects e2e tests on pull requests
@@ -44,7 +44,7 @@ jobs:
     env:
       GITHUB_EVENT: ${{ toJson(github.event) }}
       ALLURE_TOKEN: ${{ secrets.ALLURE_TOKEN }}
-      XCODE_VERSION: "26.3"
+      XCODE_VERSION: "26.6"
       IOS_SIMULATOR_DEVICE: "${{ matrix.device }} (${{ matrix.ios }})"
     steps:
     - uses: actions/checkout@v4.1.1
@@ -100,9 +100,7 @@ jobs:
     strategy:
       matrix:
         include:
-          - xcode: 26.2 # swift 6.2
-            os: macos-15
-          - xcode: 16.4 # swift 6.1
+          - xcode: 26.6
             os: macos-15
       fail-fast: false
     runs-on: { group: scaleway-macos }
@@ -119,7 +117,7 @@ jobs:
     name: Build SDKs (Old Xcode)
     runs-on: { group: scaleway-macos }
     env:
-      XCODE_VERSION: "16.4"
+      XCODE_VERSION: "26.6"
     steps:
     - uses: actions/checkout@v3.1.0
     - uses: ./.github/actions/xcode-cache
