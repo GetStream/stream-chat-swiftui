@@ -44,6 +44,11 @@ public class ChatMessageControllerSUI_Mock: ChatMessageController, @unchecked Se
         hasLoadedAllNextReplies_mock ?? super.hasLoadedAllNextReplies
     }
 
+    var transcribeCompletions: [@MainActor (Error?) -> Void] = []
+    override public func transcribe(completion: (@MainActor (Error?) -> Void)? = nil) {
+        transcribeCompletions.append { completion?($0) }
+    }
+
     var loadFirstPageCallCount = 0
     override public func loadFirstPage(
         limit: Int? = nil,

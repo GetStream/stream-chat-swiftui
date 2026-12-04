@@ -308,7 +308,8 @@ extension ViewFactory {
             width: min(options.availableWidth, utils.messageListConfig.attachmentPreviewWidth),
             isFirst: options.isFirst,
             scrolledId: options.scrolledId,
-            translationLanguage: options.translationLanguage
+            translationLanguage: options.translationLanguage,
+            channel: options.channel
         )
     }
 
@@ -671,8 +672,15 @@ extension ViewFactory {
             message: options.message,
             width: min(options.availableWidth, utils.messageListConfig.attachmentPreviewWidth),
             isFirst: options.isFirst,
-            scrolledId: options.scrolledId
+            scrolledId: options.scrolledId,
+            channel: options.channel
         )
+    }
+
+    public func makeVoiceRecordingTranscriptView(
+        options: VoiceRecordingTranscriptViewOptions
+    ) -> some View {
+        VoiceRecordingTranscriptView(viewModel: VoiceRecordingTranscriptViewModel(options: options))
     }
 
     public func makeAudioAttachmentView(

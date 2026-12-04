@@ -3,7 +3,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 # Upcoming
 
-### 🔄 Changed
+### ✅ Added
+- Add voice message transcription support [#1688](https://github.com/GetStream/stream-chat-swiftui/pull/1688)
+### 🎭 New Localizations
+- Add `message.voice-recording.transcript.*` keys [#1688](https://github.com/GetStream/stream-chat-swiftui/pull/1688)
 
 # [5.18.0](https://github.com/GetStream/stream-chat-swiftui/releases/tag/5.18.0)
 _November 25, 2026_
