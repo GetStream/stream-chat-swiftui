@@ -19,14 +19,19 @@ import StreamChatCommonUI
     /// Returns the actions for picking when to send a message, shown after a long press on the send message button.
     public var supportedScheduledMessageComposerActions: @MainActor (SupportedScheduledMessageComposerActionsOptions) -> [ScheduledMessageComposerAction]
 
+    /// Returns the actions of a scheduled message, shown when the message is tapped in the scheduled message list.
+    public var supportedScheduledMessageListActions: @MainActor (SupportedScheduledMessageListActionsOptions) -> [ScheduledMessageListAction]
+
     /// Creates the configuration. The SDK's default formatters and actions are used for the parameters that are left out.
     public init(
         dateFormatter: ScheduledMessageDateFormatter = DefaultScheduledMessageDateFormatter(),
         failureFormatter: ScheduledMessageFailureFormatter = DefaultScheduledMessageFailureFormatter(),
-        supportedScheduledMessageComposerActions: @escaping @MainActor (SupportedScheduledMessageComposerActionsOptions) -> [ScheduledMessageComposerAction] = ScheduledMessageComposerAction.defaultActions(for:)
+        supportedScheduledMessageComposerActions: @escaping @MainActor (SupportedScheduledMessageComposerActionsOptions) -> [ScheduledMessageComposerAction] = ScheduledMessageComposerAction.defaultActions(for:),
+        supportedScheduledMessageListActions: @escaping @MainActor (SupportedScheduledMessageListActionsOptions) -> [ScheduledMessageListAction] = ScheduledMessageListAction.defaultActions(for:)
     ) {
         self.dateFormatter = dateFormatter
         self.failureFormatter = failureFormatter
         self.supportedScheduledMessageComposerActions = supportedScheduledMessageComposerActions
+        self.supportedScheduledMessageListActions = supportedScheduledMessageListActions
     }
 }
