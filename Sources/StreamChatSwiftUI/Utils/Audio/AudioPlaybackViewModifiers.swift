@@ -11,7 +11,7 @@ extension View {
         modifier(AudioPlaybackQueueModifier(handler: handler, urls: urls))
     }
 
-    /// Marks the message played when one of its assets starts playing.
+    /// Marks the message played once one of its assets plays.
     func audioPlayedReceipt(for message: ChatMessage, handler: AudioSessionHandler, urls: [URL]) -> some View {
         modifier(AudioPlayedReceiptModifier(message: message, handler: handler, urls: urls))
     }
@@ -49,16 +49,14 @@ private struct AudioPlayedReceiptModifier: ViewModifier {
     let handler: AudioSessionHandler
     let urls: [URL]
 
-    @State private var isPlaying = false
+    @State private var detector = PlaybackProgressDetector()
 
     func body(content: Content) -> some View {
         content
             .onReceive(handler.$context) { context in
-                let playing = context.state == .playing && context.assetLocation.map(urls.contains) == true
-                guard playing != isPlaying else { return }
-                isPlaying = playing
-                if playing {
-                    PlayedReceiptMarker.shared.messageDidStartPlaying(message)
+                let isPlaying = context.state == .playing && context.assetLocation.map(urls.contains) == true
+                if detector.didProgress(isPlaying: isPlaying, currentTime: context.currentTime) {
+                    PlayedReceiptMarker.shared.messageDidPlay(message)
                 }
             }
     }

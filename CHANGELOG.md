@@ -4,7 +4,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 # Upcoming
 
 ### ✅ Added
-- Add optional played receipts for voice messages, audio files and videos with `MessageListConfig.playedReceiptsEnabled` [#1697](https://github.com/GetStream/stream-chat-swiftui/pull/1697)
+- Add played receipts for voice messages, audio files and videos, in channel types with the played mark enabled [#1697](https://github.com/GetStream/stream-chat-swiftui/pull/1697)
+### 🔄 Changed
+- Show the edited label before the read indicator and the time on the current user's messages [#1697](https://github.com/GetStream/stream-chat-swiftui/pull/1697)
 ### 🎭 New Localizations
 - Add `message.played-receipt.*`, `message.accessibility.status-played` and `message.accessibility.status-played-by` keys [#1697](https://github.com/GetStream/stream-chat-swiftui/pull/1697)
 

@@ -146,8 +146,7 @@ final class AppConfiguration {
                 message.extraData["ai_generated"]?.boolValue == true
             },
             videoAttachmentCachingPolicy: VideoAttachmentCachingPolicy(maxCacheSize: 100 * 1024 * 1024),
-            shouldMessagesStartAtTheTop: AppConfiguration.default.shouldMessagesStartAtTheTop,
-            playedReceiptsEnabled: true
+            shouldMessagesStartAtTheTop: AppConfiguration.default.shouldMessagesStartAtTheTop
         )
     }
 

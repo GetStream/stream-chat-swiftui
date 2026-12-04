@@ -7,7 +7,7 @@ import StreamChat
 
 extension ChatChannel {
     var isOneToOne: Bool {
-        memberCount <= 2
+        memberCount == 2
     }
 
     /// Returns the online info text for a channel.

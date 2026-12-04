@@ -92,9 +92,10 @@ public struct MediaViewer<Factory: ViewFactory>: View {
                                     .tag(index)
                                 } else {
                                     StreamVideoPlayer(url: source.url) {
-                                        if let message {
-                                            PlayedReceiptMarker.shared.messageDidStartPlaying(message)
-                                        }
+                                        PlayedReceiptMarker.shared.videoDidPlay(
+                                            attachmentId: source.videoAttachment?.id,
+                                            message: message
+                                        )
                                     }
                                     .tag(index)
                                 }
@@ -324,13 +325,15 @@ struct StreamVideoPlayer: View {
     @Injected(\.utils) private var utils
 
     let url: URL
-    var onPlay: () -> Void = {}
+    // Called once the video plays, when its position moves past where playing started.
+    var onPlay: @MainActor () -> Void = {}
 
     @State var avPlayer: AVPlayer?
     @State var error: Error?
     @State private var isVisible = false
+    @State private var playbackObserver = VideoPlaybackObserver()
 
-    init(url: URL, onPlay: @escaping () -> Void = {}) {
+    init(url: URL, onPlay: @escaping @MainActor () -> Void = {}) {
         self.url = url
         self.onPlay = onPlay
     }
@@ -346,13 +349,13 @@ struct StreamVideoPlayer: View {
             isVisible = true
             guard avPlayer == nil else {
                 avPlayer?.play()
-                onPlay()
                 return
             }
             loadPlayer()
         }
         .onDisappear {
             isVisible = false
+            playbackObserver.stop()
             avPlayer?.pause()
             avPlayer?.currentItem?.asset.cancelLoading()
             avPlayer = nil
@@ -372,13 +375,45 @@ struct StreamVideoPlayer: View {
                 let player = try await loader.load()
                 guard isVisible else { return }
                 avPlayer = player
+                playbackObserver.observe(player, onPlay: onPlay)
                 try? AVAudioSession.sharedInstance().setCategory(.playback, options: [])
                 avPlayer?.play()
-                onPlay()
             } catch {
                 self.error = error
             }
         }
+    }
+}
+
+@MainActor private final class VideoPlaybackObserver {
+    private weak var player: AVPlayer?
+    private var token: Any?
+    private var detector = PlaybackProgressDetector()
+
+    func observe(_ player: AVPlayer, onPlay: @escaping @MainActor () -> Void) {
+        stop()
+        self.player = player
+        token = player.addPeriodicTimeObserver(
+            forInterval: CMTime(seconds: 0.25, preferredTimescale: CMTimeScale(NSEC_PER_SEC)),
+            queue: .main
+        ) { [weak self] time in
+            MainActor.assumeIsolated {
+                guard let self, let player = self.player else { return }
+                let isPlaying = player.timeControlStatus == .playing
+                if self.detector.didProgress(isPlaying: isPlaying, currentTime: time.seconds) {
+                    onPlay()
+                }
+            }
+        }
+    }
+
+    func stop() {
+        if let token {
+            player?.removeTimeObserver(token)
+        }
+        token = nil
+        player = nil
+        detector = PlaybackProgressDetector()
     }
 }
 

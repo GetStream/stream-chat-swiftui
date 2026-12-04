@@ -335,45 +335,40 @@ import XCTest
 
     // MARK: - Played receipts
 
-    func test_playedReceiptShown_whenEnabledAndOwnMessageWasPlayed_isTrue() {
-        enablePlayedReceipts()
-        let viewModel = MessageViewModel(message: makePlayedMessage(playedCount: 1), channel: .mock(cid: .unique, memberCount: 2))
+    func test_playedReceiptShown_whenOwnMessageWasPlayed_isTrue() {
+        let viewModel = MessageViewModel(message: makePlayedMessage(playedCount: 1), channel: makePlayedChannel(memberCount: 2))
 
         XCTAssertTrue(viewModel.playedReceiptShown)
     }
 
-    func test_playedReceiptShown_whenDisabled_isFalse() {
+    func test_playedReceiptShown_whenChannelTypeHasNoPlayedMark_isFalse() {
         let viewModel = MessageViewModel(message: makePlayedMessage(playedCount: 1), channel: .mock(cid: .unique, memberCount: 2))
 
         XCTAssertFalse(viewModel.playedReceiptShown)
     }
 
     func test_playedReceiptShown_whenNobodyPlayed_isFalse() {
-        enablePlayedReceipts()
-        let viewModel = MessageViewModel(message: makePlayedMessage(playedCount: 0), channel: .mock(cid: .unique, memberCount: 2))
+        let viewModel = MessageViewModel(message: makePlayedMessage(playedCount: 0), channel: makePlayedChannel(memberCount: 2))
 
         XCTAssertFalse(viewModel.playedReceiptShown)
     }
 
     func test_playedReceiptShown_whenMessageFromOtherUser_isFalse() {
-        enablePlayedReceipts()
         let message = makePlayedMessage(playedCount: 1, isSentByCurrentUser: false)
-        let viewModel = MessageViewModel(message: message, channel: .mock(cid: .unique, memberCount: 2))
+        let viewModel = MessageViewModel(message: message, channel: makePlayedChannel(memberCount: 2))
 
         XCTAssertFalse(viewModel.playedReceiptShown)
     }
 
     func test_playedReceiptShown_whenMessageDeleted_isFalse() {
-        enablePlayedReceipts()
         let message = makePlayedMessage(playedCount: 1, deletedAt: .unique)
-        let viewModel = MessageViewModel(message: message, channel: .mock(cid: .unique, memberCount: 2))
+        let viewModel = MessageViewModel(message: message, channel: makePlayedChannel(memberCount: 2))
 
         XCTAssertFalse(viewModel.playedReceiptShown)
     }
 
-    func test_accessibilityLabel_oneToOne_announcesPlayed() {
-        enablePlayedReceipts()
-        let viewModel = MessageViewModel(message: makePlayedMessage(playedCount: 1), channel: .mock(cid: .unique, memberCount: 2))
+    func test_accessibilityLabel_twoMembers_announcesPlayed() {
+        let viewModel = MessageViewModel(message: makePlayedMessage(playedCount: 1), channel: makePlayedChannel(memberCount: 2))
 
         let label = viewModel.accessibilityLabel(showsAllInfo: false)
 
@@ -381,8 +376,7 @@ import XCTest
     }
 
     func test_accessibilityLabel_group_announcesPlayedCount() {
-        enablePlayedReceipts()
-        let viewModel = MessageViewModel(message: makePlayedMessage(playedCount: 120), channel: .mock(cid: .unique, memberCount: 200))
+        let viewModel = MessageViewModel(message: makePlayedMessage(playedCount: 120), channel: makePlayedChannel(memberCount: 200))
 
         let label = viewModel.accessibilityLabel(showsAllInfo: false)
 
@@ -391,8 +385,7 @@ import XCTest
     }
 
     func test_accessibilityLabel_whenNobodyPlayed_omitsPlayed() {
-        enablePlayedReceipts()
-        let viewModel = MessageViewModel(message: makePlayedMessage(playedCount: 0), channel: .mock(cid: .unique, memberCount: 2))
+        let viewModel = MessageViewModel(message: makePlayedMessage(playedCount: 0), channel: makePlayedChannel(memberCount: 2))
 
         let label = viewModel.accessibilityLabel(showsAllInfo: false)
 
@@ -401,11 +394,8 @@ import XCTest
 
     // MARK: - Helpers
 
-    private func enablePlayedReceipts() {
-        streamChat = StreamChat(
-            chatClient: chatClient,
-            utils: Utils(messageListConfig: MessageListConfig(playedReceiptsEnabled: true))
-        )
+    private func makePlayedChannel(memberCount: Int) -> ChatChannel {
+        .mock(cid: .unique, config: .mock(markTypes: [.played]), memberCount: memberCount)
     }
 
     private func makePlayedMessage(
@@ -420,7 +410,7 @@ import XCTest
             author: .mock(id: Self.currentUserId),
             deletedAt: deletedAt,
             isSentByCurrentUser: isSentByCurrentUser,
-            markGroups: playedCount > 0 ? [.played: MessageMarkGroup(count: playedCount, latestMarkers: [])] : [:]
+            markGroups: playedCount > 0 ? [.played: MessageMarkGroup(count: playedCount, latestMarks: [])] : [:]
         )
     }
 

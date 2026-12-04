@@ -43,8 +43,7 @@ import SwiftUI
         videoAttachmentCachingPolicy: VideoAttachmentCachingPolicy? = nil,
         navigationBarDisplayMode: NavigationBarItem.TitleDisplayMode = .inline,
         supportedMessageActions: @escaping @MainActor (SupportedMessageActionsOptions) -> [MessageAction] = { MessageAction.defaultActions(for: $0) },
-        shouldMessagesStartAtTheTop: Bool = false,
-        playedReceiptsEnabled: Bool = false
+        shouldMessagesStartAtTheTop: Bool = false
     ) {
         self.messageListType = messageListType
         self.typingIndicatorPlacement = typingIndicatorPlacement
@@ -81,7 +80,6 @@ import SwiftUI
         self.navigationBarDisplayMode = navigationBarDisplayMode
         self.supportedMessageActions = supportedMessageActions
         self.shouldMessagesStartAtTheTop = shouldMessagesStartAtTheTop
-        self.playedReceiptsEnabled = playedReceiptsEnabled
     }
 
     public let messageListType: MessageListType
@@ -157,13 +155,6 @@ import SwiftUI
     /// A boolean value that determines whether the messages should start at the top
     /// of the list when there are few messages. By default it is `false`.
     public let shouldMessagesStartAtTheTop: Bool
-
-    /// Whether to show and send played receipts for voice recordings, audio files and videos.
-    ///
-    /// When enabled, playing another user's message marks it played, and the author of a message sees
-    /// "Played" in direct messages or "Played by n" in group channels. It needs message marks enabled
-    /// for the app on the server. By default it is `false`.
-    public let playedReceiptsEnabled: Bool
 }
 
 /// Contains information about the message paddings.

@@ -522,7 +522,7 @@ import SwiftUI
     associatedtype MessagePlayedReceiptViewType: View
     /// Creates the played receipt shown before the delivery status of the current user's messages.
     ///
-    /// Only used when ``MessageListConfig/playedReceiptsEnabled`` is on and someone else played the message.
+    /// Only used when the channel type has the played mark on and someone else played the message.
     /// - Parameter options: the options for creating the played receipt view.
     /// - Returns: view shown in the message played receipt slot.
     func makeMessagePlayedReceiptView(options: MessagePlayedReceiptViewOptions) -> MessagePlayedReceiptViewType

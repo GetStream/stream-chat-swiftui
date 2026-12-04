@@ -229,19 +229,22 @@ struct MessageContainerView<Factory: ViewFactory>: View {
     @ViewBuilder
     private var statusView: some View {
         if MessageViewModel.isDeliveryStatusShown(for: message, in: channel) {
-            HStack(spacing: tokens.spacingXxs) {
-                factory.makeMessageReadIndicatorView(
-                    options: MessageReadIndicatorViewOptions(
-                        channel: channel,
-                        message: message,
-                        usesInvertedStyle: shownAsPreview
+            HStack(spacing: tokens.spacingXs) {
+                if isLeadingEditedLabelShown {
+                    MessageEditedLabelView(usesInvertedStyle: shownAsPreview)
+                }
+                HStack(spacing: tokens.spacingXxs) {
+                    factory.makeMessageReadIndicatorView(
+                        options: MessageReadIndicatorViewOptions(
+                            channel: channel,
+                            message: message,
+                            usesInvertedStyle: shownAsPreview
+                        )
                     )
-                )
 
-                if messageViewModel.messageDateShown {
-                    factory.makeMessageDateView(
-                        options: MessageDateViewOptions(message: message, usesInvertedStyle: shownAsPreview)
-                    )
+                    if messageViewModel.messageDateShown {
+                        dateView
+                    }
                 }
             }
         } else if messageViewModel.authorAndDateShown {
@@ -249,10 +252,31 @@ struct MessageContainerView<Factory: ViewFactory>: View {
                 options: MessageAuthorAndDateViewOptions(message: message, usesInvertedStyle: shownAsPreview)
             )
         } else if messageViewModel.messageDateShown {
-            factory.makeMessageDateView(
-                options: MessageDateViewOptions(message: message, usesInvertedStyle: shownAsPreview)
-            )
+            HStack(spacing: tokens.spacingXs) {
+                if isLeadingEditedLabelShown {
+                    MessageEditedLabelView(usesInvertedStyle: shownAsPreview)
+                }
+                dateView
+            }
         }
+    }
+
+    private var dateView: some View {
+        factory.makeMessageDateView(
+            options: MessageDateViewOptions(
+                message: message,
+                usesInvertedStyle: shownAsPreview,
+                showsEditedLabel: !message.isSentByCurrentUser
+            )
+        )
+    }
+
+    // The current user's messages show the edited label before the read indicator and the time, and other
+    // users' messages show it after the time.
+    private var isLeadingEditedLabelShown: Bool {
+        message.isSentByCurrentUser
+            && messageViewModel.messageDateShown
+            && MessageViewModel.isEditedLabelShown(for: message)
     }
 
     // MARK: - Computed Properties

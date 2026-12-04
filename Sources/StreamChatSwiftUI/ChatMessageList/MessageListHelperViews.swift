@@ -73,15 +73,11 @@ struct MessageDateView: View {
     let message: ChatMessage
     /// When true, the `textOnAccent` color is used instead of the default darker text color.
     var usesInvertedStyle: Bool = false
+    var showsEditedLabel: Bool = true
     
     var text: String {
         var text = dateFormatter.string(from: message.createdAt)
-        let messageListConfig = utils.messageListConfig
-        let showMessageEditedLabel = messageListConfig.isMessageEditedLabelEnabled
-            && !messageListConfig.skipEditedMessageLabel(message)
-            && message.textUpdatedAt != nil
-            && !message.isDeleted
-        if showMessageEditedLabel {
+        if showsEditedLabel, MessageViewModel.isEditedLabelShown(for: message) {
             text = text + " • " + L10n.Message.Cell.edited
         }
         return text
@@ -98,6 +94,21 @@ struct MessageDateView: View {
             .animation(nil, value: text)
             .accessibilityLabel(Text(accessibilityLabel))
             .accessibilityIdentifier("MessageDateView")
+    }
+}
+
+struct MessageEditedLabelView: View {
+    @Injected(\.fonts) private var fonts
+    @Injected(\.colors) private var colors
+
+    var usesInvertedStyle: Bool = false
+
+    var body: some View {
+        Text(L10n.Message.Cell.edited)
+            .font(fonts.footnote)
+            .foregroundColor(usesInvertedStyle ? colors.textOnAccent.toColor : colors.chatTextTimestamp.toColor)
+            .lineLimit(1)
+            .accessibilityIdentifier("MessageEditedLabel")
     }
 }
 

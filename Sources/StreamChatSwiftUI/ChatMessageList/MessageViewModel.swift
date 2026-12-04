@@ -84,9 +84,9 @@ import StreamChat
     }
 
     /// Whether the played receipt shows below the message: only for the current user's messages that someone
-    /// else played, when ``MessageListConfig/playedReceiptsEnabled`` is on.
+    /// else played, in channels whose type has the played mark on (see `ChannelConfig.markTypes`).
     open var playedReceiptShown: Bool {
-        Self.isPlayedReceiptShown(for: message)
+        Self.isPlayedReceiptShown(for: message, in: channel)
     }
 
     public var isPinned: Bool {
@@ -295,11 +295,19 @@ import StreamChat
         message.isSentByCurrentUser && channel.config.readEventsEnabled
     }
 
-    static func isPlayedReceiptShown(for message: ChatMessage) -> Bool {
-        InjectedValues[\.utils].messageListConfig.playedReceiptsEnabled
+    static func isPlayedReceiptShown(for message: ChatMessage, in channel: ChatChannel) -> Bool {
+        channel.config.markTypes.contains(.played)
             && message.isSentByCurrentUser
             && !message.isDeleted
             && message.playedCount > 0
+    }
+
+    static func isEditedLabelShown(for message: ChatMessage) -> Bool {
+        let messageListConfig = InjectedValues[\.utils].messageListConfig
+        return messageListConfig.isMessageEditedLabelEnabled
+            && !messageListConfig.skipEditedMessageLabel(message)
+            && message.textUpdatedAt != nil
+            && !message.isDeleted
     }
 
     private var messageListConfig: MessageListConfig {

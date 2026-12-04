@@ -113,10 +113,6 @@ extension ChatMessage {
     var playedCount: Int {
         markGroups[.played]?.count ?? 0
     }
-
-    var hasPlayableAttachment: Bool {
-        !audioAttachments.isEmpty || !voiceRecordingAttachments.isEmpty || !videoAttachments.isEmpty
-    }
 }
 
 @available(iOS 15, *)

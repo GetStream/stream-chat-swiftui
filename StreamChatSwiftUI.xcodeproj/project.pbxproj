@@ -291,6 +291,7 @@
 				Tests/Utils/MediaLoader_Tests.swift,
 				Tests/Utils/MessageAccessibilityFormatter_Tests.swift,
 				Tests/Utils/MessagePreviewFormatter_Tests.swift,
+				Tests/Utils/PlaybackProgressDetector_Tests.swift,
 				Tests/Utils/PlayedReceiptMarker_Tests.swift,
 				Tests/Utils/ReactionsIconProvider_Tests.swift,
 				Tests/Utils/SortReactions_Tests.swift,
@@ -1551,7 +1552,7 @@
 			repositoryURL = "https://github.com/GetStream/stream-chat-swift.git";
 			requirement = {
 				kind = revision;
-				revision = 1d5268961733eb8c4a3e281a6fbd2a688bca2718;
+				revision = 3fd3ac9cb9d3ce63ddf7d18f9c631c00755a9884;
 			};
 		};
 		E3A1C01A282BAC66002D1E26 /* XCRemoteSwiftPackageReference "sentry-cocoa" */ = {
