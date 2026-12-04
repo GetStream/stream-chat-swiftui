@@ -38,7 +38,6 @@ public struct VoiceRecordingContainerView<Factory: ViewFactory>: View {
     }
     
     public var body: some View {
-        let canTranscribe = self.canTranscribe
         VStack(spacing: tokens.spacingXxxs) {
             ForEach(message.voiceRecordingAttachments) { attachment in
                 VStack(alignment: .leading, spacing: 0) {
@@ -54,7 +53,7 @@ public struct VoiceRecordingContainerView<Factory: ViewFactory>: View {
                             duration: attachment.payload.duration ?? 0
                         )
                     )
-                    transcriptView(for: attachment, canTranscribe: canTranscribe)
+                    transcriptView(for: attachment)
                 }
                 .modifier(
                     factory.styles.makeMessageAttachmentItemViewModifier(
@@ -75,10 +74,7 @@ public struct VoiceRecordingContainerView<Factory: ViewFactory>: View {
     }
 
     @ViewBuilder
-    private func transcriptView(
-        for attachment: ChatMessageVoiceRecordingAttachment,
-        canTranscribe: Bool
-    ) -> some View {
+    private func transcriptView(for attachment: ChatMessageVoiceRecordingAttachment) -> some View {
         if attachment.payload.voiceTranscript != nil || canTranscribe {
             factory.makeVoiceRecordingTranscriptView(
                 options: VoiceRecordingTranscriptViewOptions(

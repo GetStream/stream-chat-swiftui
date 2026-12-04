@@ -97,6 +97,7 @@ public struct VoiceRecordingTranscriptView: View {
             HStack(spacing: tokens.spacingXxs) {
                 Image(uiImage: images.voiceTranscript)
                     .renderingMode(.template)
+                    .flipsForRightToLeftLayoutDirection(true)
                     .accessibilityHidden(true)
                 Text(L10n.Message.VoiceRecording.Transcript.transcribe)
                     .font(fonts.footnoteBold)
@@ -129,6 +130,7 @@ public struct VoiceRecordingTranscriptView: View {
             Image(uiImage: images.voiceTranscript)
                 .renderingMode(.template)
                 .foregroundColor(iconColor)
+                .flipsForRightToLeftLayoutDirection(true)
                 .accessibilityHidden(true)
             if shimmers {
                 Text(title)
