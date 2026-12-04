@@ -11,18 +11,10 @@ import UIKit
 class AppDelegate: NSObject, UIApplicationDelegate {
     var streamChat: StreamChat?
 
-    var chatClient: ChatClient = {
-        var config = ChatClientConfig(apiKey: .init(apiKeyString))
-        config.isLocalStorageEnabled = true
-        config.applicationGroupIdentifier = applicationGroupIdentifier
-        if let downloadsFolderURL = AppConfiguration.AttachmentDownloadsDirectory.stored.folderURL {
-            try? FileManager.default.createDirectory(at: downloadsFolderURL, withIntermediateDirectories: true)
-            config.localAttachmentDownloadsFolderURL = downloadsFolderURL
-        }
-
-        let client = ChatClient(config: config)
-        return client
-    }()
+    /// The injected client. The login screen replaces it when the environment changes.
+    var chatClient: ChatClient {
+        InjectedValues[\.chatClient]
+    }
 
     func application(
         _ application: UIApplication,
@@ -75,7 +67,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
             messageListConfig: AppConfiguration.makeMessageListConfig(),
             composerConfig: AppConfiguration.makeComposerConfig()
         )
-        streamChat = StreamChat(chatClient: chatClient, utils: utils)
+        streamChat = StreamChat(chatClient: .makeDemoClient(), utils: utils)
         
         let credentials = UnsecureRepository.shared.loadCurrentUser()
         if let credentials, let token = try? Token(rawValue: credentials.token) {
@@ -132,6 +124,20 @@ class AppDelegate: NSObject, UIApplicationDelegate {
                 forKey: currentUserIdRegisteredForPush
             )
         }
+    }
+}
+
+extension ChatClient {
+    /// Builds the demo app's client for the selected `DemoEnvironment`.
+    static func makeDemoClient() -> ChatClient {
+        var config = ChatClientConfig(apiKey: .init(apiKeyString))
+        config.isLocalStorageEnabled = true
+        config.applicationGroupIdentifier = applicationGroupIdentifier
+        if let downloadsFolderURL = AppConfiguration.AttachmentDownloadsDirectory.stored.folderURL {
+            try? FileManager.default.createDirectory(at: downloadsFolderURL, withIntermediateDirectories: true)
+            config.localAttachmentDownloadsFolderURL = downloadsFolderURL
+        }
+        return ChatClient(config: config)
     }
 }
 

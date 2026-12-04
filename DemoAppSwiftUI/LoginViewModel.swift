@@ -8,6 +8,10 @@ import SwiftUI
 
 @MainActor class LoginViewModel: ObservableObject {
     @Published var demoUsers = UserCredentials.builtInUsers
+    @Published var environment = DemoEnvironment.current {
+        didSet { environmentChanged() }
+    }
+
     @Published var loading = false
     @Published var showsConfiguration = false
 
@@ -20,6 +24,14 @@ import SwiftUI
         }
 
         connectUser(withCredentials: user)
+    }
+
+    /// Persists the selection and replaces the client, so the next login uses the new API key.
+    private func environmentChanged() {
+        guard environment != DemoEnvironment.current else { return }
+        DemoEnvironment.current = environment
+        chatClient = .makeDemoClient()
+        demoUsers = UserCredentials.builtInUsers
     }
 
     private func connectUser(withCredentials credentials: UserCredentials) {
