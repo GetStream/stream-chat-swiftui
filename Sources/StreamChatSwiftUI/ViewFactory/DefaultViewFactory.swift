@@ -499,6 +499,7 @@ extension ViewFactory {
             messageController: options.messageController,
             quotedMessage: options.quotedMessage,
             editedMessage: options.editedMessage,
+            editedScheduledMessage: options.editedScheduledMessage,
             willSendMessage: options.willSendMessage
         )
     }
@@ -548,7 +549,9 @@ extension ViewFactory {
             previewRecording: options.previewRecording,
             showRecordingTip: options.showRecordingTip,
             sendInChannelShown: options.sendInChannelShown,
-            showReplyInChannel: options.showReplyInChannel
+            showReplyInChannel: options.showReplyInChannel,
+            onSendMessageLongPress: options.onSendMessageLongPress,
+            editingScheduledMessage: options.editingScheduledMessage
         )
     }
     
@@ -579,7 +582,8 @@ extension ViewFactory {
             startRecording: options.startRecording,
             stopRecording: options.stopRecording,
             showRecordingTip: options.showRecordingTip,
-            sendMessage: options.sendMessage
+            sendMessage: options.sendMessage,
+            onSendMessageLongPress: options.onSendMessageLongPress
         )
     }
     
@@ -596,7 +600,8 @@ extension ViewFactory {
     ) -> some View {
         SendMessageButton(
             enabled: options.enabled,
-            onTap: options.onTap
+            onTap: options.onTap,
+            onLongPress: options.onLongPress
         )
     }
 
@@ -893,9 +898,7 @@ extension ViewFactory {
     ) -> some View {
         EditedMessageView(
             factory: self,
-            viewModel: EditedMessageViewModel(
-                message: options.editedMessage
-            ),
+            viewModel: EditedMessageViewModel(message: options.editedMessage, scheduled: options.scheduled),
             onDismiss: options.onDismiss
         )
     }

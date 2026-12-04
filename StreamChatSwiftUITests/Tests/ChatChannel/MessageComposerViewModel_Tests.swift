@@ -2085,15 +2085,19 @@ import XCTest
         let draftMessage = DraftMessage.mock(text: "Draft text")
         let channelController = makeChannelController()
         channelController.channel_mock = .mock(cid: channelController.cid!, draftMessage: draftMessage)
-        let viewModel = makeComposerDraftsViewModel(
-            channelController: channelController,
-            messageController: nil
+        let viewModel = ViewModelsFactory.makeMessageComposerViewModel(
+            with: channelController,
+            messageController: nil,
+            quotedMessage: nil,
+            editedMessage: nil,
+            willSendMessage: nil
         )
 
         // When
         viewModel.fillDraftMessage()
 
         // Then
+        XCTAssertNil(viewModel.editedScheduledMessage)
         XCTAssertEqual(viewModel.text, "Draft text")
         XCTAssertEqual(channelController.sendKeystrokeEvent_callCount, 0)
     }
@@ -2820,7 +2824,626 @@ import XCTest
         XCTAssertFalse(MessageComposerViewModel.haveSameContent(current, refetched))
     }
 
+    // MARK: - Scheduled Messages
+
+    func test_canScheduleMessage_followsTheChannelCapability() {
+        let channelController = makeChannelController()
+        let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
+
+        channelController.channel_mock = .mock(cid: .unique, ownCapabilities: [.sendMessage])
+        XCTAssertFalse(viewModel.canScheduleMessage)
+
+        channelController.channel_mock = .mock(cid: .unique, ownCapabilities: [.sendMessage, .scheduleMessage])
+        XCTAssertTrue(viewModel.canScheduleMessage)
+    }
+
+    func test_scheduledMessageSheet_whenItChanges_publishesAChangeOfTheViewModel() {
+        let viewModel = MessageComposerViewModel(channelController: makeChannelController(), messageController: nil)
+        var changeCount = 0
+        let cancellable = viewModel.objectWillChange.sink { changeCount += 1 }
+
+        viewModel.scheduledMessageSheet = .actions(usage: nil)
+
+        XCTAssertEqual(changeCount, 1)
+        cancellable.cancel()
+    }
+
+    func test_showScheduledMessageComposerActions_showsTheSheetBelowTheLimits() {
+        let channelController = makeChannelController()
+        let usage = ScheduledMessagesUsage(channelCount: 9, channelLimit: 10, userCount: 99, userLimit: 100)
+        channelController.scheduledMessagesUsage_result = .success(usage)
+        let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
+        viewModel.text = "Later"
+
+        viewModel.showScheduledMessageComposerActions()
+
+        XCTAssertEqual(channelController.validateForScheduling_text, "Later")
+        XCTAssertNil(channelController.validateForScheduling_scheduledMessageId)
+        guard case let .actions(presentedUsage, nil) = viewModel.scheduledMessageSheet else {
+            return XCTFail("Expected the send options sheet")
+        }
+        XCTAssertEqual(presentedUsage, usage)
+    }
+
+    func test_showScheduledMessageComposerActions_whenTheMessageCantBeScheduled_showsWhyInsteadOfTheSheet() {
+        let channelController = makeChannelController()
+        channelController.validateForScheduling_error = ClientError.ScheduledMessageHasACommand()
+        let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
+        viewModel.text = "/giphy hello"
+
+        viewModel.showScheduledMessageComposerActions()
+
+        XCTAssertNil(viewModel.scheduledMessageSheet)
+        XCTAssertEqual(viewModel.snackBarText, "Commands can't be scheduled. Remove the / command to continue.")
+        XCTAssertNotNil(viewModel.snackBarIcon)
+    }
+
+    func test_showSnackBar_whenTheSameTextReplacesAnError_clearsTheIcon() throws {
+        let channelController = makeChannelController()
+        channelController.validateForScheduling_error = ClientError.ScheduledMessageHasACommand()
+        let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
+        viewModel.text = "/giphy hello"
+        viewModel.showScheduledMessageComposerActions()
+
+        XCTAssertNotNil(viewModel.snackBarIcon)
+        let text = try XCTUnwrap(viewModel.snackBarText)
+        viewModel.showSnackBar(text)
+
+        XCTAssertNil(viewModel.snackBarIcon)
+    }
+
+    func test_showScheduledMessageComposerActions_whenTheChannelLimitIsReached_showsTheSheet() {
+        let channelController = makeChannelController()
+        channelController.validateForScheduling_error = ClientError.ScheduledMessagesChannelLimitReached(limit: 10)
+        let usage = ScheduledMessagesUsage(channelCount: 10, channelLimit: 10, userCount: 10, userLimit: 100)
+        channelController.scheduledMessagesUsage_result = .success(usage)
+        let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
+
+        viewModel.showScheduledMessageComposerActions()
+
+        guard case let .actions(presentedUsage, nil) = viewModel.scheduledMessageSheet else {
+            return XCTFail("Expected the send options sheet")
+        }
+        XCTAssertEqual(presentedUsage, usage)
+    }
+
+    func test_showScheduledMessageComposerActions_whenTheUserLimitIsReached_showsTheSheet() {
+        let channelController = makeChannelController()
+        channelController.validateForScheduling_error = ClientError.ScheduledMessagesUserLimitReached(limit: 100)
+        let usage = ScheduledMessagesUsage(channelCount: 1, channelLimit: 10, userCount: 100, userLimit: 100)
+        channelController.scheduledMessagesUsage_result = .success(usage)
+        let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
+
+        viewModel.showScheduledMessageComposerActions()
+
+        guard case let .actions(presentedUsage, nil) = viewModel.scheduledMessageSheet else {
+            return XCTFail("Expected the send options sheet")
+        }
+        XCTAssertEqual(presentedUsage, usage)
+    }
+
+    func test_scheduleMessage_schedulesTheMessageWithoutSendingIt() {
+        let channelController = makeChannelController()
+        var willSendMessageCallCount = 0
+        let viewModel = MessageComposerViewModel(
+            channelController: channelController,
+            messageController: nil,
+            willSendMessage: { willSendMessageCallCount += 1 }
+        )
+        viewModel.text = "Later"
+        let date = Date().addingTimeInterval(3600)
+
+        viewModel.scheduleMessage(at: date)
+        viewModel.scheduleMessage(at: date)
+
+        XCTAssertEqual(channelController.scheduleMessageCallCount, 1)
+        XCTAssertEqual(channelController.scheduleMessage_text, "Later")
+        XCTAssertEqual(channelController.scheduleMessage_scheduledAt, date)
+        XCTAssertEqual(channelController.createNewMessageCallCount, 0)
+        XCTAssertEqual(willSendMessageCallCount, 0)
+    }
+
+    func test_scheduleMessage_inAThread_schedulesAReply() {
+        let channelController = makeChannelController()
+        let messageController = makeScheduleReplyController()
+        let viewModel = MessageComposerViewModel(channelController: channelController, messageController: messageController)
+        viewModel.text = "Later"
+        viewModel.showReplyInChannel = true
+        let date = Date().addingTimeInterval(3600)
+
+        viewModel.scheduleMessage(at: date)
+
+        XCTAssertEqual(channelController.scheduleMessageCallCount, 0)
+        XCTAssertEqual(messageController.scheduleReplyCallCount, 1)
+        XCTAssertEqual(messageController.scheduleReply_text, "Later")
+        XCTAssertEqual(messageController.scheduleReply_showReplyInChannel, true)
+        XCTAssertEqual(messageController.scheduleReply_scheduledAt, date)
+    }
+
+    func test_showScheduledMessageCustomTime_withAQuotedMessage_previewsTheReply() throws {
+        let channelController = makeChannelController()
+        let quoted = ChatMessage.mock(id: .unique, cid: .unique, text: "Quoted", author: .mock(id: .unique, name: "Alex Ross"))
+        let viewModel = MessageComposerViewModel(
+            channelController: channelController,
+            messageController: nil,
+            quotedMessage: .constant(quoted)
+        )
+        viewModel.text = "@Maya Ross, can you check the final plan?"
+        viewModel.showScheduledMessageComposerActions()
+        let actionsID = try XCTUnwrap(viewModel.scheduledMessageSheet?.id)
+        let usage = ScheduledMessagesUsage(channelCount: 2, channelLimit: 10, userCount: 5, userLimit: 100)
+        channelController.scheduledMessagesUsage_result = .success(usage)
+
+        viewModel.showScheduledMessageCustomTime()
+
+        let time = try XCTUnwrap(viewModel.scheduledMessageCustomTimeSheet)
+        XCTAssertEqual(time.preview.title, L10n.Composer.Quoted.replyTo("Alex Ross"))
+        XCTAssertEqual(time.preview.subtitle, "@Maya Ross, can you check the final plan?")
+        XCTAssertEqual(time.quotedMessageId, quoted.id)
+        XCTAssertEqual(time.usage, usage)
+        XCTAssertEqual(viewModel.scheduledMessageSheet?.id, actionsID)
+
+        viewModel.scheduledMessageCustomTimeSheet = nil
+
+        XCTAssertNil(viewModel.scheduledMessageCustomTimeSheet)
+        XCTAssertEqual(viewModel.scheduledMessageSheet?.id, actionsID)
+    }
+
+    func test_showScheduledMessageCustomTime_whenSendOptionsAreDismissed_ignoresTheUsageRead() throws {
+        let channelController = DeferredScheduledUsageChannelController(
+            channelQuery: ChannelQuery(cid: .unique),
+            channelListQuery: nil,
+            client: chatClient
+        )
+        let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
+        viewModel.scheduledMessageSheet = .actions(usage: nil)
+
+        viewModel.showScheduledMessageCustomTime()
+        let completeUsage = try XCTUnwrap(channelController.usageCompletion)
+        viewModel.scheduledMessageSheet = nil
+        completeUsage(channelController.scheduledMessagesUsage_result)
+
+        XCTAssertNil(viewModel.scheduledMessageSheet)
+    }
+
+    func test_scheduleMessage_clearsTheInputAndClosesBothSheetsWithoutWaitingForTheServer() {
+        let channelController = makeChannelController()
+        let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
+        viewModel.text = "Later"
+        viewModel.composerAssets.append(.addedFile(mockURL))
+        viewModel.showScheduledMessageComposerActions()
+        viewModel.showScheduledMessageCustomTime()
+        XCTAssertNotNil(viewModel.scheduledMessageCustomTimeSheet)
+
+        viewModel.scheduleMessage(at: Date().addingTimeInterval(3600))
+
+        XCTAssertEqual(channelController.scheduleMessageCallCount, 1)
+        XCTAssertTrue(viewModel.composerAssets.isEmpty)
+        XCTAssertNil(viewModel.scheduledMessageSheet)
+        XCTAssertFalse(viewModel.errorShown)
+    }
+
+    func test_scheduleMessage_checksTheMessageBeforeScheduling() {
+        let channelController = makeChannelController()
+        let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
+        viewModel.text = "Later"
+
+        viewModel.scheduleMessage(at: Date().addingTimeInterval(3600))
+
+        XCTAssertEqual(channelController.validateForScheduling_text, "Later")
+        XCTAssertEqual(channelController.scheduleMessageCallCount, 1)
+        XCTAssertNil(viewModel.snackBarText)
+    }
+
+    func test_scheduleMessage_whenTheMessageCantBeScheduled_showsTheErrorWithoutScheduling() {
+        let channelController = makeChannelController()
+        channelController.validateForScheduling_error = ClientError.ScheduledMessageHasACommand()
+        let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
+        viewModel.text = "Later"
+        viewModel.scheduledMessageSheet = .actions(usage: nil)
+
+        viewModel.scheduleMessage(at: Date().addingTimeInterval(3600))
+
+        XCTAssertEqual(channelController.scheduleMessageCallCount, 0)
+        XCTAssertEqual(viewModel.text, "Later")
+        XCTAssertFalse(viewModel.isSendingMessage)
+        XCTAssertNil(viewModel.scheduledMessageSheet)
+        XCTAssertFalse(viewModel.errorShown)
+        XCTAssertEqual(viewModel.snackBarText, "Commands can't be scheduled. Remove the / command to continue.")
+        XCTAssertNotNil(viewModel.snackBarIcon)
+    }
+
+    func test_scheduleMessage_afterItIsScheduled_schedulesANewMessage() {
+        let channelController = makeChannelController()
+        let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
+        viewModel.text = "Later"
+        viewModel.scheduleMessage(at: Date().addingTimeInterval(3600))
+        let sendingFinished = expectation(description: "sending finished")
+        let cancellable = viewModel.$isSendingMessage.first { !$0 }.sink { _ in sendingFinished.fulfill() }
+        wait(for: [sendingFinished], timeout: defaultTimeout)
+        cancellable.cancel()
+        viewModel.text = "Even later"
+
+        viewModel.scheduleMessage(at: Date().addingTimeInterval(7200))
+
+        XCTAssertEqual(channelController.scheduleMessageCallCount, 2)
+    }
+
+    // MARK: - Scheduled Message Edit
+
+    func test_fillEditedScheduledMessage_fillsTheContentAndAllMentions() {
+        let user = ChatUser.mock(id: "martin", name: "Martin")
+        let group = makeUserGroup(name: "Dream Team")
+        let scheduledMessage = ScheduledMessage.mock(message: .mock(
+            text: "@Martin @admin @here hello",
+            showReplyInChannel: true,
+            mentionedUsers: [user],
+            mentionedHere: true,
+            mentionedChannel: true,
+            mentionedGroups: [group],
+            mentionedRoles: ["admin"]
+        ))
+        let (viewModel, _) = makeScheduledEditViewModel(scheduledMessage: scheduledMessage)
+
+        viewModel.fillEditedScheduledMessage()
+
+        XCTAssertTrue(viewModel.isEditingScheduledMessage)
+        XCTAssertEqual(viewModel.text, "@Martin @admin @here hello")
+        XCTAssertEqual(viewModel.mentionedUsers.map(\.id), ["martin"])
+        XCTAssertEqual(viewModel.mentionedRoles, ["admin"])
+        XCTAssertEqual(viewModel.mentionedGroups.map(\.id), [group.id])
+        XCTAssertTrue(viewModel.mentionsHere)
+        XCTAssertTrue(viewModel.mentionsChannel)
+        XCTAssertTrue(viewModel.showReplyInChannel)
+    }
+
+    func test_scheduledMessageEdit_sendsNoKeystrokesAndKeepsTheDraft() {
+        let channelController = makeChannelController()
+        channelController.channel_mock = .mock(cid: channelController.cid!, draftMessage: .mock(text: "Draft text"))
+        let (viewModel, editedScheduledMessage) = makeScheduledEditViewModel(channelController: channelController)
+        viewModel.utils = .init(messageListConfig: .init(draftMessagesEnabled: true))
+        viewModel.fillEditedScheduledMessage()
+
+        viewModel.text = "Edited"
+        viewModel.text = ""
+        viewModel.text = "Edited"
+        editedScheduledMessage.value = nil
+        viewModel.fillDraftMessage()
+
+        XCTAssertFalse(viewModel.isEditingScheduledMessage)
+        XCTAssertNotNil(viewModel.editedScheduledMessage)
+        XCTAssertEqual(viewModel.text, "Edited")
+
+        viewModel.updateDraftMessage(quotedMessage: nil)
+        viewModel.text = ""
+
+        XCTAssertEqual(channelController.sendKeystrokeEvent_callCount, 0)
+        XCTAssertEqual(channelController.deleteDraftMessage_callCount, 0)
+        XCTAssertEqual(channelController.updateDraftMessage_callCount, 0)
+    }
+
+    func test_scheduledMessageEdit_suppressesTypedCommandsAndDisablesPollsAndScheduling() {
+        let channelController = makeChannelController()
+        channelController.channel_mock = .mock(
+            cid: channelController.cid ?? .unique,
+            config: .mock(commands: [.init(name: "giphy", description: "", set: "", args: "")]),
+            ownCapabilities: [.sendMessage, .sendPoll, .scheduleMessage]
+        )
+        let (viewModel, _) = makeScheduledEditViewModel(channelController: channelController)
+
+        viewModel.text = "/gi"
+
+        XCTAssertNil(viewModel.composerCommand)
+        XCTAssertFalse(viewModel.canSendPoll)
+        XCTAssertFalse(viewModel.canScheduleMessage)
+        guard case .editing = viewModel.composerInputState else {
+            return XCTFail("The composer should show the confirm edit button")
+        }
+    }
+
+    func test_sendMessage_savesTheEditedScheduledMessageAndEndsTheEditWithoutWaitingForTheServer() {
+        let channelController = makeChannelController()
+        let scheduledMessage = ScheduledMessage.mock(
+            id: "scheduled",
+            message: .mock(text: "Hello", extraData: ["key": .string("value")], isSilent: true),
+            quotedMessageId: "quoted"
+        )
+        let (viewModel, editedScheduledMessage) = makeScheduledEditViewModel(
+            scheduledMessage: scheduledMessage,
+            channelController: channelController
+        )
+        viewModel.fillEditedScheduledMessage()
+        viewModel.text = "Edited"
+        editedScheduledMessage.value = .mock(
+            id: scheduledMessage.id,
+            message: scheduledMessage.message,
+            quotedMessageId: "updated-quote"
+        )
+
+        viewModel.sendMessage()
+
+        XCTAssertEqual(channelController.validateForScheduling_quotedMessageId, "updated-quote")
+        XCTAssertEqual(channelController.updateScheduledMessageCallCount, 1)
+        XCTAssertEqual(channelController.updateScheduledMessage_id, "scheduled")
+        XCTAssertEqual(channelController.updateScheduledMessage_text, "Edited")
+        XCTAssertEqual(channelController.updateScheduledMessage_quotedMessageId, "updated-quote")
+        XCTAssertEqual(channelController.updateScheduledMessage_extraData, ["key": .string("value")])
+        XCTAssertEqual(channelController.updateScheduledMessage_silent, true)
+        XCTAssertNil(channelController.updateScheduledMessage_scheduledAt)
+        XCTAssertEqual(channelController.createNewMessageCallCount, 0)
+        XCTAssertNil(editedScheduledMessage.value)
+        XCTAssertFalse(viewModel.errorShown)
+    }
+
+    func test_sendMessage_ofAScheduledReply_savesTheReply() {
+        let messageController = makeScheduleReplyController()
+        let (viewModel, _) = makeScheduledEditViewModel(
+            scheduledMessage: .mock(id: "scheduled", message: .mock(text: "Hello", showReplyInChannel: true)),
+            messageController: messageController
+        )
+        viewModel.fillEditedScheduledMessage()
+
+        viewModel.sendMessage()
+
+        XCTAssertEqual(messageController.updateScheduledReplyCallCount, 1)
+        XCTAssertEqual(messageController.updateScheduledReply_id, "scheduled")
+        XCTAssertEqual(messageController.updateScheduledReply_text, "Hello")
+        XCTAssertEqual(messageController.updateScheduledReply_showReplyInChannel, true)
+    }
+
+    func test_sendMessage_ofAMessageTheServerFailedToSendWithAFutureTime_asksForANewTimeFirst() {
+        let channelController = makeChannelController()
+        let (viewModel, _) = makeScheduledEditViewModel(
+            scheduledMessage: .mock(
+                scheduledAt: Date().addingTimeInterval(3600),
+                status: .failed,
+                failure: .serverFailedPublishing(.init(reason: .channelFrozen))
+            ),
+            channelController: channelController
+        )
+        viewModel.text = "Edited"
+        let sheetShown = expectation(description: "time sheet shown")
+        let cancellable = viewModel.$scheduledMessageSheet.sink { sheet in
+            if case .reschedule = sheet { sheetShown.fulfill() }
+        }
+
+        viewModel.sendMessage()
+        wait(for: [sheetShown], timeout: defaultTimeout)
+        cancellable.cancel()
+
+        XCTAssertEqual(channelController.updateScheduledMessageCallCount, 0)
+    }
+
+    func test_sendMessage_whenTheSDKRefusesTheEditedScheduledMessage_keepsTheEditAndShowsWhy() {
+        let channelController = makeChannelController()
+        let (viewModel, editedScheduledMessage) = makeScheduledEditViewModel(channelController: channelController)
+        viewModel.fillEditedScheduledMessage()
+        viewModel.text = "Edited"
+        channelController.validateForScheduling_error = ClientError.ScheduledMessageQuotesADeletedMessage()
+
+        viewModel.sendMessage()
+
+        XCTAssertEqual(channelController.updateScheduledMessageCallCount, 0)
+        XCTAssertNotNil(editedScheduledMessage.value)
+        XCTAssertEqual(viewModel.text, "Edited")
+        XCTAssertNotNil(viewModel.snackBarText)
+        XCTAssertTrue(viewModel.editedScheduledMessageValidationError is ClientError.ScheduledMessageQuotesADeletedMessage)
+    }
+
+    func test_saveEditedScheduledMessage_whenTheTimeIsTooSoon_showsTheErrorOfAnEdit() {
+        let channelController = makeChannelController()
+        let (viewModel, _) = makeScheduledEditViewModel(channelController: channelController)
+        viewModel.text = "Edited"
+        channelController.validateForScheduling_error = ClientError.ScheduledMessageIsTooSoon(minLeadTime: 60)
+
+        viewModel.saveEditedScheduledMessage(scheduledAt: Date())
+
+        XCTAssertEqual(viewModel.snackBarText, "Pick a later time. Editing can't send a message right away.")
+        XCTAssertNil(viewModel.scheduledMessageSheet)
+    }
+
+    func test_canSaveEditedScheduledMessage_whileTheAttachmentsLoad_isFalse() {
+        let attachmentsConverter = DeferredAttachmentsConverter()
+        let (viewModel, _) = makeScheduledEditViewModel()
+        viewModel.attachmentsConverter = attachmentsConverter
+
+        viewModel.fillEditedScheduledMessage()
+
+        XCTAssertFalse(viewModel.canSaveEditedScheduledMessage)
+        attachmentsConverter.completion?(TotalAddedAssets())
+        XCTAssertTrue(viewModel.canSaveEditedScheduledMessage)
+    }
+
+    func test_sendMessage_ofAFailedMessageWhoseTimePassed_asksForANewTimeFirst() {
+        let channelController = makeChannelController()
+        let (viewModel, editedScheduledMessage) = makeScheduledEditViewModel(
+            scheduledMessage: .mock(
+                scheduledAt: Date().addingTimeInterval(-60),
+                status: .failed,
+                failure: .localDeviceFailedScheduling(.init(reason: .requestFailed))
+            ),
+            channelController: channelController
+        )
+        viewModel.text = "Edited"
+        let sheetShown = expectation(description: "time sheet shown")
+        let cancellable = viewModel.$scheduledMessageSheet.sink { sheet in
+            if case .reschedule = sheet { sheetShown.fulfill() }
+        }
+
+        viewModel.sendMessage()
+        wait(for: [sheetShown], timeout: defaultTimeout)
+        cancellable.cancel()
+
+        XCTAssertEqual(channelController.updateScheduledMessageCallCount, 0)
+
+        let date = Date().addingTimeInterval(3600)
+        viewModel.saveEditedScheduledMessage(scheduledAt: date)
+
+        XCTAssertEqual(channelController.updateScheduledMessageCallCount, 1)
+        XCTAssertEqual(channelController.updateScheduledMessage_scheduledAt, date)
+        XCTAssertNil(viewModel.scheduledMessageSheet)
+        XCTAssertNil(editedScheduledMessage.value)
+    }
+
+    func test_scheduledMessageEdit_whenTheSDKRefusesACommand_cantBeSavedAndShowsASnackBar() {
+        let channelController = makeChannelController()
+        let (viewModel, _) = makeScheduledEditViewModel(channelController: channelController)
+        channelController.validateForScheduling_error = ClientError.ScheduledMessageHasACommand()
+
+        viewModel.text = "/giphy launch day"
+
+        XCTAssertEqual(channelController.validateForScheduling_text, "/giphy launch day")
+        XCTAssertNotNil(channelController.validateForScheduling_scheduledMessageId)
+        XCTAssertEqual(channelController.validateForScheduling_scheduledMessageId, viewModel.editedScheduledMessage?.wrappedValue?.id)
+        XCTAssertFalse(viewModel.canSaveEditedScheduledMessage)
+        XCTAssertEqual(viewModel.snackBarText, "Commands can't be scheduled. Remove the / command to continue.")
+        XCTAssertNotNil(viewModel.snackBarIcon)
+
+        channelController.validateForScheduling_error = nil
+        viewModel.text = "Launch day"
+
+        XCTAssertTrue(viewModel.canSaveEditedScheduledMessage)
+    }
+
+    func test_scheduledMessageEdit_withADeletedQuote_disablesSaveAndShowsAnError() {
+        let channelController = makeChannelController()
+        let (viewModel, _) = makeScheduledEditViewModel(
+            scheduledMessage: .mock(message: .mock(text: "Hello", quotedMessage: .mock(id: "quoted", deletedAt: Date())), quotedMessageId: "quoted"),
+            channelController: channelController
+        )
+        channelController.validateForScheduling_error = ClientError.ScheduledMessageQuotesADeletedMessage()
+        viewModel.fillEditedScheduledMessage()
+
+        XCTAssertEqual(channelController.validateForScheduling_quotedMessageId, "quoted")
+        XCTAssertFalse(viewModel.canSaveEditedScheduledMessage)
+        XCTAssertEqual(viewModel.snackBarText, "The quoted message was deleted")
+
+        viewModel.snackBarText = nil
+        viewModel.validateEditedScheduledMessage()
+        XCTAssertNil(viewModel.snackBarText)
+    }
+
+    func test_editedScheduledMessageAsMessage_isTheMessageAndEndsTheEditWhenCleared() {
+        let (viewModel, box) = makeScheduledEditViewModel()
+
+        XCTAssertEqual(viewModel.editedScheduledMessageAsMessage?.wrappedValue?.text, "Hello")
+
+        viewModel.editedScheduledMessageAsMessage?.wrappedValue = nil
+
+        XCTAssertNil(box.value)
+        XCTAssertNil(viewModel.editedScheduledMessageAsMessage)
+    }
+
+    func test_scheduledMessageEdit_whenTheMessageIsSent_cantBeSavedAndShowsASnackBar() {
+        let scheduledMessage = ScheduledMessage.mock(id: "scheduled")
+        let channelController = makeChannelController()
+        let (viewModel, editedScheduledMessage) = makeScheduledEditViewModel(
+            scheduledMessage: scheduledMessage,
+            channelController: channelController
+        )
+        viewModel.text = "Edited"
+        // The sent message is no longer a scheduled message when the event arrives.
+        channelController.validateForScheduling_error = ClientError.ScheduledMessageDoesNotExist(id: "scheduled")
+
+        viewModel.eventsController(
+            viewModel.eventsController,
+            didReceiveEvent: ScheduledMessageSentEvent(scheduledMessage: scheduledMessage, messageId: "scheduled", sentNow: false, createdAt: Date())
+        )
+
+        XCTAssertFalse(viewModel.canSaveEditedScheduledMessage)
+        XCTAssertEqual(viewModel.snackBarText, L10n.Composer.ScheduleMessage.Error.alreadySent)
+        XCTAssertNotNil(viewModel.snackBarIcon)
+        XCTAssertNotNil(editedScheduledMessage.value)
+    }
+
+    func test_scheduledMessageEdit_whenTheMessageIsDeleted_endsTheEdit() {
+        let scheduledMessage = ScheduledMessage.mock(id: "scheduled")
+        let (viewModel, editedScheduledMessage) = makeScheduledEditViewModel(scheduledMessage: scheduledMessage)
+
+        viewModel.eventsController(
+            viewModel.eventsController,
+            didReceiveEvent: ScheduledMessageDeletedEvent(scheduledMessage: scheduledMessage, createdAt: Date())
+        )
+
+        XCTAssertNil(editedScheduledMessage.value)
+    }
+
+    func test_scheduledMessageEdit_whenDeletedWhileLoadingUsage_doesNotShowTheTimeSheet() throws {
+        let channelController = DeferredScheduledUsageChannelController(
+            channelQuery: ChannelQuery(cid: .unique),
+            channelListQuery: nil,
+            client: chatClient
+        )
+        let scheduledMessage = ScheduledMessage.mock(scheduledAt: Date().addingTimeInterval(-60), status: .failed)
+        let (viewModel, editedScheduledMessage) = makeScheduledEditViewModel(
+            scheduledMessage: scheduledMessage,
+            channelController: channelController
+        )
+        viewModel.text = "Edited"
+
+        viewModel.saveEditedScheduledMessage()
+        let completeUsage = try XCTUnwrap(channelController.usageCompletion)
+        viewModel.scheduledMessageEventReceived(
+            ScheduledMessageDeletedEvent(scheduledMessage: scheduledMessage, createdAt: Date())
+        )
+        completeUsage(channelController.scheduledMessagesUsage_result)
+
+        XCTAssertNil(editedScheduledMessage.value)
+        XCTAssertNil(viewModel.scheduledMessageSheet)
+    }
+
+    func test_scheduledMessageEdit_whenTheMessageStartsSending_cantBeSaved() {
+        let (viewModel, editedScheduledMessage) = makeScheduledEditViewModel(scheduledMessage: .mock(id: "scheduled"))
+        viewModel.text = "Edited"
+
+        viewModel.eventsController(
+            viewModel.eventsController,
+            didReceiveEvent: ScheduledMessageUpdatedEvent(scheduledMessage: .mock(id: "scheduled", status: .sending), createdAt: Date())
+        )
+
+        XCTAssertEqual(editedScheduledMessage.value?.status, .sending)
+        XCTAssertFalse(viewModel.canSaveEditedScheduledMessage)
+    }
+
+    func test_scheduledMessageEdit_ignoresTheEventsOfOtherMessages() {
+        let (viewModel, editedScheduledMessage) = makeScheduledEditViewModel(scheduledMessage: .mock(id: "scheduled"))
+
+        viewModel.eventsController(
+            viewModel.eventsController,
+            didReceiveEvent: ScheduledMessageDeletedEvent(scheduledMessage: .mock(id: "other"), createdAt: Date())
+        )
+
+        XCTAssertEqual(editedScheduledMessage.value?.id, "scheduled")
+    }
+
     // MARK: - private
+
+    private final class ScheduledMessageBox {
+        var value: ScheduledMessage?
+        init(_ value: ScheduledMessage?) { self.value = value }
+    }
+
+    private func makeScheduledEditViewModel(
+        scheduledMessage: ScheduledMessage = .mock(message: .mock(text: "Hello")),
+        channelController: ChatChannelController_Mock? = nil,
+        messageController: ChatMessageController? = nil
+    ) -> (MessageComposerViewModel, ScheduledMessageBox) {
+        let channelController = channelController ?? makeChannelController()
+        let box = ScheduledMessageBox(scheduledMessage)
+        let viewModel = MessageComposerViewModel(channelController: channelController, messageController: messageController)
+        viewModel.attachmentsConverter = SynchronousAttachmentsConverter()
+        viewModel.editedScheduledMessage = Binding(get: { box.value }, set: { box.value = $0 })
+        return (viewModel, box)
+    }
+
+    private func makeScheduleReplyController() -> ChatMessageController_Mock {
+        ChatMessageController_Mock(
+            client: chatClient,
+            cid: .unique,
+            messageId: .unique,
+            replyPaginationHandler: chatClient.makeMessagesPaginationStateHandler()
+        )
+    }
 
     private func makeComposerDraftsViewModel(
         channelController: ChatChannelController,
@@ -3035,5 +3658,24 @@ private final class DelayedMentionSuggestionsProvider: MentionSuggestionsProvide
         try await Task.sleep(nanoseconds: delayNanoseconds)
         try Task.checkCancellation()
         return suggestions
+    }
+}
+
+private final class DeferredScheduledUsageChannelController: ChatChannelController_Mock, @unchecked Sendable {
+    var usageCompletion: (@MainActor (Result<ScheduledMessagesUsage, Error>) -> Void)?
+
+    override func scheduledMessagesUsage(completion: @escaping @MainActor (Result<ScheduledMessagesUsage, Error>) -> Void) {
+        usageCompletion = completion
+    }
+}
+
+private final class DeferredAttachmentsConverter: MessageAttachmentsConverter {
+    var completion: (@MainActor (TotalAddedAssets) -> Void)?
+
+    override func attachmentsToAssets(
+        _ attachments: [AnyChatMessageAttachment],
+        completion: @escaping @MainActor (TotalAddedAssets) -> Void
+    ) {
+        self.completion = completion
     }
 }
