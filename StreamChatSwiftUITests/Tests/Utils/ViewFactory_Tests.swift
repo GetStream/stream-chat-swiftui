@@ -1184,6 +1184,44 @@ import XCTest
         XCTAssert(view is AttachmentTextView<DefaultViewFactory>)
     }
 
+    func test_viewFactory_makeScheduledMessageComposerActionsView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeScheduledMessageComposerActionsView(
+            options: ScheduledMessageComposerActionsViewOptions(
+                channel: .mockDMChannel(),
+                usage: nil,
+                onSchedule: { _ in },
+                onCustomTime: {},
+                onDismiss: {}
+            )
+        )
+
+        // Then
+        XCTAssert(String(describing: type(of: view)).contains("ScheduledMessageComposerActionsView"))
+    }
+
+    func test_viewFactory_makeScheduledMessageCustomTimeView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeScheduledMessageCustomTimeView(
+            options: ScheduledMessageCustomTimeViewOptions(
+                channelController: chatClient.channelController(for: .unique),
+                usage: nil,
+                preview: ScheduledMessagePreview(title: "Message to General", subtitle: "Hello"),
+                onSchedule: { _ in },
+                onDismiss: {}
+            )
+        )
+
+        // Then
+        XCTAssert(String(describing: type(of: view)).contains("ScheduledMessageCustomTimeView"))
+    }
+
     func test_viewFactory_makeReactionsDetailView() {
         // Given
         let viewFactory = DefaultViewFactory.shared
