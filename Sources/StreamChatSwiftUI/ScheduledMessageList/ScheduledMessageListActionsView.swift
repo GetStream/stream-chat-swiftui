@@ -1,0 +1,33 @@
+//
+// Copyright © 2026 Stream.io Inc. All rights reserved.
+//
+
+import SwiftUI
+
+/// A view with the actions of a scheduled message.
+public struct ScheduledMessageListActionsView: View {
+    @Injected(\.tokens) private var tokens
+
+    private let actions: [ScheduledMessageListAction]
+
+    /// Creates the view.
+    /// - Parameter actions: The actions of the scheduled message.
+    public init(actions: [ScheduledMessageListAction]) {
+        self.actions = actions
+    }
+
+    public var body: some View {
+        VStack(spacing: 0) {
+            ForEach(actions) { action in
+                Button(action: action.action) {
+                    ListItemView(icon: action.icon, title: action.title, destructive: action.isDestructive)
+                }
+                .buttonStyle(ListItemButtonStyle())
+                .accessibilityIdentifier("ScheduledMessageListAction-\(action.id)")
+            }
+        }
+        .padding(.top, tokens.spacingXl)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("ScheduledMessageListActionsView")
+    }
+}

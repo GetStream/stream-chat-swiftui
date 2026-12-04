@@ -1078,6 +1078,74 @@ extension ViewFactory {
         )
     }
 
+    // MARK: Scheduled Messages
+
+    public func makeScheduledMessageChannelAvatarView(options: ScheduledMessageChannelAvatarViewOptions) -> some View {
+        let channel = options.channel
+        // The current user is last, like in the avatar of a channel.
+        let members = channel.members.filter { $0.id != chatClient.currentUserId }
+            + channel.members.filter { $0.id == chatClient.currentUserId }
+        return ChannelAvatar(
+            url: channel.imageURL,
+            size: options.size,
+            stackedPlaceholders: members.map { ($0.imageURL, UserAvatar.initials(from: $0.name ?? "")) },
+            memberCount: channel.memberCount,
+            directMessageChannel: channel.isDirectMessageChannel
+        )
+    }
+
+    public func makeScheduledMessageListActionsView(options: ScheduledMessageListActionsViewOptions) -> some View {
+        let actions = InjectedValues[\.utils].scheduledMessagesConfig.supportedScheduledMessageListActions(
+            SupportedScheduledMessageListActionsOptions(
+                scheduledMessage: options.scheduledMessage,
+                onCopyText: options.onCopyText,
+                onDelete: options.onDelete,
+                onEdit: options.onEdit,
+                onReschedule: options.onReschedule,
+                onSendNow: options.onSendNow
+            )
+        )
+        return ScheduledMessageListActionsView(actions: actions)
+            .fittingSheetHeight()
+    }
+
+    public func makeEmptyScheduledMessagesView(options: EmptyScheduledMessagesViewOptions) -> some View {
+        EmptyContentView(
+            image: InjectedValues[\.images].noScheduledMessages,
+            title: L10n.ScheduledMessages.NoContent.title,
+            description: L10n.ScheduledMessages.NoContent.message
+        )
+        .accessibilityIdentifier("EmptyScheduledMessagesView")
+    }
+
+    public func makeScheduledMessageListDividerItem(options: ScheduledMessageListDividerItemOptions) -> some View {
+        Divider()
+            .overlay(Color(InjectedValues[\.colors].borderCoreSubtle))
+    }
+
+    public func makeScheduledMessageListErrorView(options: ScheduledMessageListErrorViewOptions) -> some View {
+        EmptyContentView(
+            image: InjectedValues[\.images].scheduledMessagesLoadError,
+            description: L10n.ScheduledMessages.Error.message,
+            action: .init(title: L10n.ScheduledMessages.Error.retry, action: options.onRetry)
+        )
+        .accessibilityIdentifier("ScheduledMessageListErrorView")
+    }
+
+    public func makeScheduledMessageListHeaderViewModifier(
+        options: ScheduledMessageListHeaderViewModifierOptions
+    ) -> some ViewModifier {
+        ChatThreadListHeaderViewModifier(title: options.title)
+    }
+
+    public func makeScheduledMessageListItem(options: ScheduledMessageListItemOptions) -> some View {
+        ScheduledMessageListItem(viewFactory: self, scheduledMessage: options.scheduledMessage)
+    }
+
+    public func makeScheduledMessageListLoadingView(options: ScheduledMessageListLoadingViewOptions) -> some View {
+        ScheduledMessageListLoadingView()
+    }
+
     // MARK: - Deprecated
 
     @available(*, deprecated, message: "Override `makeMediaViewer(options:)` for a custom full-screen video player, or `makeMediaViewerToolbarModifier`/`makeMediaViewerFooterView` to customize just the toolbar/bottom bar. Will be removed in a future major release.")
