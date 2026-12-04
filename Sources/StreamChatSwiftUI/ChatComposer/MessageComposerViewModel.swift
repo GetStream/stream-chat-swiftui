@@ -303,6 +303,7 @@ import SwiftUI
         self.eventsController.delegate = self
 
         listenToCooldownUpdates()
+        listenToScheduledMessagesChanges().store(in: &cancellables)
 
         NotificationCenter.default.addObserver(
             self,
@@ -665,12 +666,16 @@ import SwiftUI
 
     @Published var scheduledMessageSheet: ScheduledMessageSheet?
 
+    /// A Boolean value indicating whether the scheduled message list opened from the banner is shown.
+    @Published public var scheduledMessageListShown = false
+
     /// The binding for a composer dedicated to editing a scheduled message.
     ///
     /// Set the binding and call `fillEditedScheduledMessage()` during setup. The binding stays in place after its
     /// value clears, so dismissing the editor preserves the channel or thread draft.
     @Published public var editedScheduledMessage: Binding<ScheduledMessage?>?
 
+    @Published var channelScheduledMessages: ChannelScheduledMessages = .empty
     // Why the SDK refuses to save the edited message, `nil` when it can be saved.
     @Published var editedScheduledMessageValidationError: Error?
 
