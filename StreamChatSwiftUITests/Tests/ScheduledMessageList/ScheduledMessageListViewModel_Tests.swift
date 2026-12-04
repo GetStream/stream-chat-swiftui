@@ -1,0 +1,618 @@
+//
+// Copyright © 2026 Stream.io Inc. All rights reserved.
+//
+
+@testable import StreamChat
+@testable import StreamChatSwiftUI
+@testable import StreamChatTestTools
+import XCTest
+
+@MainActor final class ScheduledMessageListViewModel_Tests: StreamChatTestCase {
+    private var channelController: ChatChannelController_Mock!
+    private var channelControllerFactory: ChannelControllerFactory_Mock!
+    private var controller: ScheduledMessageListController_Mock!
+    private var viewModel: ScheduledMessageListViewModel!
+
+    override func setUp() {
+        super.setUp()
+        channelController = .mock(client: chatClient)
+        channelControllerFactory = ChannelControllerFactory_Mock()
+        channelControllerFactory.channelController = channelController
+        streamChat?.utils.channelControllerFactory = channelControllerFactory
+        controller = .mock(client: chatClient)
+        // A loaded state and mocked scheduled messages keep the controller away from the database.
+        controller.state_mock = .localDataFetched
+        controller.scheduledMessages_mock = []
+        viewModel = ScheduledMessageListViewModel(scheduledMessageListController: controller)
+    }
+
+    override func tearDown() {
+        viewModel = nil
+        controller = nil
+        channelControllerFactory = nil
+        channelController = nil
+        super.tearDown()
+    }
+
+    func test_init_withoutAController_startsInTheLoadingState() {
+        let viewModel = ViewModelsFactory.makeScheduledMessageListViewModel()
+
+        XCTAssertEqual(viewModel.viewState, .loading)
+        XCTAssertTrue(viewModel.scheduledMessages.isEmpty)
+    }
+
+    func test_viewDidAppear_showsTheFirstPage() {
+        viewModel.viewDidAppear()
+        controller.scheduledMessages_mock = [.mock(id: "pending"), .mock(id: "failed", status: .failed)]
+        controller.synchronize_completion?(nil)
+
+        XCTAssertEqual(viewModel.viewState, .loaded)
+        XCTAssertEqual(viewModel.scheduledMessages.map(\.id), ["pending", "failed"])
+        XCTAssertEqual(controller.loadMoreScheduledMessages_callCount, 0)
+    }
+
+    func test_viewDidAppear_withAParentMessage_listsTheScheduledRepliesOfTheThread() {
+        viewModel = ScheduledMessageListViewModel(scheduledMessageListController: controller, parentMessageId: "parent")
+        controller.scheduledMessages_mock = [
+            .mock(id: "channel"),
+            .mock(id: "reply", message: .mock(parentMessageId: "parent")),
+            .mock(id: "other-reply", message: .mock(parentMessageId: "other-parent"))
+        ]
+        controller.hasLoadedAllScheduledMessages_mock = true
+
+        viewModel.viewDidAppear()
+        controller.synchronize_completion?(nil)
+
+        XCTAssertEqual(viewModel.viewState, .loaded)
+        XCTAssertEqual(viewModel.scheduledMessages.map(\.id), ["reply"])
+    }
+
+    func test_viewDidAppear_withAParentMessage_whenTheThreadHasNoScheduledReplies_isEmpty() {
+        viewModel = ScheduledMessageListViewModel(scheduledMessageListController: controller, parentMessageId: "parent")
+        controller.scheduledMessages_mock = [.mock(id: "channel")]
+        controller.hasLoadedAllScheduledMessages_mock = true
+
+        viewModel.viewDidAppear()
+        controller.synchronize_completion?(nil)
+
+        XCTAssertEqual(viewModel.viewState, .empty)
+        XCTAssertEqual(viewModel.scheduledMessages, [])
+    }
+
+    func test_viewDidAppear_whenCalledAgain_doesNotLoadAgain() {
+        viewModel.viewDidAppear()
+        viewModel.viewDidAppear()
+
+        XCTAssertEqual(controller.synchronize_callCount, 1)
+    }
+
+    func test_loadScheduledMessages_afterAFailure_loadsAgain() {
+        viewModel.viewDidAppear()
+        controller.synchronize_completion?(ClientError())
+
+        XCTAssertEqual(viewModel.viewState, .failed)
+
+        viewModel.loadScheduledMessages()
+
+        XCTAssertEqual(viewModel.viewState, .loading)
+        XCTAssertEqual(controller.synchronize_callCount, 2)
+    }
+
+    // MARK: - Pagination
+
+    func test_didAppearScheduledMessage_nearTheEnd_loadsTheNextPage() {
+        loadFirstPage(count: 10)
+
+        viewModel.didAppearScheduledMessage(viewModel.scheduledMessages[5])
+        viewModel.didAppearScheduledMessage(viewModel.scheduledMessages[6])
+
+        XCTAssertEqual(controller.loadMoreScheduledMessages_callCount, 1)
+    }
+
+    func test_didAppearScheduledMessage_nearTheEnd_isLoadingMoreUntilTheNextPageLoads() {
+        loadFirstPage(count: 10)
+
+        viewModel.didAppearScheduledMessage(viewModel.scheduledMessages[9])
+
+        XCTAssertTrue(viewModel.isLoadingMoreScheduledMessages)
+
+        controller.loadMoreScheduledMessages_completion?(.success([]))
+
+        XCTAssertFalse(viewModel.isLoadingMoreScheduledMessages)
+    }
+
+    func test_didAppearScheduledMessage_whileTheFirstPageLoads_doesNotLoad() {
+        controller.scheduledMessages_mock = [.mock(id: "stored")]
+        viewModel.viewDidAppear()
+
+        viewModel.didAppearScheduledMessage(viewModel.scheduledMessages[0])
+
+        XCTAssertEqual(controller.loadMoreScheduledMessages_callCount, 0)
+    }
+
+    func test_didAppearScheduledMessage_awayFromTheEnd_doesNotLoad() {
+        loadFirstPage(count: 10)
+
+        viewModel.didAppearScheduledMessage(viewModel.scheduledMessages[4])
+
+        XCTAssertEqual(controller.loadMoreScheduledMessages_callCount, 0)
+    }
+
+    func test_didAppearScheduledMessage_whenAllAreLoaded_doesNotLoad() {
+        load((0..<10).map { ScheduledMessage.mock(id: "\($0)") })
+
+        viewModel.didAppearScheduledMessage(viewModel.scheduledMessages[9])
+
+        XCTAssertEqual(controller.loadMoreScheduledMessages_callCount, 0)
+    }
+
+    func test_didAppearScheduledMessage_whenTheNextPageFails_showsTheErrorAndLoadsItAgainLater() {
+        loadFirstPage(count: 10)
+
+        viewModel.didAppearScheduledMessage(viewModel.scheduledMessages[9])
+        controller.loadMoreScheduledMessages_completion?(.failure(ClientError()))
+
+        XCTAssertEqual(viewModel.viewState, .loaded)
+        XCTAssertEqual(viewModel.snackBarText, L10n.ScheduledMessages.Error.message)
+
+        viewModel.didAppearScheduledMessage(viewModel.scheduledMessages[9])
+
+        XCTAssertEqual(controller.loadMoreScheduledMessages_callCount, 2)
+    }
+
+    // MARK: - Tapping a scheduled message
+
+    func test_scheduledMessageTapped_selectsTheMessage() {
+        let scheduledMessage = ScheduledMessage.mock(id: "scheduled")
+
+        viewModel.scheduledMessageTapped(scheduledMessage)
+
+        XCTAssertEqual(viewModel.selectedScheduledMessage?.id, "scheduled")
+        XCTAssertNil(viewModel.snackBarText)
+    }
+
+    func test_scheduledMessageTapped_whenSending_showsTheStillSendingSnackBar() {
+        viewModel.scheduledMessageTapped(.mock(status: .sending))
+
+        XCTAssertNil(viewModel.selectedScheduledMessage)
+        XCTAssertEqual(viewModel.snackBarText, L10n.ScheduledMessages.Snackbar.stillSending)
+        XCTAssertTrue(viewModel.snackBarShowsSpinner)
+    }
+
+    func test_selectedScheduledMessage_whenTheMessageStartsSending_isCleared() {
+        load([.mock(id: "scheduled")])
+        viewModel.scheduledMessageTapped(viewModel.scheduledMessages[0])
+
+        controller.scheduledMessages_mock = [.mock(id: "scheduled", status: .sending)]
+        viewModel.controller(controller, didChangeScheduledMessages: [])
+
+        XCTAssertNil(viewModel.selectedScheduledMessage)
+    }
+
+    func test_selectedScheduledMessage_whenTheMessageIsGone_isCleared() {
+        load([.mock(id: "scheduled"), .mock(id: "other")])
+        viewModel.scheduledMessageTapped(viewModel.scheduledMessages[0])
+
+        controller.scheduledMessages_mock = [.mock(id: "other")]
+        viewModel.controller(controller, didChangeScheduledMessages: [])
+
+        XCTAssertNil(viewModel.selectedScheduledMessage)
+    }
+
+    func test_selectedScheduledMessage_whenTheMessageChanges_isReplaced() {
+        load([.mock(id: "scheduled")])
+        viewModel.scheduledMessageTapped(viewModel.scheduledMessages[0])
+
+        controller.scheduledMessages_mock = [.mock(id: "scheduled", status: .failed)]
+        viewModel.controller(controller, didChangeScheduledMessages: [])
+
+        XCTAssertEqual(viewModel.selectedScheduledMessage?.status, .failed)
+    }
+
+    // MARK: - Actions
+
+    func test_action_runsWhenTheSheetIsDismissed() {
+        let scheduledMessage = ScheduledMessage.mock(id: "scheduled")
+        viewModel.scheduledMessageTapped(scheduledMessage)
+
+        viewModel.sendNow(scheduledMessage)
+
+        XCTAssertNil(viewModel.selectedScheduledMessage)
+        XCTAssertEqual(controller.sendScheduledMessageNow_callCount, 0)
+
+        viewModel.actionsDismissed()
+
+        XCTAssertEqual(controller.sendScheduledMessageNow_callCount, 1)
+    }
+
+    func test_actionsDismissed_withoutAnAction_doesNothing() {
+        viewModel.scheduledMessageTapped(.mock())
+        viewModel.selectedScheduledMessage = nil
+
+        viewModel.actionsDismissed()
+
+        XCTAssertEqual(controller.sendScheduledMessageNow_callCount, 0)
+        XCTAssertEqual(controller.deleteScheduledMessage_callCount, 0)
+        XCTAssertFalse(viewModel.deleteConfirmationShown)
+    }
+
+    // MARK: - Send now
+
+    func test_sendNow_sendsTheMessageNowAndShowsTheSentSnackBar() {
+        viewModel.sendNow(.mock(id: "scheduled"))
+
+        XCTAssertEqual(controller.sendScheduledMessageNow_id, "scheduled")
+        XCTAssertNil(viewModel.snackBarText)
+
+        controller.sendScheduledMessageNow_completion?(nil)
+
+        XCTAssertEqual(viewModel.snackBarText, L10n.ScheduledMessages.Snackbar.sent)
+        XCTAssertNil(viewModel.snackBarIcon)
+    }
+
+    func test_sendNow_whenOffline_showsNothing() {
+        viewModel.sendNow(.mock(id: "scheduled"))
+
+        controller.sendScheduledMessageNow_completion?(ClientError.ConnectionError())
+
+        XCTAssertNil(viewModel.snackBarText)
+    }
+
+    func test_sendNow_whenTheQuotedMessageIsDeleted_showsASnackBar() {
+        viewModel.sendNow(.mock())
+
+        controller.sendScheduledMessageNow_completion?(ClientError.ScheduledMessageQuotesADeletedMessage())
+
+        XCTAssertEqual(viewModel.snackBarText, L10n.ScheduledMessages.Snackbar.quoteDeleted)
+        XCTAssertNotNil(viewModel.snackBarIcon)
+        XCTAssertFalse(viewModel.snackBarShowsSpinner)
+    }
+
+    func test_sendNow_whenTheMessageIsGoneOrAlreadySent_showsNothing() {
+        viewModel.sendNow(.mock(id: "scheduled"))
+
+        controller.sendScheduledMessageNow_completion?(ClientError.ScheduledMessageDoesNotExist(id: "scheduled"))
+        controller.sendScheduledMessageNow_completion?(ClientError.ScheduledMessageAlreadySent(id: "scheduled"))
+
+        XCTAssertNil(viewModel.snackBarText)
+    }
+
+    func test_sendNow_whenItFails_showsTheGenericError() {
+        viewModel.sendNow(.mock())
+
+        controller.sendScheduledMessageNow_completion?(ClientError())
+
+        XCTAssertEqual(viewModel.snackBarText, L10n.Alert.Error.title)
+    }
+
+    // MARK: - Delete
+
+    func test_delete_asksForConfirmationNamingTheRecipient() {
+        viewModel.delete(.mock(channelName: "Maya Ross"))
+
+        XCTAssertTrue(viewModel.deleteConfirmationShown)
+        XCTAssertEqual(viewModel.deleteConfirmation.title, L10n.ScheduledMessages.DeleteConfirmation.title)
+        XCTAssertEqual(viewModel.deleteConfirmation.message, L10n.ScheduledMessages.DeleteConfirmation.message("Maya Ross"))
+        XCTAssertEqual(viewModel.deleteConfirmation.buttonTitle, L10n.Alert.Actions.delete)
+        XCTAssertEqual(controller.deleteScheduledMessage_callCount, 0)
+    }
+
+    func test_deleteConfirmation_whenTheMessageIsGone_isClosed() {
+        load([.mock(id: "scheduled"), .mock(id: "other")])
+        viewModel.delete(viewModel.scheduledMessages[0])
+
+        controller.scheduledMessages_mock = [.mock(id: "other")]
+        viewModel.controller(controller, didChangeScheduledMessages: [])
+
+        XCTAssertFalse(viewModel.deleteConfirmationShown)
+    }
+
+    func test_deleteConfirmed_deletesTheMessage() {
+        viewModel.delete(.mock(id: "scheduled"))
+
+        viewModel.deleteConfirmed()
+
+        XCTAssertEqual(controller.deleteScheduledMessage_id, "scheduled")
+
+        controller.deleteScheduledMessage_completion?(nil)
+
+        XCTAssertNil(viewModel.snackBarText)
+    }
+
+    func test_delete_whenTheServerIsSendingTheMessage_showsTheStillSendingSnackBar() {
+        delete(.mock(id: "scheduled"), completingWith: ClientError.ScheduledMessageIsBeingSent(id: "scheduled"))
+
+        XCTAssertEqual(viewModel.snackBarText, L10n.ScheduledMessages.Snackbar.stillSending)
+        XCTAssertTrue(viewModel.snackBarShowsSpinner)
+        XCTAssertNil(viewModel.snackBarIcon)
+
+        viewModel.snackBarText = nil
+
+        XCTAssertFalse(viewModel.snackBarShowsSpinner)
+    }
+
+    func test_delete_whenTheMessageWasAlreadySent_showsTheAlreadySentSnackBar() {
+        delete(.mock(id: "scheduled"), completingWith: ClientError.ScheduledMessageAlreadySent(id: "scheduled"))
+
+        XCTAssertEqual(viewModel.snackBarText, L10n.ScheduledMessages.Snackbar.alreadySent)
+        XCTAssertFalse(viewModel.snackBarShowsSpinner)
+        XCTAssertNil(viewModel.snackBarIcon)
+    }
+
+    func test_delete_whenTheMessageWasDeletedElsewhere_showsNothing() {
+        delete(.mock(id: "scheduled"), completingWith: ClientError.ScheduledMessageDoesNotExist(id: "scheduled"))
+
+        XCTAssertNil(viewModel.snackBarText)
+    }
+
+    func test_delete_whenItFails_showsTheGenericError() {
+        delete(.mock(), completingWith: ClientError())
+
+        XCTAssertEqual(viewModel.snackBarText, L10n.Alert.Error.title)
+        XCTAssertNotNil(viewModel.snackBarIcon)
+        XCTAssertFalse(viewModel.snackBarShowsSpinner)
+
+        viewModel.snackBarText = nil
+
+        XCTAssertNil(viewModel.snackBarIcon)
+    }
+
+    // MARK: - Channel name
+
+    func test_channelName_usesTheChannelNameFormatter() {
+        streamChat?.utils.channelNameFormatter = ScheduledChannelNameFormatter(name: "Ann and Bob")
+
+        XCTAssertEqual(ScheduledMessage.mock().channelName(currentUserId: "me"), "Ann and Bob")
+    }
+
+    func test_channelName_withoutAFormattedName_usesTheChannelId() {
+        streamChat?.utils.channelNameFormatter = ScheduledChannelNameFormatter(name: nil)
+        let scheduledMessage = ScheduledMessage.mock(cid: ChannelId(type: .messaging, id: "group"))
+
+        XCTAssertEqual(scheduledMessage.channelName(currentUserId: "me"), "group")
+    }
+
+    // MARK: - Reschedule
+
+    func test_canReschedule_whenTheChannelIsNotStored_isTrue() {
+        XCTAssertTrue(viewModel.canReschedule(.mock(id: "scheduled")))
+    }
+
+    func test_canReschedule_whenTheChannelAllowsScheduling_isTrue() {
+        channelController.channel_mock = .mock(cid: .unique, ownCapabilities: [.scheduleMessage])
+
+        XCTAssertTrue(viewModel.canReschedule(.mock(id: "scheduled")))
+    }
+
+    func test_canReschedule_whenTheChannelDoesNotAllowScheduling_isFalse() {
+        channelController.channel_mock = .mock(cid: .unique, ownCapabilities: [.sendMessage])
+
+        XCTAssertFalse(viewModel.canReschedule(.mock(id: "scheduled")))
+    }
+
+    func test_reschedule_opensTheSheetWhenTheActionsSheetIsDismissed() {
+        channelController.channel_mock = .mock(cid: .unique)
+        load([.mock(id: "scheduled")])
+        let scheduledMessage = viewModel.scheduledMessages[0]
+        viewModel.scheduledMessageTapped(scheduledMessage)
+
+        viewModel.reschedule(scheduledMessage)
+
+        XCTAssertNil(viewModel.rescheduledScheduledMessage)
+
+        viewModel.actionsDismissed()
+
+        XCTAssertEqual(viewModel.rescheduledScheduledMessage?.id, "scheduled")
+        XCTAssertNil(viewModel.rescheduleUsage)
+        XCTAssertEqual(channelController.synchronize_callCount, 0)
+    }
+
+    func test_reschedule_whenTheChannelIsNotStored_loadsItBeforeOpeningTheSheet() {
+        load([.mock(id: "scheduled")])
+
+        viewModel.reschedule(viewModel.scheduledMessages[0])
+
+        XCTAssertEqual(channelController.synchronize_callCount, 1)
+        XCTAssertNil(viewModel.rescheduledScheduledMessage)
+
+        channelController.channel_mock = .mock(cid: .unique, ownCapabilities: [.scheduleMessage])
+        channelController.synchronize_completion?(nil)
+
+        XCTAssertEqual(viewModel.rescheduledScheduledMessage?.id, "scheduled")
+    }
+
+    func test_reschedule_whenTheLoadedChannelDoesNotAllowScheduling_showsTheGenericError() {
+        load([.mock(id: "scheduled")])
+
+        viewModel.reschedule(viewModel.scheduledMessages[0])
+        channelController.channel_mock = .mock(cid: .unique, ownCapabilities: [.sendMessage])
+        channelController.synchronize_completion?(nil)
+
+        XCTAssertNil(viewModel.rescheduledScheduledMessage)
+        XCTAssertEqual(viewModel.snackBarText, L10n.Alert.Error.title)
+    }
+
+    func test_reschedule_whenTheChannelFailsToLoad_showsTheGenericError() {
+        load([.mock(id: "scheduled")])
+
+        viewModel.reschedule(viewModel.scheduledMessages[0])
+        channelController.synchronize_completion?(TestError())
+
+        XCTAssertEqual(viewModel.snackBarText, L10n.Alert.Error.title)
+        XCTAssertNil(viewModel.rescheduledScheduledMessage)
+    }
+
+    func test_reschedulePreview_showsTheScheduledTimeAndTheText() {
+        let scheduledAt = Date(timeIntervalSince1970: 1_800_000_000)
+        let scheduledMessage = ScheduledMessage.mock(message: .mock(text: "Booking confirmed"), scheduledAt: scheduledAt)
+
+        let preview = viewModel.reschedulePreview(for: scheduledMessage)
+
+        let date = streamChat?.utils.scheduledMessagesConfig.dateFormatter.format(scheduledAt) ?? ""
+        XCTAssertEqual(preview.title, L10n.Composer.ScheduledMessagesBanner.scheduledFor(date))
+        XCTAssertEqual(preview.subtitle, "Booking confirmed")
+    }
+
+    func test_rescheduleConfirmed_withTheSameTime_closesTheSheetWithoutRescheduling() {
+        let scheduledAt = Date(timeIntervalSince1970: 1_800_000_000)
+        viewModel.rescheduledScheduledMessage = .mock(scheduledAt: scheduledAt)
+
+        viewModel.rescheduleConfirmed(at: scheduledAt)
+
+        XCTAssertNil(viewModel.rescheduledScheduledMessage)
+        XCTAssertEqual(controller.rescheduleMessage_callCount, 0)
+    }
+
+    func test_rescheduleConfirmed_withANewTime_reschedulesAndClosesTheSheetWithoutWaitingForTheServer() {
+        let newDate = Date(timeIntervalSince1970: 1_800_003_600)
+        viewModel.rescheduledScheduledMessage = .mock(id: "scheduled", scheduledAt: Date(timeIntervalSince1970: 1_800_000_000))
+
+        viewModel.rescheduleConfirmed(at: newDate)
+
+        XCTAssertEqual(controller.rescheduleMessage_id, "scheduled")
+        XCTAssertEqual(controller.rescheduleMessage_scheduledAt, newDate)
+        XCTAssertNil(viewModel.rescheduledScheduledMessage)
+    }
+
+    func test_rescheduleConfirmed_ofAFailedMessageWithTheSameTime_reschedules() {
+        let scheduledAt = Date(timeIntervalSince1970: 1_800_000_000)
+        viewModel.rescheduledScheduledMessage = .mock(id: "failed", scheduledAt: scheduledAt, status: .failed)
+
+        viewModel.rescheduleConfirmed(at: scheduledAt)
+
+        XCTAssertEqual(controller.rescheduleMessage_id, "failed")
+    }
+
+    func test_rescheduleConfirmed_whenTheServerFails_showsNoSnackBar() {
+        viewModel.rescheduledScheduledMessage = .mock(id: "scheduled", scheduledAt: Date(timeIntervalSince1970: 1_800_000_000))
+
+        viewModel.rescheduleConfirmed(at: Date(timeIntervalSince1970: 1_800_003_600))
+        controller.rescheduleMessage_completion?(.failure(ClientError.ScheduledMessageQuotesADeletedMessage()))
+
+        XCTAssertNil(viewModel.snackBarText)
+    }
+
+    func test_rescheduleConfirmed_whenTheMessageWasAlreadySent_showsTheAlreadySentSnackBar() {
+        viewModel.rescheduledScheduledMessage = .mock(id: "scheduled", scheduledAt: Date(timeIntervalSince1970: 1_800_000_000))
+
+        viewModel.rescheduleConfirmed(at: Date(timeIntervalSince1970: 1_800_003_600))
+        controller.rescheduleMessage_completion?(.failure(ClientError.ScheduledMessageAlreadySent(id: "scheduled")))
+
+        XCTAssertEqual(viewModel.snackBarText, L10n.ScheduledMessages.Snackbar.alreadySent)
+        XCTAssertNil(viewModel.snackBarIcon)
+    }
+
+    func test_rescheduledScheduledMessage_whenTheMessageStartsSending_isCleared() {
+        load([.mock(id: "scheduled")])
+        viewModel.rescheduledScheduledMessage = viewModel.scheduledMessages[0]
+
+        controller.scheduledMessages_mock = [.mock(id: "scheduled", status: .sending)]
+        viewModel.controller(controller, didChangeScheduledMessages: [])
+
+        XCTAssertNil(viewModel.rescheduledScheduledMessage)
+    }
+
+    // MARK: - Edit
+
+    func test_canEdit_whileAnotherMessageIsEdited_isFalse() {
+        XCTAssertTrue(viewModel.canEdit(.mock(id: "scheduled")))
+
+        viewModel.editedScheduledMessage = .mock(id: "edited")
+
+        XCTAssertFalse(viewModel.canEdit(.mock(id: "scheduled")))
+    }
+
+    func test_edit_opensTheComposerWhenTheActionsSheetIsDismissed() {
+        channelController.channel_mock = .mock(cid: .unique)
+        load([.mock(id: "scheduled")])
+        let scheduledMessage = viewModel.scheduledMessages[0]
+        viewModel.scheduledMessageTapped(scheduledMessage)
+
+        viewModel.edit(scheduledMessage)
+
+        XCTAssertNil(viewModel.editedScheduledMessage)
+
+        viewModel.actionsDismissed()
+
+        XCTAssertEqual(viewModel.editedScheduledMessage?.id, "scheduled")
+        XCTAssertTrue(viewModel.editedScheduledMessageChannelController === channelController)
+        XCTAssertNil(viewModel.editedScheduledMessageThreadController)
+        XCTAssertEqual(channelController.synchronize_callCount, 0)
+    }
+
+    func test_edit_ofAReply_usesTheControllerOfTheThread() {
+        let cid = ChannelId.unique
+        channelController.channel_mock = .mock(cid: cid)
+        load([.mock(cid: cid, message: .mock(parentMessageId: "parent"))])
+
+        viewModel.edit(viewModel.scheduledMessages[0])
+
+        XCTAssertTrue(viewModel.editedScheduledMessageChannelController === channelController)
+        XCTAssertEqual(viewModel.editedScheduledMessageThreadController?.cid, cid)
+        XCTAssertEqual(viewModel.editedScheduledMessageThreadController?.messageId, "parent")
+    }
+
+    func test_edit_whenAnotherEditOpensWhileTheChannelLoads_keepsThatEdit() {
+        load([.mock(id: "scheduled")])
+
+        viewModel.edit(viewModel.scheduledMessages[0])
+        viewModel.editedScheduledMessage = .mock(id: "other")
+        channelController.channel_mock = .mock(cid: .unique, ownCapabilities: [.scheduleMessage])
+        channelController.synchronize_completion?(nil)
+
+        XCTAssertEqual(viewModel.editedScheduledMessage?.id, "other")
+    }
+
+    // MARK: - Copy text
+
+    func test_copyText_copiesTheTextOfTheMessage() {
+        // Reading the pasteboard waits for the paste permission in tests, so only the change is checked.
+        let changeCount = UIPasteboard.general.changeCount
+
+        viewModel.copyText(of: .mock(message: .mock(text: "Booking confirmed")))
+
+        XCTAssertGreaterThan(UIPasteboard.general.changeCount, changeCount)
+    }
+
+    // MARK: - Helpers
+
+    private func load(_ scheduledMessages: [ScheduledMessage]) {
+        controller.scheduledMessages_mock = scheduledMessages
+        controller.hasLoadedAllScheduledMessages_mock = true
+        viewModel.viewDidAppear()
+        controller.synchronize_completion?(nil)
+    }
+
+    private func loadFirstPage(count: Int) {
+        controller.scheduledMessages_mock = (0..<count).map { ScheduledMessage.mock(id: "\($0)") }
+        controller.hasLoadedAllScheduledMessages_mock = false
+        viewModel.viewDidAppear()
+        controller.synchronize_completion?(nil)
+    }
+
+    private func delete(_ scheduledMessage: ScheduledMessage, completingWith error: Error) {
+        viewModel.delete(scheduledMessage)
+        viewModel.deleteConfirmed()
+        controller.deleteScheduledMessage_completion?(error)
+    }
+}
+
+private final class ChannelControllerFactory_Mock: ChannelControllerFactory {
+    var channelController: ChatChannelController?
+
+    override func makeChannelController(for channelId: ChannelId) -> ChatChannelController {
+        channelController ?? super.makeChannelController(for: channelId)
+    }
+}
+
+private struct ScheduledChannelNameFormatter: ChannelNameFormatter {
+    let name: String?
+
+    func format(channel: ChatChannel, forCurrentUserId currentUserId: UserId?) -> String? {
+        nil
+    }
+
+    func format(channel: ScheduledMessageChannel, forCurrentUserId currentUserId: UserId?) -> String? {
+        name
+    }
+}
