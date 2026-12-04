@@ -984,6 +984,24 @@ import XCTest
         XCTAssert(String(describing: type(of: view)).contains("ScheduledMessageListActionsView"))
     }
 
+    func test_viewFactory_makeScheduledMessagesBannerView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeScheduledMessagesBannerView(
+            options: ScheduledMessagesBannerViewOptions(
+                scheduledMessages: [.mock(status: .scheduled), .mock(status: .scheduled)],
+                channelCount: 2,
+                channelLimit: nil,
+                onTap: {}
+            )
+        )
+
+        // Then
+        XCTAssert(view is ScheduledMessagesBannerView)
+    }
+
     func test_viewFactory_makeEmptyScheduledMessagesView() {
         // Given
         let viewFactory = DefaultViewFactory.shared

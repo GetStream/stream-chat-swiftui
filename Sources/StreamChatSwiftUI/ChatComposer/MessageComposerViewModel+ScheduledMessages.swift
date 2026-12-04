@@ -2,6 +2,7 @@
 // Copyright © 2026 Stream.io Inc. All rights reserved.
 //
 
+import Combine
 import StreamChat
 import SwiftUI
 
@@ -224,11 +225,100 @@ extension MessageComposerViewModel {
     }
 }
 
+// MARK: - Channel Scheduled Messages
+
+struct ChannelScheduledMessages: Equatable {
+    let scheduledMessages: [ScheduledMessage]
+    let channelCount: Int
+    let channelLimit: Int?
+
+    static var empty: Self {
+        Self(scheduledMessages: [], channelCount: 0, channelLimit: nil)
+    }
+
+    var failedCount: Int {
+        scheduledMessages.filter { $0.status == .failed }.count
+    }
+
+    var showsChannelLimit: Bool {
+        failedCount == 0 && channelLimit.map { channelCount > 0 && channelCount >= $0 } == true
+    }
+}
+
 extension MessageComposerViewModel {
+    func listenToScheduledMessagesChanges() -> AnyCancellable {
+        channelController.channelChangePublisher
+            .map { _ in () }
+            .prepend(())
+            .map { [weak self] _ -> ChannelScheduledMessages in
+                guard let self, let channel = channelController.channel else {
+                    return .empty
+                }
+
+                let threadId = messageController?.messageId
+                let messages = channel.scheduledMessages
+                return ChannelScheduledMessages(
+                    scheduledMessages: messages.filter {
+                        threadId == nil || $0.message.parentMessageId == threadId
+                    },
+                    channelCount: messages.filter { $0.status != .failed }.count,
+                    channelLimit: channel.config.scheduledMessagesMaxPerChannel
+                )
+            }
+            .removeDuplicates()
+            .sink { [weak self] messages in
+                self?.channelScheduledMessages = messages
+            }
+    }
+
+    var canShowScheduledMessagesBanner: Bool {
+        !showSuggestionsOverlay
+            && recordingState.showsComposer
+            && !isEditingScheduledMessage
+            && (!channelScheduledMessages.scheduledMessages.isEmpty || channelScheduledMessages.showsChannelLimit)
+    }
+
+    /// Shows the scheduled message list, which the banner opens.
+    public func showScheduledMessageList() {
+        scheduledMessageListShown = true
+    }
+
+    var scheduledMessageListParentMessageId: MessageId? {
+        // The channel-limit banner opens the full list so users can free slots outside the thread.
+        (!isEditingScheduledMessage && channelScheduledMessages.showsChannelLimit) ? nil : messageController?.messageId
+    }
+
     func scheduledMessageEventReceived(_ event: any Event) {
         if let id = editedScheduledMessage?.wrappedValue?.id {
             editedScheduledMessageEventReceived(event, id: id)
+        } else if let event = event as? ScheduledMessageSentEvent, event.isSentNow, event.cid == channelController.cid {
+            showScheduledMessageSent(event)
         }
+    }
+
+    private func showScheduledMessageSent(_ event: ScheduledMessageSentEvent) {
+        let message = event.scheduledMessage.message
+        let isInMessageList: Bool
+        if let threadId = messageController?.messageId {
+            isInMessageList = message.parentMessageId == threadId
+        } else {
+            isInMessageList = message.parentMessageId == nil || message.showReplyInChannel
+        }
+        guard isInMessageList else { return }
+        let text = L10n.Composer.ScheduledMessagesBanner.sent
+        let request = JumpToMessageRequest(
+            cid: channelController.cid,
+            parentMessageId: messageController?.messageId,
+            messageId: event.messageId
+        )
+        let action = SnackBarAction(title: L10n.Composer.ScheduledMessagesBanner.view) {
+            NotificationCenter.default.post(name: .jumpToMessageNotification, object: request)
+        }
+        // Reconnecting can send several scheduled messages in succession.
+        if snackBarText != text {
+            ComposerAccessibilityAnnouncer.announce(text)
+        }
+        showSnackBar(text, action: action)
     }
 }
 
