@@ -1529,13 +1529,6 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCLocalSwiftPackageReference section */
-		84E7F9E02EFAF9BF00BA56A3 /* XCLocalSwiftPackageReference "../stream-chat-swift" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = "../stream-chat-swift";
-		};
-/* End XCLocalSwiftPackageReference section */
-
 /* Begin XCRemoteSwiftPackageReference section */
 		82543C7B2AD41B0400D5F6CD /* XCRemoteSwiftPackageReference "stream-chat-swift-test-helpers" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -1557,8 +1550,8 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/GetStream/stream-chat-swift.git";
 			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 5.18.0;
+				kind = revision;
+				revision = 1d5268961733eb8c4a3e281a6fbd2a688bca2718;
 			};
 		};
 		E3A1C01A282BAC66002D1E26 /* XCRemoteSwiftPackageReference "sentry-cocoa" */ = {
