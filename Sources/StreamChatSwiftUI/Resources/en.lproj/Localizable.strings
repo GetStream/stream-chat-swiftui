@@ -43,6 +43,8 @@
 "message.attachment.accessibility-label" = "Attachment %d";
 "message.read-status.seen-by-others" = "Seen by others";
 "message.read-status.seen-by-no-one" = "Seen by no one";
+"message.played-receipt.played" = "Played";
+"message.played-receipt.played-by" = "Played by %@";
 
 "message.actions.inline-reply" = "Reply";
 "message.actions.thread-reply" = "Thread Reply";
@@ -176,6 +178,7 @@
 "message.accessibility.status-sent" = "sent";
 "message.accessibility.status-delivered" = "delivered";
 "message.accessibility.status-read" = "read";
+"message.accessibility.status-played" = "played";
 "message.accessibility.voice-recording" = "Voice message from %1$@, %2$@, at %3$@. Activate to play.";
 "message.accessibility.voice-recording-without-duration" = "Voice message from %1$@, at %2$@. Activate to play.";
 "message.accessibility.voice-recording-own" = "Your voice message, %1$@, at %2$@. Activate to play.";

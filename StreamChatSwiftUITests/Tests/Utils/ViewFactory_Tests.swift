@@ -614,6 +614,29 @@ import XCTest
         XCTAssert(view is MessageReadIndicatorView)
     }
 
+    func test_viewFactory_makeMessagePlayedReceiptView() throws {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+        let message = ChatMessage.mock(
+            id: .unique,
+            cid: .unique,
+            text: "",
+            author: .mock(id: Self.currentUserId),
+            isSentByCurrentUser: true,
+            markGroups: [.played: MessageMarkGroup(count: 3, latestMarkers: [])]
+        )
+
+        // When
+        let view = viewFactory.makeMessagePlayedReceiptView(
+            options: MessagePlayedReceiptViewOptions(channel: .mock(cid: .unique, memberCount: 5), message: message)
+        )
+
+        // Then
+        let receipt = try XCTUnwrap(view as? MessagePlayedReceiptView)
+        XCTAssertEqual(receipt.playedCount, 3)
+        XCTAssertFalse(receipt.isOneToOne)
+    }
+
     func test_viewFactory_makeMessageReadIndicatorView_whenMessageDelivered_showsDelivered() throws {
         // Given
         let viewFactory = DefaultViewFactory.shared

@@ -518,6 +518,14 @@ import SwiftUI
     /// - Parameter options: the options for creating the message read indicator view.
     /// - Returns: view shown in the message read indicator slot.
     func makeMessageReadIndicatorView(options: MessageReadIndicatorViewOptions) -> MessageReadIndicatorViewType
+
+    associatedtype MessagePlayedReceiptViewType: View
+    /// Creates the played receipt shown before the delivery status of the current user's messages.
+    ///
+    /// Only used when ``MessageListConfig/playedReceiptsEnabled`` is on and someone else played the message.
+    /// - Parameter options: the options for creating the played receipt view.
+    /// - Returns: view shown in the message played receipt slot.
+    func makeMessagePlayedReceiptView(options: MessagePlayedReceiptViewOptions) -> MessagePlayedReceiptViewType
     
     associatedtype NewMessagesDividerType: View
     /// Creates the divider shown between read and unread messages.

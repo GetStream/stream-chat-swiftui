@@ -160,6 +160,49 @@ public struct MessageReadIndicatorView: View {
     }
 }
 
+/// View that shows who played a voice recording, audio file or video: "Played" in one-to-one channels, and
+/// "Played by n" in group channels. Shows nothing until someone plays the message.
+public struct MessagePlayedReceiptView: View {
+    @Injected(\.fonts) private var fonts
+    @Injected(\.colors) private var colors
+
+    var playedCount: Int
+    var isOneToOne: Bool
+    /// When true, the `textOnAccent` color is used instead of the default read color.
+    var usesInvertedStyle: Bool
+
+    public init(playedCount: Int, isOneToOne: Bool, usesInvertedStyle: Bool = false) {
+        self.playedCount = playedCount
+        self.isOneToOne = isOneToOne
+        self.usesInvertedStyle = usesInvertedStyle
+    }
+
+    public var body: some View {
+        if playedCount > 0 {
+            Text(text)
+                .font(fonts.footnote)
+                .foregroundColor(usesInvertedStyle ? colors.textOnAccent.toColor : colors.chatTextRead.toColor)
+                .lineLimit(1)
+                .accessibilityLabel(Text(accessibilityLabel))
+                .accessibilityIdentifier("MessagePlayedReceiptView")
+        }
+    }
+
+    private var text: String {
+        if isOneToOne {
+            return L10n.Message.PlayedReceipt.played
+        }
+        return L10n.Message.PlayedReceipt.playedBy(playedCount > 99 ? "99+" : "\(playedCount)")
+    }
+
+    private var accessibilityLabel: String {
+        if isOneToOne {
+            return L10n.Message.Accessibility.statusPlayed
+        }
+        return L10n.Message.Accessibility.statusPlayedBy(playedCount)
+    }
+}
+
 public struct TopLeftView<Content: View>: View {
     var content: () -> Content
     

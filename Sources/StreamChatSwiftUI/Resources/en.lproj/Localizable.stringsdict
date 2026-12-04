@@ -50,6 +50,22 @@
 			<string>%d Members</string>
 		</dict>
 	</dict>
+	<key>message.accessibility.status-played-by</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@people@</string>
+		<key>people</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>played by %d person</string>
+			<key>other</key>
+			<string>played by %d people</string>
+		</dict>
+	</dict>
 	<key>message.polls.button.view-number-of-comments</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

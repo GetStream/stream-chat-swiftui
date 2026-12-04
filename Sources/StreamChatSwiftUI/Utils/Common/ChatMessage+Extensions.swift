@@ -109,6 +109,16 @@ public extension ChatMessage {
     }
 }
 
+extension ChatMessage {
+    var playedCount: Int {
+        markGroups[.played]?.count ?? 0
+    }
+
+    var hasPlayableAttachment: Bool {
+        !audioAttachments.isEmpty || !voiceRecordingAttachments.isEmpty || !videoAttachments.isEmpty
+    }
+}
+
 @available(iOS 15, *)
 extension ChatMessage {
     /// Options controlling how the message text is converted into an `AttributedString`.

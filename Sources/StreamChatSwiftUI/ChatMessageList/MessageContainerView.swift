@@ -11,6 +11,8 @@ struct MessageContainerView<Factory: ViewFactory>: View {
 
     @Injected(\.utils) private var utils
     @Injected(\.tokens) private var tokens
+    @Injected(\.fonts) private var fonts
+    @Injected(\.colors) private var colors
 
     let factory: Factory
     let channel: ChatChannel
@@ -89,6 +91,11 @@ struct MessageContainerView<Factory: ViewFactory>: View {
                 // label instead - so they never become separate focus stops.
                 if showsAllInfo {
                     deliveryStatusView
+                        .accessibilityHidden(true)
+                } else if messageViewModel.playedReceiptShown {
+                    // Earlier messages in a group show only the played receipt, so the time isn't read as when it was played.
+                    playedReceiptView
+                        .padding(.bottom, tokens.spacingXxs)
                         .accessibilityHidden(true)
                 }
             }
@@ -186,6 +193,41 @@ struct MessageContainerView<Factory: ViewFactory>: View {
 
     @ViewBuilder
     private var deliveryStatusView: some View {
+        if messageViewModel.playedReceiptShown {
+            HStack(spacing: tokens.spacingXs) {
+                playedReceiptView
+                if isStatusShown {
+                    Text("·")
+                        .font(fonts.footnote)
+                        .foregroundColor(shownAsPreview ? colors.textOnAccent.toColor : colors.chatTextTimestamp.toColor)
+                    statusView
+                }
+            }
+            .padding(.bottom, tokens.spacingXxs)
+        } else if isStatusShown {
+            statusView
+                .padding(.bottom, tokens.spacingXxs)
+        }
+    }
+
+    private var playedReceiptView: some View {
+        factory.makeMessagePlayedReceiptView(
+            options: MessagePlayedReceiptViewOptions(
+                channel: channel,
+                message: message,
+                usesInvertedStyle: shownAsPreview
+            )
+        )
+    }
+
+    private var isStatusShown: Bool {
+        MessageViewModel.isDeliveryStatusShown(for: message, in: channel)
+            || messageViewModel.authorAndDateShown
+            || messageViewModel.messageDateShown
+    }
+
+    @ViewBuilder
+    private var statusView: some View {
         if MessageViewModel.isDeliveryStatusShown(for: message, in: channel) {
             HStack(spacing: tokens.spacingXxs) {
                 factory.makeMessageReadIndicatorView(
@@ -202,17 +244,14 @@ struct MessageContainerView<Factory: ViewFactory>: View {
                     )
                 }
             }
-            .padding(.bottom, tokens.spacingXxs)
         } else if messageViewModel.authorAndDateShown {
             factory.makeMessageAuthorAndDateView(
                 options: MessageAuthorAndDateViewOptions(message: message, usesInvertedStyle: shownAsPreview)
             )
-            .padding(.bottom, tokens.spacingXxs)
         } else if messageViewModel.messageDateShown {
             factory.makeMessageDateView(
                 options: MessageDateViewOptions(message: message, usesInvertedStyle: shownAsPreview)
             )
-            .padding(.bottom, tokens.spacingXxs)
         }
     }
 

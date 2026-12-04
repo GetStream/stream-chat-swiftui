@@ -904,6 +904,16 @@ extension ViewFactory {
             usesInvertedStyle: options.usesInvertedStyle
         )
     }
+
+    public func makeMessagePlayedReceiptView(
+        options: MessagePlayedReceiptViewOptions
+    ) -> some View {
+        MessagePlayedReceiptView(
+            playedCount: options.message.playedCount,
+            isOneToOne: options.channel.isOneToOne,
+            usesInvertedStyle: options.usesInvertedStyle
+        )
+    }
     
     public func makeNewMessagesDividerView(
         options: NewMessagesDividerViewOptions

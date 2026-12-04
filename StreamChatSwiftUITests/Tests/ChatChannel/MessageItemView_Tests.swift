@@ -510,6 +510,72 @@ import XCTest
         AssertSnapshot(view, size: CGSize(width: 375, height: 200))
     }
 
+    // MARK: - Played receipts
+
+    func test_playedReceipt_oneToOne_snapshot() {
+        // Given
+        enablePlayedReceipts()
+        let message = makeVoiceMessage(playedCount: 1)
+
+        // When
+        let view = testMessageViewContainer(message: message, channel: .mockDMChannel(memberCount: 2), height: 120)
+
+        // Then
+        AssertSnapshot(view, variants: [.defaultLight], size: CGSize(width: 375, height: 120))
+    }
+
+    func test_playedReceipt_group_snapshot() {
+        // Given
+        enablePlayedReceipts()
+        let message = makeVoiceMessage(playedCount: 3)
+
+        // When
+        let view = testMessageViewContainer(message: message, channel: .mockNonDMChannel(memberCount: 5), height: 120)
+
+        // Then
+        AssertSnapshot(view, size: CGSize(width: 375, height: 120))
+    }
+
+    func test_playedReceipt_groupAbove99_snapshot() {
+        // Given
+        enablePlayedReceipts()
+        let message = makeVoiceMessage(playedCount: 150)
+
+        // When
+        let view = testMessageViewContainer(message: message, channel: .mockNonDMChannel(memberCount: 200), height: 120)
+
+        // Then
+        AssertSnapshot(view, variants: [.defaultLight], size: CGSize(width: 375, height: 120))
+    }
+
+    func test_playedReceipt_earlierMessageInGroup_showsOnlyReceipt_snapshot() {
+        // Given
+        enablePlayedReceipts()
+        let message = makeVoiceMessage(playedCount: 2)
+
+        // When
+        let view = testMessageViewContainer(
+            message: message,
+            channel: .mockNonDMChannel(memberCount: 5),
+            height: 120,
+            showsAllInfo: false
+        )
+
+        // Then
+        AssertSnapshot(view, variants: [.defaultLight], size: CGSize(width: 375, height: 120))
+    }
+
+    func test_playedReceipt_whenDisabled_snapshot() {
+        // Given
+        let message = makeVoiceMessage(playedCount: 3)
+
+        // When
+        let view = testMessageViewContainer(message: message, channel: .mockNonDMChannel(memberCount: 5), height: 120)
+
+        // Then
+        AssertSnapshot(view, variants: [.defaultLight], size: CGSize(width: 375, height: 120))
+    }
+
     func test_handleGestureForMessage_whenMessageIsInteractable_shouldLongPress() {
         // Given
         let message = ChatMessage.mock(
@@ -1230,6 +1296,27 @@ import XCTest
     }
 
     // MARK: - private
+
+    private func enablePlayedReceipts() {
+        let utils = Utils(
+            mediaLoader: MediaLoader_Mock(),
+            messageListConfig: MessageListConfig(playedReceiptsEnabled: true),
+            composerConfig: ComposerConfig(isVoiceRecordingEnabled: true)
+        )
+        streamChat = StreamChat(chatClient: chatClient, utils: utils)
+    }
+
+    private func makeVoiceMessage(playedCount: Int) -> ChatMessage {
+        ChatMessage.mock(
+            id: .unique,
+            cid: .unique,
+            text: "",
+            author: .mock(id: Self.currentUserId, name: "Martin"),
+            attachments: ChatChannelTestHelpers.voiceRecordingAttachments,
+            isSentByCurrentUser: true,
+            markGroups: [.played: MessageMarkGroup(count: playedCount, latestMarkers: [])]
+        )
+    }
 
     func testMessageViewContainer(
         message: ChatMessage,
