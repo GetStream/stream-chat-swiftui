@@ -18,6 +18,11 @@ public final class MessageComposerViewTypeOptions: Sendable {
     public let quotedMessage: Binding<ChatMessage?>
     /// Binding to the edited message.
     public let editedMessage: Binding<ChatMessage?>
+    /// Binding to the edited scheduled message. The composer clears it when the edit ends.
+    ///
+    /// A custom composer has to pass it to `MessageComposerView`. Otherwise editing from the scheduled message list
+    /// opens a composer which sends the message right away.
+    public let editedScheduledMessage: Binding<ScheduledMessage?>
     /// Callback invoked before a message is sent.
     public let willSendMessage: @MainActor () -> Void
     
@@ -26,12 +31,14 @@ public final class MessageComposerViewTypeOptions: Sendable {
         messageController: ChatMessageController?,
         quotedMessage: Binding<ChatMessage?>,
         editedMessage: Binding<ChatMessage?>,
+        editedScheduledMessage: Binding<ScheduledMessage?> = .constant(nil),
         willSendMessage: @escaping @MainActor () -> Void
     ) {
         self.channelController = channelController
         self.messageController = messageController
         self.quotedMessage = quotedMessage
         self.editedMessage = editedMessage
+        self.editedScheduledMessage = editedScheduledMessage
         self.willSendMessage = willSendMessage
     }
 }
@@ -82,6 +89,8 @@ public final class ComposerInputViewOptions: @unchecked Sendable {
     public let quotedMessage: Binding<ChatMessage?>
     /// Binding to the edited message.
     public let editedMessage: Binding<ChatMessage?>
+    /// A Boolean value indicating whether the edited message is a scheduled message.
+    public let editingScheduledMessage: Bool
     /// The maximum message length.
     public let maxMessageLength: Int?
     /// The cooldown duration in seconds.
@@ -118,6 +127,8 @@ public final class ComposerInputViewOptions: @unchecked Sendable {
     public let sendInChannelShown: Bool
     /// Binding to whether to show reply in channel.
     public let showReplyInChannel: Binding<Bool>
+    /// Called when the send message button is long pressed. When `nil`, the button has no long press.
+    public let onSendMessageLongPress: (@MainActor () -> Void)?
     
     public init(
         channelController: ChatChannelController,
@@ -148,7 +159,9 @@ public final class ComposerInputViewOptions: @unchecked Sendable {
         previewRecording: @escaping @MainActor () -> Void,
         showRecordingTip: @escaping @MainActor () -> Void,
         sendInChannelShown: Bool,
-        showReplyInChannel: Binding<Bool>
+        showReplyInChannel: Binding<Bool>,
+        onSendMessageLongPress: (@MainActor () -> Void)? = nil,
+        editingScheduledMessage: Bool = false
     ) {
         self.channelController = channelController
         self.text = text
@@ -179,6 +192,8 @@ public final class ComposerInputViewOptions: @unchecked Sendable {
         self.showRecordingTip = showRecordingTip
         self.sendInChannelShown = sendInChannelShown
         self.showReplyInChannel = showReplyInChannel
+        self.onSendMessageLongPress = onSendMessageLongPress
+        self.editingScheduledMessage = editingScheduledMessage
     }
 }
 
@@ -240,6 +255,8 @@ public final class ComposerInputTrailingViewOptions: @unchecked Sendable {
     public let showRecordingTip: @MainActor () -> Void
     /// The closure for sending a message.
     public let sendMessage: @MainActor () -> Void
+    /// Called when the send message button is long pressed. When `nil`, the button has no long press.
+    public let onSendMessageLongPress: (@MainActor () -> Void)?
 
     public init(
         text: Binding<String>,
@@ -249,7 +266,8 @@ public final class ComposerInputTrailingViewOptions: @unchecked Sendable {
         startRecording: @escaping @MainActor () -> Void,
         stopRecording: @escaping @MainActor () -> Void,
         showRecordingTip: @escaping @MainActor () -> Void,
-        sendMessage: @escaping @MainActor () -> Void
+        sendMessage: @escaping @MainActor () -> Void,
+        onSendMessageLongPress: (@MainActor () -> Void)? = nil
     ) {
         _text = text
         _recordingState = recordingState
@@ -259,6 +277,7 @@ public final class ComposerInputTrailingViewOptions: @unchecked Sendable {
         self.stopRecording = stopRecording
         self.showRecordingTip = showRecordingTip
         self.sendMessage = sendMessage
+        self.onSendMessageLongPress = onSendMessageLongPress
     }
 }
 
@@ -283,13 +302,17 @@ public final class SendMessageButtonOptions: Sendable {
     public let enabled: Bool
     /// Callback when the button is tapped.
     public let onTap: @MainActor @Sendable () -> Void
+    /// Callback when the button is long pressed. When `nil`, the button has no long press.
+    public let onLongPress: (@MainActor @Sendable () -> Void)?
 
     public init(
         enabled: Bool,
-        onTap: @escaping @MainActor @Sendable () -> Void
+        onTap: @escaping @MainActor @Sendable () -> Void,
+        onLongPress: (@MainActor @Sendable () -> Void)? = nil
     ) {
         self.enabled = enabled
         self.onTap = onTap
+        self.onLongPress = onLongPress
     }
 }
 
@@ -567,14 +590,18 @@ public final class EditedMessageHeaderViewOptions: Sendable {
 public final class ComposerEditedMessageViewOptions: Sendable {
     /// The edited message to display.
     public let editedMessage: ChatMessage
+    /// A Boolean value indicating whether the edited message is a scheduled message.
+    public let scheduled: Bool
     /// The callback when the edited message view is dismissed.
     public let onDismiss: @MainActor () -> Void
 
     public init(
         editedMessage: ChatMessage,
+        scheduled: Bool = false,
         onDismiss: @escaping @MainActor () -> Void
     ) {
         self.editedMessage = editedMessage
+        self.scheduled = scheduled
         self.onDismiss = onDismiss
     }
 }
