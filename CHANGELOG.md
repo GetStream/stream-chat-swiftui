@@ -3,7 +3,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 # Upcoming
 
-### 🔄 Changed
+### ✅ Added
+- Add optional played receipts for voice messages, audio files and videos with `MessageListConfig.playedReceiptsEnabled` [#1697](https://github.com/GetStream/stream-chat-swiftui/pull/1697)
+### 🎭 New Localizations
+- Add `message.played-receipt.*`, `message.accessibility.status-played` and `message.accessibility.status-played-by` keys [#1697](https://github.com/GetStream/stream-chat-swiftui/pull/1697)
 
 # [5.18.0](https://github.com/GetStream/stream-chat-swiftui/releases/tag/5.18.0)
 _November 25, 2026_
