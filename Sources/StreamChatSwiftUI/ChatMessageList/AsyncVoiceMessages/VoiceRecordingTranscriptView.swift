@@ -177,7 +177,10 @@ extension VoiceTranscript {
             }
         }
         guard !names.isEmpty else { return nil }
-        return L10n.Message.VoiceRecording.Transcript.languages(names.joined(separator: ", "))
+        let formatter = ListFormatter()
+        formatter.locale = locale
+        guard let list = formatter.string(from: names) else { return nil }
+        return L10n.Message.VoiceRecording.Transcript.languages(list)
     }
 }
 

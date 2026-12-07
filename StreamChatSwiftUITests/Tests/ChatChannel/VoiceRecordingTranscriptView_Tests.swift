@@ -179,7 +179,20 @@ import XCTest
 
         XCTAssertEqual(
             transcript.languagesDescription(locale: Locale(identifier: "en_US")),
-            "Transcribed in English, Spanish, German"
+            "Transcribed in English, Spanish, and German"
+        )
+    }
+
+    func test_languagesDescription_joinsTwoLanguagesWithAnd() {
+        let transcript = VoiceTranscript(
+            status: .completed,
+            text: multilingualText,
+            languages: [.init(code: "en"), .init(code: "es")]
+        )
+
+        XCTAssertEqual(
+            transcript.languagesDescription(locale: Locale(identifier: "en_US")),
+            "Transcribed in English and Spanish"
         )
     }
 
