@@ -56,7 +56,7 @@ public struct ScheduledMessageComposerActionsView: View {
     }
     
     private var isEnabled: Bool {
-        reachedChannelLimit != nil
+        reachedChannelLimit == nil
     }
 
     private var reachedChannelLimit: Int? {

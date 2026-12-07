@@ -27,7 +27,6 @@ import XCTest
         .frame(width: size.width, height: size.height)
 
         // Then
-        expectInvertedChannelLimitSnapshot()
         assertSnapshotWithoutVisualEffects(view, size: size)
     }
 
@@ -47,13 +46,6 @@ import XCTest
         .frame(width: size.width, height: size.height)
 
         // Then
-        expectInvertedChannelLimitSnapshot()
         assertSnapshotWithoutVisualEffects(view, size: size)
-    }
-
-    private func expectInvertedChannelLimitSnapshot() {
-        let options = XCTExpectedFailure.Options()
-        options.issueMatcher = { $0.compactDescription.contains("does not match reference") }
-        XCTExpectFailure("Send Options currently inverts action availability at the channel limit.", options: options)
     }
 }
