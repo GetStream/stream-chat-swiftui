@@ -7,7 +7,7 @@ import StreamChat
 /// What the transcript view of a voice recording shows.
 public struct VoiceTranscriptDisplayState: Hashable, Sendable {
     public let rawValue: String
-    /// The transcribed text, without leading and trailing whitespace, for ``text(_:)``.
+    /// The transcribed text, without leading and trailing whitespace, for ``transcribed(text:)``.
     public let text: String?
 
     public init(rawValue: String) {
@@ -24,8 +24,8 @@ public struct VoiceTranscriptDisplayState: Hashable, Sendable {
     public static let unavailable = Self(rawValue: "unavailable")
     public static let noSpeech = Self(rawValue: "no_speech")
 
-    public static func text(_ text: String) -> Self {
-        Self(rawValue: "text", text: text)
+    public static func transcribed(text: String) -> Self {
+        Self(rawValue: "transcribed", text: text)
     }
 }
 
@@ -44,7 +44,7 @@ extension VoiceTranscriptDisplayState {
             self = .noSpeech
         default:
             if let text = transcript.text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty {
-                self = .text(text)
+                self = .transcribed(text: text)
             } else {
                 self = .unavailable
             }

@@ -38,8 +38,8 @@ import XCTest
             (VoiceTranscript(status: .failed, failureReason: .tooLarge), .unavailable),
             (VoiceTranscript(status: .completed, text: "  "), .noSpeech),
             (VoiceTranscript(status: .completed), .noSpeech),
-            (VoiceTranscript(status: .completed, text: " Hello\n"), .text("Hello")),
-            (VoiceTranscript(status: "processing", text: "Hello"), .text("Hello")),
+            (VoiceTranscript(status: .completed, text: " Hello\n"), .transcribed(text: "Hello")),
+            (VoiceTranscript(status: "processing", text: "Hello"), .transcribed(text: "Hello")),
             (VoiceTranscript(status: "processing"), .unavailable)
         ]
 
@@ -51,7 +51,7 @@ import XCTest
     func test_displayState_usesTheOverriddenTranscript() {
         let viewModel = CustomTranscriptViewModel(options: makeOptions(transcript: nil))
 
-        XCTAssertEqual(viewModel.displayState, .text("Custom transcript"))
+        XCTAssertEqual(viewModel.displayState, .transcribed(text: "Custom transcript"))
     }
 
     func test_displayState_canBeOverridden() {
@@ -60,10 +60,11 @@ import XCTest
         XCTAssertEqual(viewModel.displayState, .unavailable)
     }
 
-    func test_displayState_text_carriesTheText() {
-        XCTAssertEqual(VoiceTranscriptDisplayState.text("Hello").text, "Hello")
-        XCTAssertEqual(VoiceTranscriptDisplayState.text("Hello"), .text("Hello"))
-        XCTAssertNotEqual(VoiceTranscriptDisplayState.text("Hello"), .text("Bye"))
+    func test_displayState_transcribed_carriesTheText() {
+        XCTAssertEqual(VoiceTranscriptDisplayState.transcribed(text: "Hello").text, "Hello")
+        XCTAssertEqual(VoiceTranscriptDisplayState.transcribed(text: "Hello").rawValue, "transcribed")
+        XCTAssertEqual(VoiceTranscriptDisplayState.transcribed(text: "Hello"), .transcribed(text: "Hello"))
+        XCTAssertNotEqual(VoiceTranscriptDisplayState.transcribed(text: "Hello"), .transcribed(text: "Bye"))
         XCTAssertNil(VoiceTranscriptDisplayState.transcribe.text)
     }
 
@@ -71,7 +72,7 @@ import XCTest
         let custom = VoiceTranscriptDisplayState(rawValue: "custom")
 
         XCTAssertNil(custom.text)
-        XCTAssertFalse([.transcribe, .transcribing, .unavailable, .noSpeech, .text("custom")].contains(custom))
+        XCTAssertFalse([.transcribe, .transcribing, .unavailable, .noSpeech, .transcribed(text: "custom")].contains(custom))
     }
 
     func test_characterLimit_comesFromTheOptions() {
