@@ -86,6 +86,7 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View {
                             quotedMessage: .constant(nil),
                             editedMessage: .constant(nil),
                             editedScheduledMessage: $viewModel.editedScheduledMessage,
+                            didSaveScheduledMessage: { viewModel.editedScheduledMessageSaved() },
                             willSendMessage: {}
                         )
                     )

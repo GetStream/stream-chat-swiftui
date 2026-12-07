@@ -2878,10 +2878,12 @@ import XCTest
 
     func test_scheduleMessage_schedulesTheMessageWithoutSendingIt() {
         let channelController = makeChannelController()
+        var didSaveScheduledMessageCallCount = 0
         var willSendMessageCallCount = 0
         let viewModel = MessageComposerViewModel(
             channelController: channelController,
             messageController: nil,
+            didSaveScheduledMessage: { didSaveScheduledMessageCallCount += 1 },
             willSendMessage: { willSendMessageCallCount += 1 }
         )
         viewModel.text = "Later"
@@ -2895,6 +2897,11 @@ import XCTest
         XCTAssertEqual(channelController.scheduleMessage_scheduledAt, date)
         XCTAssertEqual(channelController.createNewMessageCallCount, 0)
         XCTAssertEqual(willSendMessageCallCount, 0)
+        XCTAssertEqual(didSaveScheduledMessageCallCount, 0)
+
+        channelController.scheduleMessage_completion?(.success(.mock()))
+
+        XCTAssertEqual(didSaveScheduledMessageCallCount, 1)
     }
 
     func test_scheduleMessage_inAThread_schedulesAReply() {
@@ -2985,12 +2992,15 @@ import XCTest
         let channelController = makeChannelController()
         let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
         viewModel.text = "Later"
+        var didSaveScheduledMessageCallCount = 0
+        viewModel.didSaveScheduledMessage = { didSaveScheduledMessageCallCount += 1 }
         viewModel.scheduledMessageSheet = .actions(usage: nil)
 
         viewModel.scheduleMessage(at: Date().addingTimeInterval(3600))
         channelController.scheduleMessage_completion?(.failure(ClientError.ScheduledMessageHasACommand()))
 
         XCTAssertEqual(channelController.scheduleMessageCallCount, 1)
+        XCTAssertEqual(didSaveScheduledMessageCallCount, 0)
         XCTAssertEqual(viewModel.text, "Later")
         XCTAssertFalse(viewModel.isSendingMessage)
         XCTAssertNil(viewModel.scheduledMessageSheet)
@@ -3175,6 +3185,8 @@ import XCTest
             message: scheduledMessage.message,
             quotedMessageId: "updated-quote"
         )
+        var didSaveScheduledMessageCallCount = 0
+        viewModel.didSaveScheduledMessage = { didSaveScheduledMessageCallCount += 1 }
 
         viewModel.sendMessage()
 
@@ -3192,6 +3204,7 @@ import XCTest
 
         XCTAssertNil(editedScheduledMessage.value)
         XCTAssertFalse(viewModel.errorShown)
+        XCTAssertEqual(didSaveScheduledMessageCallCount, 1)
     }
 
     func test_sendMessage_ofAScheduledReply_savesTheReply() {
@@ -3242,11 +3255,14 @@ import XCTest
         let (viewModel, editedScheduledMessage) = makeScheduledEditViewModel(channelController: channelController)
         viewModel.fillEditedScheduledMessage()
         viewModel.text = "Edited"
+        var didSaveScheduledMessageCallCount = 0
+        viewModel.didSaveScheduledMessage = { didSaveScheduledMessageCallCount += 1 }
 
         viewModel.sendMessage()
         channelController.updateScheduledMessage_completion?(.failure(ClientError.ScheduledMessageQuotesADeletedMessage()))
 
         XCTAssertEqual(channelController.updateScheduledMessageCallCount, 1)
+        XCTAssertEqual(didSaveScheduledMessageCallCount, 0)
         XCTAssertNotNil(editedScheduledMessage.value)
         XCTAssertEqual(viewModel.text, "Edited")
         XCTAssertFalse(viewModel.isSendingMessage)
@@ -3287,6 +3303,8 @@ import XCTest
 
         XCTAssertEqual(channelController.updateScheduledMessageCallCount, 0)
 
+        var didSaveScheduledMessageCallCount = 0
+        viewModel.didSaveScheduledMessage = { didSaveScheduledMessageCallCount += 1 }
         let date = Date().addingTimeInterval(3600)
         viewModel.saveEditedScheduledMessage(scheduledAt: date)
 
@@ -3297,6 +3315,7 @@ import XCTest
 
         XCTAssertNil(viewModel.scheduledMessageSheet)
         XCTAssertNil(editedScheduledMessage.value)
+        XCTAssertEqual(didSaveScheduledMessageCallCount, 1)
     }
 
     func test_saveEditedScheduledMessage_ofAMessageTheServerFailedToSend_schedulesANewMessageThenDeletesTheFailedOne() {

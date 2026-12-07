@@ -444,6 +444,7 @@
 "scheduled-messages.no-content.title" = "No scheduled messages";
 "scheduled-messages.reschedule.title" = "Reschedule message";
 "scheduled-messages.snackbar.quote-deleted" = "Can't send now. The quote was deleted.";
+"scheduled-messages.snackbar.saved" = "Scheduled message saved";
 "scheduled-messages.snackbar.sent" = "Scheduled message sent";
 "scheduled-messages.snackbar.still-sending" = "Still sending. Try again in a moment.";
 

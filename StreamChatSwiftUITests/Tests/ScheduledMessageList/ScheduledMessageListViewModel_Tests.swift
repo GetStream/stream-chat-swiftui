@@ -250,6 +250,16 @@ import XCTest
         XCTAssertNil(viewModel.snackBarIcon)
     }
 
+    func test_sendNow_whenTheServerIsSendingTheMessage_showsTheStillSendingSnackBar() {
+        viewModel.sendNow(.mock(id: "scheduled"))
+
+        controller.sendScheduledMessageNow_completion?(ClientError.ScheduledMessageIsBeingSent(id: "scheduled"))
+
+        XCTAssertEqual(viewModel.snackBarText, L10n.ScheduledMessages.Snackbar.stillSending)
+        XCTAssertTrue(viewModel.snackBarShowsSpinner)
+        XCTAssertNil(viewModel.snackBarIcon)
+    }
+
     func test_sendNow_whenOffline_showsNothing() {
         viewModel.sendNow(.mock(id: "scheduled"))
 
@@ -513,6 +523,14 @@ import XCTest
     }
 
     // MARK: - Edit
+
+    func test_editedScheduledMessageSaved_showsTheSavedSnackBar() {
+        viewModel.editedScheduledMessageSaved()
+
+        XCTAssertEqual(viewModel.snackBarText, L10n.ScheduledMessages.Snackbar.saved)
+        XCTAssertFalse(viewModel.snackBarShowsSpinner)
+        XCTAssertNil(viewModel.snackBarIcon)
+    }
 
     func test_canEdit_whileAnotherMessageIsEdited_isFalse() {
         XCTAssertTrue(viewModel.canEdit(.mock(id: "scheduled")))

@@ -1291,6 +1291,8 @@ internal enum L10n {
     internal enum Snackbar {
       /// Can't send now. The quote was deleted.
       internal static var quoteDeleted: String { L10n.tr("Localizable", "scheduled-messages.snackbar.quote-deleted") }
+      /// Scheduled message saved
+      internal static var saved: String { L10n.tr("Localizable", "scheduled-messages.snackbar.saved") }
       /// Scheduled message sent
       internal static var sent: String { L10n.tr("Localizable", "scheduled-messages.snackbar.sent") }
       /// Still sending. Try again in a moment.

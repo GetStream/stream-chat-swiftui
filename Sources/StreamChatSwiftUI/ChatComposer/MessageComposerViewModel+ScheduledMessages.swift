@@ -114,6 +114,7 @@ extension MessageComposerViewModel {
                 DispatchQueue.main.asyncAfter(deadline: .now() + Self.clearTextDelay) { [weak self] in
                     self?.quotedMessage?.wrappedValue = nil
                 }
+                didSaveScheduledMessage?()
             case let .failure(error):
                 failScheduling(error)
             }
@@ -324,6 +325,7 @@ extension MessageComposerViewModel {
             case .success:
                 clearInputData()
                 editedScheduledMessage?.wrappedValue = nil
+                didSaveScheduledMessage?()
             case let .failure(error):
                 failScheduling(error)
             }

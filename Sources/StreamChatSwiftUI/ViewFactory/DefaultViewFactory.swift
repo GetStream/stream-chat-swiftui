@@ -500,6 +500,7 @@ extension ViewFactory {
             quotedMessage: options.quotedMessage,
             editedMessage: options.editedMessage,
             editedScheduledMessage: options.editedScheduledMessage,
+            didSaveScheduledMessage: options.didSaveScheduledMessage,
             willSendMessage: options.willSendMessage
         )
     }

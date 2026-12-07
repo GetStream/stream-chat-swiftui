@@ -131,6 +131,10 @@ import UIKit
         }
     }
 
+    func editedScheduledMessageSaved() {
+        showSnackBar(L10n.ScheduledMessages.Snackbar.saved)
+    }
+
     func actionsDismissed() {
         let action = actionPendingActionsDismissal
         actionPendingActionsDismissal = nil
@@ -152,6 +156,8 @@ import UIKit
                 case is ClientError.ConnectionError:
                     // It is sent once connected.
                     break
+                case is ClientError.ScheduledMessageIsBeingSent:
+                    showSnackBar(L10n.ScheduledMessages.Snackbar.stillSending, showsSpinner: true)
                 case is ClientError.ScheduledMessageQuotesADeletedMessage:
                     showSnackBar(L10n.ScheduledMessages.Snackbar.quoteDeleted, icon: images.snackBarError)
                 default:
