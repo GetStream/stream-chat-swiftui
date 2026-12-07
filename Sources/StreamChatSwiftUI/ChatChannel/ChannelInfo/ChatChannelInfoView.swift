@@ -12,6 +12,7 @@ public struct ChatChannelInfoView<Factory: ViewFactory>: View, KeyboardReadable 
     @Injected(\.fonts) private var fonts
     @Injected(\.tokens) private var tokens
     @Injected(\.chatClient) private var chatClient
+    @Injected(\.utils) private var utils
 
     let factory: Factory
 
@@ -142,6 +143,9 @@ public struct ChatChannelInfoView<Factory: ViewFactory>: View, KeyboardReadable 
                         title: L10n.ChatInfo.ScheduledMessages.title,
                         embedInNavigationView: false
                     )
+                    .modifier(HideTabBarModifier(
+                        handleTabBarVisibility: utils.messageListConfig.handleTabBarVisibility
+                    ))
                 }
             }
 
