@@ -507,6 +507,9 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
                 chatClient: viewModel.channelController.client,
                 embedInNavigationView: false
             )
+            .modifier(HideTabBarModifier(
+                handleTabBarVisibility: utils.messageListConfig.handleTabBarVisibility
+            ))
         } label: {
             EmptyView()
         }
