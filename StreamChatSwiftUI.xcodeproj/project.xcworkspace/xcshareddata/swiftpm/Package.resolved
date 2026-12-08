@@ -25,7 +25,7 @@
       "location" : "https://github.com/GetStream/stream-chat-swift.git",
       "state" : {
         "branch" : "scheduled-messages-additions",
-        "revision" : "81fba8c7efdae65b0a536be2a2313e914da75335"
+        "revision" : "622a0ee1df63abf4334325b1d10c70ac771b6b61"
       }
     },
     {
