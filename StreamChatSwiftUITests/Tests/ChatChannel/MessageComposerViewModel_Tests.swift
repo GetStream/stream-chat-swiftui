@@ -3108,6 +3108,47 @@ import XCTest
         XCTAssertEqual(viewModel.scheduledMessageComposerActions().map(\.title), ["In an hour"])
     }
 
+    func test_scheduledMessageErrorText_returnsTheTextOfEachError() {
+        let channelController = makeChannelController()
+        channelController.channel_mock = .mock(cid: .unique, config: .mock(scheduledMessagesMinLeadTime: 300))
+        let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
+        let expected: [(Error, String)] = [
+            (ClientError.ScheduledMessageHasACommand(), L10n.ScheduledMessages.Failure.command),
+            (ClientError.ScheduledMessageIsTooSoon(minLeadTime: 300), L10n.ScheduledMessages.Failure.tooSoonLeadTime("5 minutes")),
+            (ClientError.ScheduledMessageIsTooFarAhead(maxLeadTime: 3600), L10n.ScheduledMessages.Failure.tooFar),
+            (ClientError.ScheduledMessageQuotesADeletedMessage(), L10n.ScheduledMessages.Failure.quoteDeleted),
+            (ClientError.ScheduledMessagesChannelLimitReached(limit: 10), L10n.ScheduledMessages.Failure.channelLimit),
+            (ClientError.ScheduledMessagesUserLimitReached(limit: 20), L10n.ScheduledMessages.Failure.userLimit),
+            (ClientError.ScheduledMessageDoesNotExist(id: "scheduled"), L10n.ScheduledMessages.Failure.generic)
+        ]
+
+        for (error, text) in expected {
+            XCTAssertEqual(viewModel.scheduledMessageErrorText(for: error), text, "\(type(of: error))")
+        }
+    }
+
+    func test_scheduledMessageErrorText_tooSoon_withoutAMinLeadTime_usesAMinute() {
+        let viewModel = MessageComposerViewModel(channelController: makeChannelController(), messageController: nil)
+
+        let text = viewModel.scheduledMessageErrorText(for: ClientError.ScheduledMessageIsTooSoon(minLeadTime: 60))
+
+        XCTAssertEqual(text, L10n.ScheduledMessages.Failure.tooSoonLeadTime("1 minute"))
+    }
+
+    func test_scheduledMessageErrorText_whenOverridden_showsTheCustomTextInTheSnackBar() {
+        let channelController = makeChannelController()
+        channelController.validateForScheduling_error = ClientError.ScheduledMessageHasACommand()
+        let viewModel: MessageComposerViewModel = CustomScheduledMessageErrorTextViewModel(
+            channelController: channelController,
+            messageController: nil
+        )
+        viewModel.text = "/giphy hello"
+
+        viewModel.showScheduledMessageComposerActions()
+
+        XCTAssertEqual(viewModel.snackBarText, "Custom error")
+    }
+
     // MARK: - Scheduled Message Edit
 
     func test_fillEditedScheduledMessage_fillsTheContentAndAllMentions() {
@@ -3703,6 +3744,12 @@ private final class DelayedMentionSuggestionsProvider: MentionSuggestionsProvide
 private final class CustomScheduledMessageComposerActionsViewModel: MessageComposerViewModel {
     override func scheduledMessageComposerActions() -> [ScheduledMessageComposerAction] {
         [ScheduledMessageComposerAction(title: "In an hour", icon: UIImage()) {}]
+    }
+}
+
+private final class CustomScheduledMessageErrorTextViewModel: MessageComposerViewModel {
+    override func scheduledMessageErrorText(for error: Error) -> String {
+        "Custom error"
     }
 }
 

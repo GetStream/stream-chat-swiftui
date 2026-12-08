@@ -680,23 +680,16 @@ import SwiftUI
     /// The Monday action is left out when Monday is tomorrow. The times don't check the app's maximum lead time, so
     /// with a limit shorter than a week, override this method and return your own actions.
     open func scheduledMessageComposerActions() -> [ScheduledMessageComposerAction] {
-        let formatter = utils.scheduledMessagesConfig.dateFormatter
-        let icon = images.scheduleMessageTime
-        let tomorrowMorning = Date.tomorrowMorning
-        let mondayMorning = Date.nextMondayMorning
-        let dates = [tomorrowMorning, Date.tomorrowAfternoon, mondayMorning == tomorrowMorning ? nil : mondayMorning]
-        let customTime = ScheduledMessageComposerAction(
-            title: L10n.Composer.ScheduleMessage.customTime,
-            icon: icon,
-            showsChevron: true
-        ) { [weak self] in
-            self?.showScheduledMessageCustomTime()
-        }
-        return dates.compactMap { $0 }.map { date in
-            ScheduledMessageComposerAction(title: formatter.format(date), icon: icon) { [weak self] in
-                self?.scheduleMessage(at: date)
-            }
-        } + [customTime]
+        defaultScheduledMessageComposerActions()
+    }
+
+    /// Returns the text shown in the snack bar when the message in the composer can't be scheduled, or an edited
+    /// scheduled message can't be saved, for example "Pick a time at least 1 minute from now".
+    ///
+    /// The error comes from the SDK's scheduling checks, such as `ClientError.ScheduledMessageIsTooSoon`, or from the
+    /// request. Override this method to return your own text.
+    open func scheduledMessageErrorText(for error: Error) -> String {
+        defaultScheduledMessageErrorText(for: error)
     }
 
     func showSnackBar(_ text: String, icon: UIImage? = nil, action: SnackBarAction? = nil) {

@@ -173,6 +173,51 @@ extension MessageComposerViewModel {
         }
     }
 
+    func defaultScheduledMessageComposerActions() -> [ScheduledMessageComposerAction] {
+        let formatter = utils.scheduledMessagesConfig.dateFormatter
+        let icon = images.scheduleMessageTime
+        let tomorrowMorning = Date.tomorrowMorning
+        let mondayMorning = Date.nextMondayMorning
+        let dates = [tomorrowMorning, Date.tomorrowAfternoon, mondayMorning == tomorrowMorning ? nil : mondayMorning]
+        let customTime = ScheduledMessageComposerAction(
+            title: L10n.Composer.ScheduleMessage.customTime,
+            icon: icon,
+            showsChevron: true
+        ) { [weak self] in
+            self?.showScheduledMessageCustomTime()
+        }
+        return dates.compactMap { $0 }.map { date in
+            ScheduledMessageComposerAction(title: formatter.format(date), icon: icon) { [weak self] in
+                self?.scheduleMessage(at: date)
+            }
+        } + [customTime]
+    }
+
+    func defaultScheduledMessageErrorText(for error: Error) -> String {
+        switch error {
+        case is ClientError.ScheduledMessageHasACommand:
+            return L10n.ScheduledMessages.Failure.command
+        case is ClientError.ScheduledMessageIsTooSoon where isEditingScheduledMessage:
+            return L10n.ScheduledMessages.Failure.tooSoonEdit
+        case is ClientError.ScheduledMessageIsTooSoon:
+            let formatter = DateComponentsFormatter()
+            formatter.allowedUnits = [.day, .hour, .minute]
+            formatter.unitsStyle = .full
+            let minLeadTime = channelController.channel?.config.scheduledMessagesMinLeadTime ?? 60
+            return L10n.ScheduledMessages.Failure.tooSoonLeadTime(formatter.string(from: minLeadTime) ?? "")
+        case is ClientError.ScheduledMessageIsTooFarAhead:
+            return L10n.ScheduledMessages.Failure.tooFar
+        case is ClientError.ScheduledMessageQuotesADeletedMessage:
+            return L10n.ScheduledMessages.Failure.quoteDeleted
+        case is ClientError.ScheduledMessagesChannelLimitReached:
+            return L10n.ScheduledMessages.Failure.channelLimit
+        case is ClientError.ScheduledMessagesUserLimitReached:
+            return L10n.ScheduledMessages.Failure.userLimit
+        default:
+            return L10n.ScheduledMessages.Failure.generic
+        }
+    }
+
     private func failScheduling(_ error: Error) {
         isSendingMessage = false
         scheduledMessageSheet = nil
@@ -183,14 +228,6 @@ extension MessageComposerViewModel {
             // The quote may be deleted after the last validation check.
             editedScheduledMessageValidationError = error
         }
-    }
-
-    private func scheduledMessageErrorText(for error: Error) -> String {
-        utils.scheduledMessagesConfig.failureFormatter.format(
-            error,
-            channel: channelController.channel,
-            editing: isEditingScheduledMessage
-        )
     }
 
     private func loadScheduledMessagesUsage(_ completion: @escaping @MainActor (ScheduledMessagesUsage?) -> Void) {
