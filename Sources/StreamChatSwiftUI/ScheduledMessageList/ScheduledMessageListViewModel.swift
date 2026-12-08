@@ -6,7 +6,7 @@ import StreamChat
 import UIKit
 
 /// The view model of the `ScheduledMessageListView`.
-@MainActor open class ScheduledMessageListViewModel: ObservableObject, ScheduledMessageListControllerDelegate {
+@MainActor open class ScheduledMessageListViewModel: ObservableObject, ScheduledMessageListControllerDelegate, EventsControllerDelegate {
     enum ViewState: Equatable, Sendable {
         case loading
         // The list stays loaded when a search has no matches.
@@ -20,11 +20,14 @@ import UIKit
     @Injected(\.utils) private var utils
 
     private let scheduledMessageListController: ScheduledMessageListController
+    private lazy var eventsController = scheduledMessageListController.client.eventsController()
     private let parentMessageId: MessageId?
     private var hasStartedLoading = false
     private var isLoadingFirstPage = false
     private var actionPendingActionsDismissal: (@MainActor () -> Void)?
     private var scheduledMessageToDelete: ScheduledMessage?
+    // The messages sent now from this list, whose result is reported by an event.
+    private var sentNowIds = Set<String>()
 
     /// The scheduled messages matching `searchText`, in the order of the controller: pending ones first, then failed ones,
     /// each by the time they are sent. Search covers the loaded pages.
@@ -86,6 +89,7 @@ import UIKit
         guard !hasStartedLoading else { return }
         hasStartedLoading = true
         scheduledMessageListController.delegate = self
+        eventsController.delegate = self
         loadScheduledMessages()
     }
 
@@ -219,26 +223,19 @@ import UIKit
     }
 
     /// Sends a scheduled message right away. The view with the actions is dismissed first, and a snack bar tells when
-    /// the message was sent.
+    /// the message was sent, or why it wasn't.
     open func sendNow(_ scheduledMessage: ScheduledMessage) {
         performAfterActionsDismissal { [weak self] in
             self?.scheduledMessageListController.sendScheduledMessageNow(id: scheduledMessage.id) { [weak self] error in
                 guard let self else { return }
                 switch error {
                 case nil:
-                    showSnackBar(L10n.ScheduledMessages.Snackbar.sent)
-                case is ClientError.ScheduledMessageAlreadySent, is ClientError.ScheduledMessageDoesNotExist:
+                    sentNowIds.insert(scheduledMessage.id)
+                case is ClientError.ScheduledMessageDoesNotExist:
                     // The message already left the list.
                     break
-                case is ClientError.ConnectionError:
-                    // It is sent once connected.
-                    break
-                case is ClientError.ScheduledMessageIsBeingSent:
-                    showSnackBar(L10n.ScheduledMessages.Snackbar.stillSending, showsSpinner: true)
-                case is ClientError.ScheduledMessageQuotesADeletedMessage:
-                    showSnackBar(L10n.ScheduledMessages.Snackbar.quoteDeleted, icon: images.snackBarError)
-                default:
-                    showSnackBar(L10n.Alert.Error.title, icon: images.snackBarError)
+                case let error?:
+                    showSendNowError(error)
                 }
             }
         }
@@ -353,11 +350,7 @@ import UIKit
         if scheduledMessage.status != .failed, isSameTime {
             return
         }
-        scheduledMessageListController.rescheduleMessage(id: scheduledMessage.id, scheduledAt: date) { [weak self] result in
-            if case let .failure(error) = result, error is ClientError.ScheduledMessageAlreadySent {
-                self?.showSnackBar(L10n.ScheduledMessages.Snackbar.alreadySent)
-            }
-        }
+        scheduledMessageListController.rescheduleMessage(id: scheduledMessage.id, scheduledAt: date)
     }
 
     /// Copies the text of a scheduled message to the pasteboard. The view with the actions is dismissed first.
@@ -376,7 +369,38 @@ import UIKit
         updateScheduledMessages()
     }
 
+    // MARK: - EventsControllerDelegate
+
+    public func eventsController(_ controller: EventsController, didReceiveEvent event: any Event) {
+        switch event {
+        case let event as ScheduledMessageSentEvent:
+            guard sentNowIds.remove(event.scheduledMessage.id) != nil else { return }
+            showSnackBar(L10n.ScheduledMessages.Snackbar.sent)
+        case let event as ScheduledMessageSendNowErrorEvent:
+            guard sentNowIds.remove(event.scheduledMessage.id) != nil else { return }
+            switch event.error {
+            case is ClientError.ScheduledMessageAlreadySent:
+                showSnackBar(L10n.ScheduledMessages.Snackbar.alreadySent)
+            case is ClientError.ScheduledMessageDoesNotExist:
+                // It was deleted on another device.
+                break
+            default:
+                showSendNowError(event.error)
+            }
+        default:
+            break
+        }
+    }
+
     // MARK: - Private
+
+    private func showSendNowError(_ error: Error) {
+        if error is ClientError.ScheduledMessageQuotesADeletedMessage {
+            showSnackBar(L10n.ScheduledMessages.Snackbar.quoteDeleted, icon: images.snackBarError)
+        } else {
+            showSnackBar(L10n.Alert.Error.title, icon: images.snackBarError)
+        }
+    }
 
     private func loadChannelIfNeeded(
         of scheduledMessage: ScheduledMessage,

@@ -382,32 +382,28 @@ import XCTest
 
     // MARK: - Send now
 
-    func test_sendNow_sendsTheMessageNowAndShowsTheSentSnackBar() {
+    func test_sendNow_sendsTheMessageNowAndShowsTheSentSnackBarWhenTheServerSendsIt() {
         viewModel.sendNow(.mock(id: "scheduled"))
 
         XCTAssertEqual(controller.sendScheduledMessageNow_id, "scheduled")
-        XCTAssertNil(viewModel.snackBarText)
 
         controller.sendScheduledMessageNow_completion?(nil)
 
+        XCTAssertNil(viewModel.snackBarText)
+
+        receive(makeSentEvent(id: "scheduled"))
+
         XCTAssertEqual(viewModel.snackBarText, L10n.ScheduledMessages.Snackbar.sent)
         XCTAssertNil(viewModel.snackBarIcon)
+
+        viewModel.snackBarText = nil
+        receive(makeSentEvent(id: "scheduled"))
+
+        XCTAssertNil(viewModel.snackBarText)
     }
 
-    func test_sendNow_whenTheServerIsSendingTheMessage_showsTheStillSendingSnackBar() {
-        viewModel.sendNow(.mock(id: "scheduled"))
-
-        controller.sendScheduledMessageNow_completion?(ClientError.ScheduledMessageIsBeingSent(id: "scheduled"))
-
-        XCTAssertEqual(viewModel.snackBarText, L10n.ScheduledMessages.Snackbar.stillSending)
-        XCTAssertTrue(viewModel.snackBarShowsSpinner)
-        XCTAssertNil(viewModel.snackBarIcon)
-    }
-
-    func test_sendNow_whenOffline_showsNothing() {
-        viewModel.sendNow(.mock(id: "scheduled"))
-
-        controller.sendScheduledMessageNow_completion?(ClientError.ConnectionError())
+    func test_sentEvent_ofAMessageNotSentNowFromTheList_showsNothing() {
+        receive(makeSentEvent(id: "scheduled"))
 
         XCTAssertNil(viewModel.snackBarText)
     }
@@ -422,11 +418,10 @@ import XCTest
         XCTAssertFalse(viewModel.snackBarShowsSpinner)
     }
 
-    func test_sendNow_whenTheMessageIsGoneOrAlreadySent_showsNothing() {
+    func test_sendNow_whenTheMessageIsGone_showsNothing() {
         viewModel.sendNow(.mock(id: "scheduled"))
 
         controller.sendScheduledMessageNow_completion?(ClientError.ScheduledMessageDoesNotExist(id: "scheduled"))
-        controller.sendScheduledMessageNow_completion?(ClientError.ScheduledMessageAlreadySent(id: "scheduled"))
 
         XCTAssertNil(viewModel.snackBarText)
     }
@@ -437,6 +432,31 @@ import XCTest
         controller.sendScheduledMessageNow_completion?(ClientError())
 
         XCTAssertEqual(viewModel.snackBarText, L10n.Alert.Error.title)
+    }
+
+    func test_sendNowErrorEvent_showsWhyTheMessageWasNotSent() {
+        let expected: [(Error, String?)] = [
+            (ClientError.ScheduledMessageAlreadySent(id: "scheduled"), L10n.ScheduledMessages.Snackbar.alreadySent),
+            (ClientError.ScheduledMessageDoesNotExist(id: "scheduled"), nil),
+            (ClientError.ScheduledMessageQuotesADeletedMessage(), L10n.ScheduledMessages.Snackbar.quoteDeleted),
+            (ClientError(), L10n.Alert.Error.title)
+        ]
+
+        for (error, text) in expected {
+            viewModel.snackBarText = nil
+            viewModel.sendNow(.mock(id: "scheduled"))
+            controller.sendScheduledMessageNow_completion?(nil)
+
+            receive(ScheduledMessageSendNowErrorEvent(scheduledMessage: .mock(id: "scheduled"), error: error, createdAt: Date()))
+
+            XCTAssertEqual(viewModel.snackBarText, text, "\(type(of: error))")
+        }
+    }
+
+    func test_sendNowErrorEvent_ofAMessageNotSentNowFromTheList_showsNothing() {
+        receive(ScheduledMessageSendNowErrorEvent(scheduledMessage: .mock(id: "scheduled"), error: ClientError(), createdAt: Date()))
+
+        XCTAssertNil(viewModel.snackBarText)
     }
 
     // MARK: - Delete
@@ -637,25 +657,6 @@ import XCTest
         XCTAssertEqual(controller.rescheduleMessage_id, "failed")
     }
 
-    func test_rescheduleConfirmed_whenTheServerFails_showsNoSnackBar() {
-        viewModel.rescheduledScheduledMessage = .mock(id: "scheduled", scheduledAt: Date(timeIntervalSince1970: 1_800_000_000))
-
-        viewModel.rescheduleConfirmed(at: Date(timeIntervalSince1970: 1_800_003_600))
-        controller.rescheduleMessage_completion?(.failure(ClientError.ScheduledMessageQuotesADeletedMessage()))
-
-        XCTAssertNil(viewModel.snackBarText)
-    }
-
-    func test_rescheduleConfirmed_whenTheMessageWasAlreadySent_showsTheAlreadySentSnackBar() {
-        viewModel.rescheduledScheduledMessage = .mock(id: "scheduled", scheduledAt: Date(timeIntervalSince1970: 1_800_000_000))
-
-        viewModel.rescheduleConfirmed(at: Date(timeIntervalSince1970: 1_800_003_600))
-        controller.rescheduleMessage_completion?(.failure(ClientError.ScheduledMessageAlreadySent(id: "scheduled")))
-
-        XCTAssertEqual(viewModel.snackBarText, L10n.ScheduledMessages.Snackbar.alreadySent)
-        XCTAssertNil(viewModel.snackBarIcon)
-    }
-
     func test_rescheduledScheduledMessage_whenTheMessageStartsSending_isCleared() {
         load([.mock(id: "scheduled")])
         viewModel.rescheduledScheduledMessage = viewModel.scheduledMessages[0]
@@ -766,6 +767,14 @@ import XCTest
             status: .failed,
             failure: .serverFailedPublishing(.init(reason: .channelDeleted))
         )
+    }
+
+    private func receive(_ event: any Event) {
+        viewModel.eventsController(chatClient.eventsController(), didReceiveEvent: event)
+    }
+
+    private func makeSentEvent(id: String) -> ScheduledMessageSentEvent {
+        ScheduledMessageSentEvent(scheduledMessage: .mock(id: id), messageId: id, sentNow: true, createdAt: Date())
     }
 
     private func delete(_ scheduledMessage: ScheduledMessage, completingWith error: Error) {
