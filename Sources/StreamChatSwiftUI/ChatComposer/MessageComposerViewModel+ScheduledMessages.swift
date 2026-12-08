@@ -26,8 +26,6 @@ struct ScheduledMessageTimeSheet: Identifiable {
     let id = UUID()
     let usage: ScheduledMessagesUsage?
     let preview: ScheduledMessagePreview
-    let text: String
-    let quotedMessageId: MessageId?
 }
 
 // MARK: - Scheduling
@@ -76,8 +74,7 @@ extension MessageComposerViewModel {
             }
             scheduledMessageCustomTimeSheet = makeScheduledMessageTimeSheet(
                 title: title,
-                usage: usage,
-                quotedMessageId: quotedMessage?.id
+                usage: usage
             )
         }
     }
@@ -205,12 +202,10 @@ extension MessageComposerViewModel {
 
     private func makeScheduledMessageTimeSheet(
         title: String,
-        usage: ScheduledMessagesUsage?,
-        quotedMessageId: MessageId?
+        usage: ScheduledMessagesUsage?
     ) -> ScheduledMessageTimeSheet {
         let resolver = MessageAttachmentPreviewResolver(assets: totalAddedAssets)
-        let text = messageText
-        let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedText = messageText.trimmingCharacters(in: .whitespacesAndNewlines)
         return ScheduledMessageTimeSheet(
             usage: usage,
             preview: ScheduledMessagePreview(
@@ -218,9 +213,7 @@ extension MessageComposerViewModel {
                 subtitle: trimmedText.isEmpty ? resolver.previewDescription ?? "" : trimmedText,
                 icon: resolver.previewIcon,
                 thumbnail: resolver.previewThumbnail
-            ),
-            text: text,
-            quotedMessageId: quotedMessageId
+            )
         )
     }
 }
@@ -292,8 +285,7 @@ extension MessageComposerViewModel {
                 let date = utils.scheduledMessagesConfig.dateFormatter.format(message.scheduledAt)
                 let time = makeScheduledMessageTimeSheet(
                     title: L10n.Composer.ScheduledMessagesBanner.scheduledFor(date),
-                    usage: usage,
-                    quotedMessageId: message.quotedMessageId
+                    usage: usage
                 )
                 scheduledMessageSheet = .reschedule(message: message, time: time)
             }

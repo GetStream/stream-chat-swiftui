@@ -435,8 +435,6 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
                 usage: time.usage,
                 preview: time.preview,
                 scheduledMessage: scheduledMessage,
-                text: time.text,
-                quotedMessageId: time.quotedMessageId,
                 onSchedule: onSchedule,
                 onDismiss: onDismiss
             )

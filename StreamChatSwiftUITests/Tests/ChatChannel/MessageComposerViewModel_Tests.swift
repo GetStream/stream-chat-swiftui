@@ -2979,7 +2979,6 @@ import XCTest
         let time = try XCTUnwrap(viewModel.scheduledMessageCustomTimeSheet)
         XCTAssertEqual(time.preview.title, L10n.Composer.Quoted.replyTo("Alex Ross"))
         XCTAssertEqual(time.preview.subtitle, "@Maya Ross, can you check the final plan?")
-        XCTAssertEqual(time.quotedMessageId, quoted.id)
         XCTAssertEqual(time.usage, usage)
         XCTAssertEqual(viewModel.scheduledMessageSheet?.id, actionsID)
 
