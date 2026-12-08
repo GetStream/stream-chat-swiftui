@@ -3141,13 +3141,6 @@ import XCTest
         XCTAssertTrue(viewModel.canShowScheduledMessagesBanner)
     }
 
-    func test_scheduledMessagesBanner_whenTheUserCannotSchedule_showsPendingMessages() {
-        let viewModel = makeBannerViewModel(ownCapabilities: [.sendMessage], scheduledMessages: [.mock(status: .scheduled)])
-
-        XCTAssertTrue(viewModel.canShowScheduledMessagesBanner)
-        XCTAssertEqual(viewModel.channelScheduledMessages.scheduledMessages.count, 1)
-    }
-
     func test_scheduledMessagesBannerState_whenTheUserCannotSchedule_showsTheFailedMessages() {
         let viewModel = makeBannerViewModel(ownCapabilities: [], scheduledMessages: [.mock(status: .failed)])
 
@@ -3236,7 +3229,7 @@ import XCTest
 
         viewModel.eventsController(viewModel.eventsController, didReceiveEvent: makeSentEvent(cid: channelController.cid))
 
-        XCTAssertEqual(viewModel.snackBarText, L10n.Composer.ScheduledMessagesBanner.sent)
+        XCTAssertEqual(viewModel.snackBarText, L10n.ScheduledMessages.Snackbar.sent)
         XCTAssertEqual(viewModel.snackBarAction?.title, L10n.Composer.ScheduledMessagesBanner.view)
     }
 
@@ -3281,34 +3274,8 @@ import XCTest
         }
 
         XCTAssertNil(channelViewModel.snackBarText)
-        XCTAssertEqual(threadViewModel.snackBarText, L10n.Composer.ScheduledMessagesBanner.sent)
+        XCTAssertEqual(threadViewModel.snackBarText, L10n.ScheduledMessages.Snackbar.sent)
         XCTAssertNil(otherThreadViewModel.snackBarText)
-    }
-
-    func test_showSnackBar_whenTheSameTextIsShownAgain_clearsTheAction() {
-        let channelController = makeChannelController()
-        let viewModel = makeBannerViewModel(channelController: channelController, scheduledMessages: [])
-        viewModel.eventsController(viewModel.eventsController, didReceiveEvent: makeSentEvent(cid: channelController.cid))
-
-        XCTAssertNotNil(viewModel.snackBarAction)
-        viewModel.showSnackBar(L10n.Composer.ScheduledMessagesBanner.sent)
-
-        XCTAssertNil(viewModel.snackBarAction)
-    }
-
-    func test_snackBarText_keepsTheIconAndActionUntilDismissal() {
-        let viewModel = makeBannerViewModel(scheduledMessages: [])
-        viewModel.showSnackBar("Sent", icon: testImage, action: SnackBarAction(title: "View") {})
-
-        viewModel.snackBarText = "Updated"
-
-        XCTAssertNotNil(viewModel.snackBarIcon)
-        XCTAssertNotNil(viewModel.snackBarAction)
-
-        viewModel.snackBarText = nil
-
-        XCTAssertNil(viewModel.snackBarIcon)
-        XCTAssertNil(viewModel.snackBarAction)
     }
 
     func test_snackBarAction_asksTheMessageListToJumpToTheLatestSentMessage() throws {

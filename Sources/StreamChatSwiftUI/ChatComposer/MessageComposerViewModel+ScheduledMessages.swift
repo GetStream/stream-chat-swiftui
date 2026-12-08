@@ -305,7 +305,7 @@ extension MessageComposerViewModel {
             isInMessageList = message.parentMessageId == nil || message.showReplyInChannel
         }
         guard isInMessageList else { return }
-        let text = L10n.Composer.ScheduledMessagesBanner.sent
+        let text = L10n.ScheduledMessages.Snackbar.sent
         let request = JumpToMessageRequest(
             cid: channelController.cid,
             parentMessageId: messageController?.messageId,

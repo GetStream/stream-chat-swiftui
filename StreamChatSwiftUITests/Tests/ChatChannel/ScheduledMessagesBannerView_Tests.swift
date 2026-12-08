@@ -67,12 +67,4 @@ private final class FixedDateFormatter: ScheduledMessageDateFormatter {
     override func format(_ date: Date) -> String {
         "Fri, Oct 23 at 09:00"
     }
-
-    override func formatAbsolute(_ date: Date) -> String {
-        format(date)
-    }
-
-    override func formatTimeZone(_ timeZone: TimeZone) -> String {
-        "GMT"
-    }
 }
