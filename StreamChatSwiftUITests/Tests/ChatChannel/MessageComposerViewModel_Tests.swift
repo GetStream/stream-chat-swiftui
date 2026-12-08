@@ -3068,6 +3068,46 @@ import XCTest
         XCTAssertEqual(channelController.scheduleMessageCallCount, 2)
     }
 
+    func test_scheduledMessageComposerActions_areTheDefaultTimesAndACustomTime() {
+        let viewModel = MessageComposerViewModel(channelController: makeChannelController(), messageController: nil)
+        let formatter = InjectedValues[\.utils].scheduledMessagesConfig.dateFormatter
+        let mondayMorning = Date.nextMondayMorning == Date.tomorrowMorning ? nil : Date.nextMondayMorning
+        let dates = [Date.tomorrowMorning, Date.tomorrowAfternoon, mondayMorning].compactMap { $0 }
+
+        let actions = viewModel.scheduledMessageComposerActions()
+
+        XCTAssertEqual(actions.map(\.title), dates.map { formatter.format($0) } + [L10n.Composer.ScheduleMessage.customTime])
+        XCTAssertEqual(actions.map(\.showsChevron), dates.map { _ in false } + [true])
+    }
+
+    func test_scheduledMessageComposerActions_aTime_schedulesTheMessageAtIt() {
+        let channelController = makeChannelController()
+        let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
+        viewModel.text = "Later"
+
+        viewModel.scheduledMessageComposerActions().first?.action()
+
+        XCTAssertEqual(channelController.scheduleMessage_scheduledAt, Date.tomorrowMorning)
+    }
+
+    func test_scheduledMessageComposerActions_customTime_showsTheCustomTimeView() {
+        let viewModel = MessageComposerViewModel(channelController: makeChannelController(), messageController: nil)
+        viewModel.scheduledMessageSheet = .actions(usage: nil)
+
+        viewModel.scheduledMessageComposerActions().last?.action()
+
+        XCTAssertNotNil(viewModel.scheduledMessageCustomTimeSheet)
+    }
+
+    func test_scheduledMessageComposerActions_whenOverridden_returnsTheCustomActions() {
+        let viewModel: MessageComposerViewModel = CustomScheduledMessageComposerActionsViewModel(
+            channelController: makeChannelController(),
+            messageController: nil
+        )
+
+        XCTAssertEqual(viewModel.scheduledMessageComposerActions().map(\.title), ["In an hour"])
+    }
+
     // MARK: - Scheduled Message Edit
 
     func test_fillEditedScheduledMessage_fillsTheContentAndAllMentions() {
@@ -3657,6 +3697,12 @@ private final class DelayedMentionSuggestionsProvider: MentionSuggestionsProvide
         try await Task.sleep(nanoseconds: delayNanoseconds)
         try Task.checkCancellation()
         return suggestions
+    }
+}
+
+private final class CustomScheduledMessageComposerActionsViewModel: MessageComposerViewModel {
+    override func scheduledMessageComposerActions() -> [ScheduledMessageComposerAction] {
+        [ScheduledMessageComposerAction(title: "In an hour", icon: UIImage()) {}]
     }
 }
 

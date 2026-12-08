@@ -408,8 +408,7 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
                 options: ScheduledMessageComposerActionsViewOptions(
                     channel: channel,
                     usage: usage,
-                    onSchedule: { viewModel.scheduleMessage(at: $0) },
-                    onCustomTime: { viewModel.showScheduledMessageCustomTime() },
+                    actions: viewModel.scheduledMessageComposerActions(),
                     onDismiss: { viewModel.scheduledMessageSheet = nil }
                 )
             )
