@@ -53,7 +53,7 @@ public struct ScheduledMessageListItem<Factory: ViewFactory>: View {
         } else if scheduledMessage.isUploadingAttachments {
             .inProgress(L10n.ScheduledMessages.Item.uploading)
         } else if scheduledMessage.quotesDeletedMessage {
-            .failed(L10n.ScheduledMessages.Item.quoteDeleted)
+            .failed(L10n.ScheduledMessages.Failure.quoteDeleted)
         } else {
             nil
         }

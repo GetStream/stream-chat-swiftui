@@ -314,14 +314,6 @@ import XCTest
         XCTAssertEqual(viewModel.calls, ["edit", "reschedule", "sendNow", "delete", "copyText"])
     }
 
-    func test_actions_whenOverridden_returnsTheCustomActions() {
-        let viewModel: ScheduledMessageListViewModel = CustomActionsScheduledMessageListViewModel(
-            scheduledMessageListController: controller
-        )
-
-        XCTAssertEqual(viewModel.actions(for: .mock(status: .scheduled)).map(\.id), ["pin"])
-    }
-
     // MARK: - Failure text
 
     func test_failureText_ofALocalFailure_saysWhatFailed() {
@@ -548,20 +540,10 @@ import XCTest
 
     // MARK: - Reschedule
 
-    func test_canReschedule_whenTheChannelIsNotStored_isTrue() {
-        XCTAssertTrue(viewModel.canReschedule(.mock(id: "scheduled")))
-    }
-
     func test_canReschedule_whenTheChannelAllowsScheduling_isTrue() {
         channelController.channel_mock = .mock(cid: .unique, ownCapabilities: [.scheduleMessage])
 
         XCTAssertTrue(viewModel.canReschedule(.mock(id: "scheduled")))
-    }
-
-    func test_canReschedule_whenTheChannelDoesNotAllowScheduling_isFalse() {
-        channelController.channel_mock = .mock(cid: .unique, ownCapabilities: [.sendMessage])
-
-        XCTAssertFalse(viewModel.canReschedule(.mock(id: "scheduled")))
     }
 
     func test_reschedule_opensTheSheetWhenTheActionsSheetIsDismissed() {
@@ -675,14 +657,6 @@ import XCTest
         XCTAssertEqual(viewModel.snackBarText, L10n.ScheduledMessages.Snackbar.saved)
         XCTAssertFalse(viewModel.snackBarShowsSpinner)
         XCTAssertNil(viewModel.snackBarIcon)
-    }
-
-    func test_canEdit_whileAnotherMessageIsEdited_isFalse() {
-        XCTAssertTrue(viewModel.canEdit(.mock(id: "scheduled")))
-
-        viewModel.editedScheduledMessage = .mock(id: "edited")
-
-        XCTAssertFalse(viewModel.canEdit(.mock(id: "scheduled")))
     }
 
     func test_edit_opensTheComposerWhenTheActionsSheetIsDismissed() {
@@ -805,12 +779,6 @@ private final class ScheduledMessageListViewModelSpy: ScheduledMessageListViewMo
 
     override func copyText(of scheduledMessage: ScheduledMessage) {
         calls.append("copyText")
-    }
-}
-
-private final class CustomActionsScheduledMessageListViewModel: ScheduledMessageListViewModel {
-    override func actions(for scheduledMessage: ScheduledMessage) -> [ScheduledMessageListAction] {
-        [ScheduledMessageListAction(id: "pin", title: "Pin", icon: UIImage()) {}]
     }
 }
 

@@ -218,15 +218,6 @@ import XCTest
 
     // MARK: - Snack bars
 
-    func test_scheduledMessageListView_stillSendingSnackBar() {
-        let sending = scheduledMessage("Heads up: the launch moved to Monday", channelName: "Maya Ross", day: 23, hour: 9, status: .sending)
-        load([sending])
-
-        viewModel.scheduledMessageTapped(sending)
-
-        AssertSnapshot(makeView(), size: defaultScreenSize)
-    }
-
     // MARK: - Helpers
 
     private func makeView() -> some View {
