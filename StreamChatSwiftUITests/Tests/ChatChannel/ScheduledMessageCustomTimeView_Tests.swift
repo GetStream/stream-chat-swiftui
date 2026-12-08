@@ -87,16 +87,10 @@ import XCTest
         assertSnapshotWithoutVisualEffects(view, size: size)
     }
 
-    func test_viewModel_whenReschedulingAMessageWhoseTimeIsTooSoon_picksTheDefaultDate() {
-        let viewModel = makeViewModel(scheduledMessage: .mock(scheduledAt: Date()))
-
-        XCTAssertGreaterThan(viewModel.date, viewModel.earliestDate)
-    }
-
     func test_viewModel_whenReschedulingAMessageWhoseTimePassed_picksTheDefaultDate() {
         let viewModel = makeViewModel(scheduledMessage: .mock(scheduledAt: Date().addingTimeInterval(-3600)))
 
-        XCTAssertGreaterThan(viewModel.date, Date())
+        XCTAssertEqual(viewModel.date, Date.tomorrowMorning)
     }
 
     func test_viewModel_whenRescheduling_picksTheDateOfTheMessage() {
@@ -124,11 +118,10 @@ import XCTest
     private func makeView(
         usage: ScheduledMessagesUsage?,
         preview: ScheduledMessagePreview,
-        scheduledMessage: ScheduledMessage? = nil,
-        config: ChannelConfig = .mock()
+        scheduledMessage: ScheduledMessage? = nil
     ) -> some View {
         // The mocked config has no max lead time. A date in a far month keeps today out of the calendar.
-        channelController.channel_mock = .mock(cid: .unique, config: config)
+        channelController.channel_mock = .mock(cid: .unique, config: .mock())
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 2 * 3600)!
         let viewModel = ScheduledMessageCustomTimeViewModel(

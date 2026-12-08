@@ -26,7 +26,7 @@ import StreamChat
 
     @Injected(\.utils) private var utils
 
-    private let scheduledMessageId: String?
+    private let isRescheduling: Bool
     private let channelController: ChatChannelController
     private let onSchedule: @MainActor (Date) -> Void
 
@@ -47,7 +47,7 @@ import StreamChat
     ) {
         self.channelController = channelController
         self.usage = usage
-        scheduledMessageId = scheduledMessage?.id
+        isRescheduling = scheduledMessage != nil
         self.onSchedule = onSchedule
         let (earliestDate, latestDate) = Self.dateLimits(in: channelController.channel)
         if let initialDate = scheduledMessage?.scheduledAt, initialDate > earliestDate {
@@ -95,10 +95,6 @@ import StreamChat
     /// Schedules the message at the picked time. It doesn't wait for the server.
     open func confirm() {
         onSchedule(pickedDate)
-    }
-
-    private var isRescheduling: Bool {
-        scheduledMessageId != nil
     }
 
     var earliestDate: Date {

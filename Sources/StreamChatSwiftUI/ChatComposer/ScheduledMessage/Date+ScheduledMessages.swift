@@ -39,14 +39,9 @@ extension Date {
 }
 
 extension ChannelConfig {
-    // A minute when the app has no minimum lead time.
-    var scheduledMessagesMinLeadTimeOrDefault: TimeInterval {
-        scheduledMessagesMinLeadTime ?? 60
-    }
-
-    // Whole minutes, like the server keeps them.
+    // Whole minutes, like the server keeps them. A minute when the app has no minimum lead time.
     var scheduledMessagesEarliestDate: Date {
-        Date().addingTimeInterval(scheduledMessagesMinLeadTimeOrDefault).roundedToMinute(.up)
+        Date().addingTimeInterval(scheduledMessagesMinLeadTime ?? 60).roundedToMinute(.up)
     }
 
     // Whole minutes, like the server keeps them. The distant future when the app has no maximum lead time.

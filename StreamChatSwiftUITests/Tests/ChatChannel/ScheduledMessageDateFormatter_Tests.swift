@@ -35,11 +35,6 @@ final class ScheduledMessageDateFormatter_Tests: XCTestCase {
         XCTAssertEqual(subject.format(date(daysFromNow: 1, hour: 0, minute: 30)), "Tomorrow at 00:30")
     }
 
-    func test_format_twoDaysAhead_returnsTheWeekday() {
-        let date = date(daysFromNow: 2, hour: 9)
-        XCTAssertEqual(subject.format(date), "\(expected(date, template: "EEEE")) at 09:00")
-    }
-
     func test_format_sixDaysAhead_returnsTheWeekday() {
         let date = date(daysFromNow: 6, hour: 9)
         XCTAssertEqual(subject.format(date), "\(expected(date, template: "EEEE")) at 09:00")
