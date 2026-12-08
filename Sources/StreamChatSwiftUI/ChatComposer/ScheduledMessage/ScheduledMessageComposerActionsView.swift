@@ -9,6 +9,11 @@ import SwiftUI
 ///
 /// It sets a title and a toolbar item, so it is shown inside a navigation container.
 public struct ScheduledMessageComposerActionsView: View {
+    @Injected(\.colors) private var colors
+    @Injected(\.fonts) private var fonts
+    @Injected(\.images) private var images
+    @Injected(\.tokens) private var tokens
+
     private let actions: [ScheduledMessageComposerAction]
     private let usage: ScheduledMessagesUsage?
     private let onDismiss: @MainActor () -> Void
@@ -32,13 +37,30 @@ public struct ScheduledMessageComposerActionsView: View {
         VStack(spacing: 0) {
             ForEach(actions) { action in
                 Button(action: action.action) {
-                    ListItemView(
-                        icon: action.icon,
-                        title: action.title,
-                        showsChevron: action.showsChevron
-                    )
+                    HStack(spacing: tokens.spacingSm) {
+                        Image(uiImage: action.icon)
+                            .customizable()
+                            .frame(width: tokens.iconSizeMd, height: tokens.iconSizeMd)
+                            .foregroundColor(Color(isEnabled ? colors.textSecondary : colors.textDisabled))
+                            .accessibilityHidden(true)
+                        Text(action.title)
+                            .font(fonts.body)
+                            .foregroundColor(Color(isEnabled ? colors.textPrimary : colors.textDisabled))
+                            .multilineTextAlignment(.leading)
+                        Spacer(minLength: 0)
+                        if action.showsChevron {
+                            Image(uiImage: images.chevronRight)
+                                .renderingMode(.template)
+                                .flipsForRightToLeftLayoutDirection(true)
+                                .foregroundColor(Color(isEnabled ? colors.textSecondary : colors.textDisabled))
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .padding(.horizontal, tokens.spacingMd)
+                    .padding(.vertical, tokens.spacingXs)
+                    .frame(minHeight: tokens.buttonHitTargetMinHeight)
+                    .contentShape(Rectangle())
                 }
-                .buttonStyle(ListItemButtonStyle())
                 .accessibilityIdentifier("ScheduledMessageComposerAction-\(action.id)")
             }
             .disabled(!isEnabled)
