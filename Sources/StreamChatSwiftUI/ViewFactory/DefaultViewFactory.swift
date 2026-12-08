@@ -1130,7 +1130,7 @@ extension ViewFactory {
     }
 
     public func makeScheduledMessageListItem(options: ScheduledMessageListItemOptions) -> some View {
-        ScheduledMessageListItem(viewFactory: self, scheduledMessage: options.scheduledMessage)
+        ScheduledMessageListItem(viewFactory: self, scheduledMessage: options.scheduledMessage, failureText: options.failureText)
     }
 
     public func makeScheduledMessageListLoadingView(options: ScheduledMessageListLoadingViewOptions) -> some View {

@@ -128,6 +128,7 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View {
                         ScheduledMessageListRowView(
                             viewFactory: viewFactory,
                             scheduledMessage: scheduledMessage,
+                            failureText: viewModel.failureText(for: scheduledMessage),
                             onTap: { viewModel.scheduledMessageTapped(scheduledMessage) }
                         )
                         .onAppear {
@@ -190,12 +191,16 @@ extension ScheduledMessageListView where Factory == DefaultViewFactory {
 private struct ScheduledMessageListRowView<Factory: ViewFactory>: View {
     let viewFactory: Factory
     let scheduledMessage: ScheduledMessage
+    let failureText: String
     let onTap: @MainActor () -> Void
 
     var body: some View {
         Button(action: onTap) {
             viewFactory.makeScheduledMessageListItem(
-                options: ScheduledMessageListItemOptions(scheduledMessage: scheduledMessage)
+                options: ScheduledMessageListItemOptions(
+                    scheduledMessage: scheduledMessage,
+                    failureText: failureText
+                )
             )
             .contentShape(Rectangle())
         }

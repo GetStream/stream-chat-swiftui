@@ -15,14 +15,17 @@ public struct ScheduledMessageListItem<Factory: ViewFactory>: View {
 
     private let viewFactory: Factory
     private let scheduledMessage: ScheduledMessage
+    private let failureText: String
 
     /// Creates the row.
     /// - Parameters:
     ///   - viewFactory: The view factory used for creating the avatar of the channel.
     ///   - scheduledMessage: The scheduled message of the row.
-    public init(viewFactory: Factory = DefaultViewFactory.shared, scheduledMessage: ScheduledMessage) {
+    ///   - failureText: Why the message failed, shown when its status is failed.
+    public init(viewFactory: Factory = DefaultViewFactory.shared, scheduledMessage: ScheduledMessage, failureText: String) {
         self.viewFactory = viewFactory
         self.scheduledMessage = scheduledMessage
+        self.failureText = failureText
     }
 
     public var body: some View {
@@ -44,7 +47,7 @@ public struct ScheduledMessageListItem<Factory: ViewFactory>: View {
 
     private var status: ScheduledMessageListItemStatus? {
         if scheduledMessage.status == .failed {
-            .failed(utils.scheduledMessagesConfig.failureFormatter.format(scheduledMessage.failure))
+            .failed(failureText)
         } else if scheduledMessage.status == .sending {
             .inProgress(L10n.ScheduledMessages.Item.sending)
         } else if scheduledMessage.isUploadingAttachments {

@@ -182,6 +182,24 @@ import XCTest
         AssertSnapshot(makeView(), size: defaultScreenSize)
     }
 
+    func test_scheduledMessageListView_customFailureText() {
+        viewModel = CustomFailureTextScheduledMessageListViewModel(scheduledMessageListController: controller)
+        load(
+            [
+                scheduledMessage(
+                    "Booking confirmed for the 14th. See you there",
+                    channelName: "Amsterdam Office",
+                    day: 22,
+                    hour: 9,
+                    status: .failed,
+                    failure: .serverFailedPublishing(.init(reason: .channelDeleted))
+                )
+            ]
+        )
+
+        AssertSnapshot(makeView(), size: defaultScreenSize)
+    }
+
     // MARK: - View factory
 
     func test_scheduledMessageListView_customChannelAvatar() {
@@ -311,6 +329,12 @@ private struct FixedScheduledMessageDateFormatter: ScheduledMessageDateFormatter
 
     func formatTimeZone(_ timeZone: TimeZone) -> String {
         "GMT"
+    }
+}
+
+private final class CustomFailureTextScheduledMessageListViewModel: ScheduledMessageListViewModel {
+    override func failureText(for scheduledMessage: ScheduledMessage) -> String {
+        "Custom failure"
     }
 }
 

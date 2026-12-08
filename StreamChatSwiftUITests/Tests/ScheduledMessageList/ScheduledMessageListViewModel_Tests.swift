@@ -322,6 +322,64 @@ import XCTest
         XCTAssertEqual(viewModel.actions(for: .mock(status: .scheduled)).map(\.id), ["pin"])
     }
 
+    // MARK: - Failure text
+
+    func test_failureText_ofALocalFailure_saysWhatFailed() {
+        XCTAssertEqual(
+            viewModel.failureText(for: .mock(status: .failed, failure: .localDeviceFailedScheduling(.init(reason: .attachmentUploadFailed)))),
+            L10n.ScheduledMessages.Failure.attachmentUploadFailed
+        )
+        XCTAssertEqual(
+            viewModel.failureText(for: .mock(status: .failed, failure: .localDeviceFailedScheduling(.init(reason: .requestFailed)))),
+            L10n.ScheduledMessages.Failure.requestFailed
+        )
+    }
+
+    func test_failureText_ofAPublishingFailure_saysWhyItWasNotSent() {
+        let expected: [(ScheduledMessageFailureReason, String)] = [
+            (.banned, L10n.ScheduledMessages.Failure.banned),
+            (.channelDeleted, L10n.ScheduledMessages.Failure.channelDeleted),
+            (.channelFrozen, L10n.ScheduledMessages.Failure.channelFrozen),
+            (.expired, L10n.ScheduledMessages.Failure.expired),
+            (.hookRejected, L10n.ScheduledMessages.Failure.hookRejected),
+            (.internalError, L10n.ScheduledMessages.Failure.generic),
+            (.invalidMessage, L10n.ScheduledMessages.Failure.invalidMessage),
+            (.moderationBlocked, L10n.ScheduledMessages.Failure.moderationBlocked),
+            (.noPermission, L10n.ScheduledMessages.Failure.noPermission),
+            (.pendingNotSupported, L10n.ScheduledMessages.Failure.pendingNotSupported),
+            (.userDeleted, L10n.ScheduledMessages.Failure.generic)
+        ]
+
+        for (reason, text) in expected {
+            let scheduledMessage = ScheduledMessage.mock(status: .failed, failure: .serverFailedPublishing(.init(reason: reason)))
+            XCTAssertEqual(viewModel.failureText(for: scheduledMessage), text, reason.rawValue)
+        }
+    }
+
+    func test_failureText_ofARejection_saysWhyItWasRejected() {
+        let expected: [(ScheduledMessageFailure.ServerRejection.Reason?, String)] = [
+            (.scheduledAtTooFar, L10n.ScheduledMessages.Failure.tooFar),
+            (.scheduledAtTooSoon, L10n.ScheduledMessages.Failure.tooSoon),
+            (.scheduledLimitChannel, L10n.ScheduledMessages.Failure.channelLimit),
+            (.scheduledLimitUser, L10n.ScheduledMessages.Failure.userLimit),
+            (.rateLimited, L10n.ScheduledMessages.Failure.generic),
+            (nil, L10n.ScheduledMessages.Failure.generic)
+        ]
+
+        for (reason, text) in expected {
+            let failure = ScheduledMessageFailure.serverRejectedScheduling(.init(reason: reason, message: "Server message"))
+            XCTAssertEqual(viewModel.failureText(for: .mock(status: .failed, failure: failure)), text, reason?.rawValue ?? "nil")
+        }
+    }
+
+    func test_failureText_withoutAFailureOrAReason_isGeneric() {
+        XCTAssertEqual(viewModel.failureText(for: .mock(status: .failed)), L10n.ScheduledMessages.Failure.generic)
+        XCTAssertEqual(
+            viewModel.failureText(for: .mock(status: .failed, failure: .serverFailedPublishing(.init(reason: nil)))),
+            L10n.ScheduledMessages.Failure.generic
+        )
+    }
+
     // MARK: - Send now
 
     func test_sendNow_sendsTheMessageNowAndShowsTheSentSnackBar() {

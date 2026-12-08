@@ -68,9 +68,12 @@ public final class ScheduledMessageListHeaderViewModifierOptions: Sendable {
 public final class ScheduledMessageListItemOptions: Sendable {
     /// The scheduled message to display.
     public let scheduledMessage: ScheduledMessage
+    /// Why the message failed, shown when its status is failed.
+    public let failureText: String
 
-    public init(scheduledMessage: ScheduledMessage) {
+    public init(scheduledMessage: ScheduledMessage, failureText: String) {
         self.scheduledMessage = scheduledMessage
+        self.failureText = failureText
     }
 }
 

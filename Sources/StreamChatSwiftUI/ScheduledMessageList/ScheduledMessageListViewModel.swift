@@ -178,6 +178,24 @@ import UIKit
         return [edit, reschedule, sendNow, delete].compactMap { $0 }
     }
 
+    /// Returns why a failed scheduled message wasn't sent, shown on its row, for example "This channel is frozen.".
+    ///
+    /// Override this method to return your own text.
+    open func failureText(for scheduledMessage: ScheduledMessage) -> String {
+        switch scheduledMessage.failure {
+        case let .localDeviceFailedScheduling(failure):
+            failure.reason == .attachmentUploadFailed
+                ? L10n.ScheduledMessages.Failure.attachmentUploadFailed
+                : L10n.ScheduledMessages.Failure.requestFailed
+        case let .serverFailedPublishing(failure):
+            failureText(for: failure.reason)
+        case let .serverRejectedScheduling(rejection):
+            failureText(for: rejection.reason)
+        case nil:
+            L10n.ScheduledMessages.Failure.generic
+        }
+    }
+
     /// Called when a scheduled message is tapped.
     ///
     /// By default it shows the actions of the message, which come from ``actions(for:)``. A message that is being sent
@@ -463,6 +481,31 @@ import UIKit
             let channelName = scheduledMessage.channelName(currentUserId: chatClient.currentUserId)
             return ([scheduledMessage.message.text, channelName] + scheduledMessage.attachmentNames)
                 .contains { $0.localizedCaseInsensitiveContains(query) }
+        }
+    }
+
+    private func failureText(for reason: ScheduledMessageFailureReason?) -> String {
+        switch reason {
+        case .banned: L10n.ScheduledMessages.Failure.banned
+        case .channelDeleted: L10n.ScheduledMessages.Failure.channelDeleted
+        case .channelFrozen: L10n.ScheduledMessages.Failure.channelFrozen
+        case .expired: L10n.ScheduledMessages.Failure.expired
+        case .hookRejected: L10n.ScheduledMessages.Failure.hookRejected
+        case .invalidMessage: L10n.ScheduledMessages.Failure.invalidMessage
+        case .moderationBlocked: L10n.ScheduledMessages.Failure.moderationBlocked
+        case .noPermission: L10n.ScheduledMessages.Failure.noPermission
+        case .pendingNotSupported: L10n.ScheduledMessages.Failure.pendingNotSupported
+        default: L10n.ScheduledMessages.Failure.generic
+        }
+    }
+
+    private func failureText(for reason: ScheduledMessageFailure.ServerRejection.Reason?) -> String {
+        switch reason {
+        case .scheduledAtTooFar: L10n.ScheduledMessages.Failure.tooFar
+        case .scheduledAtTooSoon: L10n.ScheduledMessages.Failure.tooSoon
+        case .scheduledLimitChannel: L10n.ScheduledMessages.Failure.channelLimit
+        case .scheduledLimitUser: L10n.ScheduledMessages.Failure.userLimit
+        default: L10n.ScheduledMessages.Failure.generic
         }
     }
 }

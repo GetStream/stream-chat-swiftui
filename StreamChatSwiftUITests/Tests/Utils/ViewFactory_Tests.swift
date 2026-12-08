@@ -1010,7 +1010,7 @@ import XCTest
 
         // When
         let view = viewFactory.makeScheduledMessageListItem(
-            options: ScheduledMessageListItemOptions(scheduledMessage: .mock())
+            options: ScheduledMessageListItemOptions(scheduledMessage: .mock(), failureText: "")
         )
 
         // Then
