@@ -209,6 +209,19 @@ import XCTest
         XCTAssert(modifier is DefaultScheduledMessageComposerContainerModifier)
     }
 
+    func test_styles_makeScheduledMessageListActionsContainerModifier() {
+        // Given
+        let styles = RegularStyles()
+
+        // When
+        let modifier = styles.makeScheduledMessageListActionsContainerModifier(
+            options: ScheduledMessageListActionsContainerModifierOptions()
+        )
+
+        // Then
+        XCTAssert(modifier is DefaultScheduledMessageListActionsContainerModifier)
+    }
+
     func test_viewFactory_makeImageAttachmentView() {
         // Given
         let viewFactory = DefaultViewFactory.shared

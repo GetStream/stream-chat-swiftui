@@ -1096,8 +1096,7 @@ extension ViewFactory {
     }
 
     public func makeScheduledMessageListActionsView(options: ScheduledMessageListActionsViewOptions) -> some View {
-        ScheduledMessageListActionsView(actions: options.actions)
-            .fittingSheetHeight()
+        ScheduledMessageListActionsView(factory: self, actions: options.actions)
     }
 
     public func makeEmptyScheduledMessagesView(options: EmptyScheduledMessagesViewOptions) -> some View {

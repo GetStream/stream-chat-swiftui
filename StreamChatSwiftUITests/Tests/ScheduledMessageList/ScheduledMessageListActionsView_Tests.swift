@@ -23,8 +23,7 @@ import XCTest
     }
 
     private func makeView() -> some View {
-        ScheduledMessageListActionsView(actions: actions())
-            .fittingSheetHeight()
+        ScheduledMessageListActionsView(factory: DefaultViewFactory.shared, actions: actions())
             .frame(width: size.width, height: size.height)
     }
 
