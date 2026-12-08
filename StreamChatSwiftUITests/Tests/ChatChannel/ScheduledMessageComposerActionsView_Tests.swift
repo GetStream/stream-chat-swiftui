@@ -4,7 +4,6 @@
 
 import SnapshotTesting
 @testable import StreamChat
-import StreamChatCommonUI
 @testable import StreamChatSwiftUI
 import StreamSwiftTestHelpers
 import XCTest
@@ -13,7 +12,7 @@ import XCTest
     func test_scheduledMessageComposerActionsView_snapshot() {
         // Given
         let size = CGSize(width: defaultScreenSize.width, height: 250)
-        streamChat?.utils.scheduledMessagesConfig.dateFormatter = DefaultScheduledMessageDateFormatter(locale: Locale(identifier: "en_US"))
+        streamChat?.utils.scheduledMessageDateFormatter = ScheduledMessageDateFormatter(locale: Locale(identifier: "en_US"))
         // The Monday action depends on the weekday, so only the actions for tomorrow and the custom time are shown.
         let actions = makeActions()
         let usage = ScheduledMessagesUsage(channelCount: 9, channelLimit: 10, userCount: 100, userLimit: 100)
@@ -32,7 +31,7 @@ import XCTest
     func test_scheduledMessageComposerActionsView_whenTheLimitIsReached_snapshot() {
         // Given
         let size = CGSize(width: defaultScreenSize.width, height: 250)
-        streamChat?.utils.scheduledMessagesConfig.dateFormatter = DefaultScheduledMessageDateFormatter(locale: Locale(identifier: "en_US"))
+        streamChat?.utils.scheduledMessageDateFormatter = ScheduledMessageDateFormatter(locale: Locale(identifier: "en_US"))
         let actions = makeActions()
         let usage = ScheduledMessagesUsage(channelCount: 10, channelLimit: 10, userCount: 10, userLimit: 100)
 
@@ -50,7 +49,7 @@ import XCTest
     // MARK: - private
 
     private func makeActions() -> [ScheduledMessageComposerAction] {
-        let formatter = InjectedValues[\.utils].scheduledMessagesConfig.dateFormatter
+        let formatter = InjectedValues[\.utils].scheduledMessageDateFormatter
         let icon = InjectedValues[\.images].scheduleMessageTime
         let dates = [Date.tomorrowMorning, Date.tomorrowAfternoon].compactMap { $0 }
         return dates.map { ScheduledMessageComposerAction(title: formatter.format($0), icon: icon) {} }

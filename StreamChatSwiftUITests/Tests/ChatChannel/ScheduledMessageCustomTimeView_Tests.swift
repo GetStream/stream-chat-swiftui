@@ -4,7 +4,6 @@
 
 import SnapshotTesting
 @testable import StreamChat
-import StreamChatCommonUI
 @testable import StreamChatSwiftUI
 @testable import StreamChatTestTools
 import StreamSwiftTestHelpers
@@ -26,7 +25,7 @@ import XCTest
 
     override func setUp() {
         super.setUp()
-        streamChat?.utils.scheduledMessagesConfig.dateFormatter = DefaultScheduledMessageDateFormatter(locale: Locale(identifier: "en_US"))
+        streamChat?.utils.scheduledMessageDateFormatter = ScheduledMessageDateFormatter(locale: Locale(identifier: "en_US"))
     }
 
     func test_scheduledMessageCustomTimeView_snapshot() {

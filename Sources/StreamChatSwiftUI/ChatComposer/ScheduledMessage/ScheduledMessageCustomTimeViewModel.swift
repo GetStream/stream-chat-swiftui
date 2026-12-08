@@ -84,7 +84,7 @@ import StreamChat
     }
 
     private func timeZoneText(for timeZone: TimeZone) -> String {
-        L10n.Composer.ScheduleMessage.Note.timeZone(utils.scheduledMessagesConfig.dateFormatter.formatTimeZone(timeZone))
+        L10n.Composer.ScheduleMessage.Note.timeZone(utils.scheduledMessageDateFormatter.formatTimeZone(timeZone))
     }
 
     private func didPickDate() {

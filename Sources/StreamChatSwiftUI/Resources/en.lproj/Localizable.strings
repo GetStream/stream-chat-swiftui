@@ -423,6 +423,7 @@
 "scheduled-messages.actions.edit" = "Edit message";
 "scheduled-messages.actions.reschedule" = "Reschedule";
 "scheduled-messages.actions.send-now" = "Send now";
+"scheduled-messages.date.day-at-time" = "%@ at %@";
 "scheduled-messages.delete-confirmation.message" = "This message to %@ won't be sent. This can't be undone.";
 "scheduled-messages.delete-confirmation.title" = "Delete scheduled message?";
 "scheduled-messages.error.message" = "Couldn't load scheduled messages";

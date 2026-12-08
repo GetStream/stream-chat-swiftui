@@ -1222,6 +1222,12 @@ internal enum L10n {
       /// Send now
       internal static var sendNow: String { L10n.tr("Localizable", "scheduled-messages.actions.send-now") }
     }
+    internal enum Date {
+      /// %@ at %@
+      internal static func dayAtTime(_ p1: Any, _ p2: Any) -> String {
+        return L10n.tr("Localizable", "scheduled-messages.date.day-at-time", String(describing: p1), String(describing: p2))
+      }
+    }
     internal enum DeleteConfirmation {
       /// This message to %@ won't be sent. This can't be undone.
       internal static func message(_ p1: Any) -> String {
