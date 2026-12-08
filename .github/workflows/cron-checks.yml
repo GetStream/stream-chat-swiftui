@@ -109,7 +109,7 @@ jobs:
     - uses: ./.github/actions/xcode-cache
     - uses: ./.github/actions/ruby-cache
     - name: Build SwiftUI
-      run: bundle exec fastlane test_ui device:"iPhone 16" build_for_testing:true
+      run: bundle exec fastlane test_ui device:"iPhone 17 Pro (26.5)" build_for_testing:true
       timeout-minutes: 25
 
   automated-code-review:
