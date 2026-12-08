@@ -44,7 +44,8 @@ public struct SnackBarView: View {
         HStack(spacing: tokens.spacingXs) {
             Group {
                 if showsSpinner {
-                    LoadingView()
+                    ProgressView()
+                        .progressViewStyle(CircularProgressViewStyle(tint: Color(colors.textOnInverse)))
                 } else if let icon {
                     Image(uiImage: icon)
                         .customizable()
@@ -109,33 +110,6 @@ public struct SnackBarAction {
     public init(title: String, action: @escaping @MainActor () -> Void) {
         self.title = title
         self.action = action
-    }
-}
-
-extension SnackBarView {
-    /// The spinning `Icon/loading` glyph of the `Core / iOS / Snackbar` component.
-    private struct LoadingView: View {
-        @Injected(\.colors) private var colors
-        @Injected(\.tokens) private var tokens
-
-        @State private var isAnimating = false
-
-        var body: some View {
-            ZStack {
-                Circle()
-                    .stroke(Color(colors.textOnInverse).opacity(0.35), lineWidth: tokens.iconStrokeEmphasis)
-                Circle()
-                    .trim(from: 0, to: 0.215)
-                    .stroke(
-                        Color(colors.textOnInverse),
-                        style: StrokeStyle(lineWidth: tokens.iconStrokeEmphasis, lineCap: .round)
-                    )
-                    .rotationEffect(.degrees(isAnimating ? 360 : 0))
-                    .animation(.linear(duration: 1).repeatForever(autoreverses: false), value: isAnimating)
-            }
-            .frame(width: 15, height: 15)
-            .onAppear { isAnimating = true }
-        }
     }
 }
 
