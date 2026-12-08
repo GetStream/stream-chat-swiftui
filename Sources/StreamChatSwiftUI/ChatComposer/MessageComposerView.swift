@@ -506,9 +506,6 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
                     parentMessageId: viewModel.scheduledMessageListParentMessageId
                 )
             )
-            .modifier(HideTabBarModifier(
-                handleTabBarVisibility: utils.messageListConfig.handleTabBarVisibility
-            ))
         } label: {
             EmptyView()
         }
