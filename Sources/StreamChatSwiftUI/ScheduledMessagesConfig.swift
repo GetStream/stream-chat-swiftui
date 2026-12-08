@@ -12,16 +12,8 @@ import StreamChatCommonUI
     /// A formatter that converts the date a scheduled message is sent at to textual representation.
     public var dateFormatter: ScheduledMessageDateFormatter
 
-    /// A formatter that converts why a message can't be scheduled, or why a scheduled message failed, to textual
-    /// representation, for example that the picked time is too soon.
-    public var failureFormatter: ScheduledMessageFailureFormatter
-
-    /// Creates the configuration. The SDK's default formatters are used for the parameters that are left out.
-    public init(
-        dateFormatter: ScheduledMessageDateFormatter = DefaultScheduledMessageDateFormatter(),
-        failureFormatter: ScheduledMessageFailureFormatter = DefaultScheduledMessageFailureFormatter()
-    ) {
+    /// Creates the configuration. The SDK's default formatter is used when `dateFormatter` is left out.
+    public init(dateFormatter: ScheduledMessageDateFormatter = DefaultScheduledMessageDateFormatter()) {
         self.dateFormatter = dateFormatter
-        self.failureFormatter = failureFormatter
     }
 }
