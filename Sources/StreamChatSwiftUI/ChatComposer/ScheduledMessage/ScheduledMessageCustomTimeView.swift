@@ -49,8 +49,7 @@ public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
             .datePickerStyle(GraphicalDatePickerStyle())
             .labelsHidden()
             .accentColor(Color(colors.accentPrimary))
-            NotificationView(
-                style: .info,
+            ScheduledMessageCustomTimeNoteView(
                 title: viewModel.noteTitle(timeZone: timeZone),
                 subtitle: viewModel.noteDescription(timeZone: timeZone)
             )
@@ -98,5 +97,41 @@ public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
         .modifier(ReferenceMessageViewBackgroundModifier(backgroundColor: colors.chatBackgroundOutgoing.toColor))
         .fixedSize(horizontal: false, vertical: true)
         .frame(minHeight: 56)
+    }
+}
+
+private struct ScheduledMessageCustomTimeNoteView: View {
+    @Injected(\.colors) private var colors
+    @Injected(\.fonts) private var fonts
+    @Injected(\.images) private var images
+    @Injected(\.tokens) private var tokens
+
+    let title: String
+    let subtitle: String?
+
+    var body: some View {
+        HStack(spacing: tokens.spacingXs) {
+            Image(uiImage: images.notificationInfo)
+                .customizable()
+                .frame(width: tokens.iconSizeMd, height: tokens.iconSizeMd)
+                .foregroundColor(Color(colors.accentPrimary))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: tokens.spacingXxxs) {
+                Text(title)
+                    .font(fonts.footnoteBold)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(fonts.footnote)
+                }
+            }
+            .foregroundColor(Color(colors.textPrimary))
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, tokens.spacingSm)
+        .padding(.leading, tokens.spacingSm)
+        .padding(.trailing, tokens.spacingLg)
+        .frame(minHeight: 46)
+        .background(RoundedRectangle(cornerRadius: tokens.radiusMd).fill(Color(colors.accentPrimarySubtle)))
+        .accessibilityElement(children: .combine)
     }
 }
