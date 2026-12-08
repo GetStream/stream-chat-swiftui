@@ -1095,6 +1095,22 @@ extension ViewFactory {
         )
     }
 
+    public func makeScheduledMessageListView(options: ScheduledMessageListViewOptions) -> some View {
+        ScheduledMessageListView(
+            viewFactory: self,
+            viewModel: options.channelController.cid.map { cid in
+                ViewModelsFactory.makeScheduledMessageListViewModel(
+                    scheduledMessageListController: options.channelController.client.scheduledMessageListController(
+                        query: .init(filter: .equal(.cid, to: cid))
+                    ),
+                    parentMessageId: options.parentMessageId
+                )
+            },
+            title: options.title,
+            embedInNavigationView: false
+        )
+    }
+
     public func makeScheduledMessageListActionsView(options: ScheduledMessageListActionsViewOptions) -> some View {
         ScheduledMessageListActionsView(factory: self, actions: options.actions)
     }

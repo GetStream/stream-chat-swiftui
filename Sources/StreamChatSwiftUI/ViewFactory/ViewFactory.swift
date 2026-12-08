@@ -657,6 +657,13 @@ import SwiftUI
         options: ScheduledMessageChannelAvatarViewOptions
     ) -> ScheduledMessageChannelAvatarViewType
 
+    associatedtype ScheduledMessageListViewType: View
+    /// Creates the list of the current user's scheduled messages in a channel, opened from the channel info and the
+    /// scheduled messages banner.
+    /// - Parameter options: the options for creating the list, with the channel and the thread to list the scheduled
+    /// messages of.
+    func makeScheduledMessageListView(options: ScheduledMessageListViewOptions) -> ScheduledMessageListViewType
+
     associatedtype ScheduledMessageListActionsViewType: View
     /// Creates the view with the actions of a scheduled message, shown when the message is tapped in the list.
     /// - Parameter options: the options for creating the view, with the scheduled message and what its actions do.

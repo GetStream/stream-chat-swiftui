@@ -137,11 +137,11 @@ public struct ChatChannelInfoView<Factory: ViewFactory>: View, KeyboardReadable 
                     icon: images.channelInfoScheduledMessages,
                     title: L10n.ChatInfo.ScheduledMessages.title
                 ) {
-                    ScheduledMessageListView(
-                        viewFactory: factory,
-                        cid: viewModel.channel.cid,
-                        title: L10n.ChatInfo.ScheduledMessages.title,
-                        embedInNavigationView: false
+                    factory.makeScheduledMessageListView(
+                        options: ScheduledMessageListViewOptions(
+                            channelController: viewModel.channelController,
+                            title: L10n.ChatInfo.ScheduledMessages.title
+                        )
                     )
                     .modifier(HideTabBarModifier(
                         handleTabBarVisibility: utils.messageListConfig.handleTabBarVisibility

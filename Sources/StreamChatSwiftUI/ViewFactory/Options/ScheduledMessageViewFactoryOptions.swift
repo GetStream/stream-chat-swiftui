@@ -18,6 +18,31 @@ public final class ScheduledMessageChannelAvatarViewOptions: Sendable {
     }
 }
 
+/// Options for creating the list of the current user's scheduled messages in a channel.
+public final class ScheduledMessageListViewOptions: Sendable {
+    /// The controller of the channel to list the scheduled messages of.
+    public let channelController: ChatChannelController
+    /// The thread to list the scheduled messages of, `nil` for the whole channel.
+    public let parentMessageId: MessageId?
+    /// The title of the list, `nil` for the default title.
+    public let title: String?
+
+    /// Creates the options.
+    /// - Parameters:
+    ///   - channelController: The controller of the channel to list the scheduled messages of.
+    ///   - parentMessageId: The thread to list the scheduled messages of, `nil` for the whole channel.
+    ///   - title: The title of the list, `nil` for the default title.
+    public init(
+        channelController: ChatChannelController,
+        parentMessageId: MessageId? = nil,
+        title: String? = nil
+    ) {
+        self.channelController = channelController
+        self.parentMessageId = parentMessageId
+        self.title = title
+    }
+}
+
 /// Options for creating the scheduled message list actions view.
 public final class ScheduledMessageListActionsViewOptions: Sendable {
     /// The scheduled message the actions belong to.

@@ -958,6 +958,19 @@ import XCTest
         XCTAssert(view is ChannelAvatar)
     }
 
+    func test_viewFactory_makeScheduledMessageListView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeScheduledMessageListView(
+            options: ScheduledMessageListViewOptions(channelController: chatClient.channelController(for: .unique))
+        )
+
+        // Then
+        XCTAssert(String(describing: type(of: view)).contains("ScheduledMessageListView"))
+    }
+
     func test_viewFactory_makeScheduledMessageListActionsView() {
         // Given
         let viewFactory = DefaultViewFactory.shared

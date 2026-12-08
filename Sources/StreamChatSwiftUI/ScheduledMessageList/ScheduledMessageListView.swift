@@ -42,30 +42,6 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View {
         self.embedInNavigationView = embedInNavigationView
     }
 
-    init(
-        viewFactory: Factory = DefaultViewFactory.shared,
-        cid: ChannelId?,
-        parentMessageId: MessageId? = nil,
-        chatClient: ChatClient? = nil,
-        title: String? = nil,
-        embedInNavigationView: Bool = true
-    ) {
-        self.init(
-            viewFactory: viewFactory,
-            viewModel: cid.map { cid in
-                let client = chatClient ?? InjectedValues[\.chatClient]
-                return ScheduledMessageListViewModel(
-                    scheduledMessageListController: client.scheduledMessageListController(
-                        query: .init(filter: .equal(.cid, to: cid))
-                    ),
-                    parentMessageId: parentMessageId
-                )
-            },
-            title: title,
-            embedInNavigationView: embedInNavigationView
-        )
-    }
-
     public var body: some View {
         NavigationContainerView(embedInNavigationView: embedInNavigationView) {
             VStack(spacing: 0) {
