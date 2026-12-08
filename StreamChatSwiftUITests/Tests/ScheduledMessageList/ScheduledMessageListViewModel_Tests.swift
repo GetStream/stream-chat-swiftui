@@ -236,6 +236,92 @@ import XCTest
         XCTAssertFalse(viewModel.deleteConfirmationShown)
     }
 
+    func test_actions_forAScheduledMessage_areEditRescheduleSendNowAndDelete() {
+        XCTAssertEqual(
+            viewModel.actions(for: .mock(status: .scheduled)).map(\.id),
+            [
+                ScheduledMessageListActionId.edit,
+                ScheduledMessageListActionId.reschedule,
+                ScheduledMessageListActionId.sendNow,
+                ScheduledMessageListActionId.delete
+            ]
+        )
+    }
+
+    func test_actions_forAFailedMessage_areEditRescheduleAndDelete() {
+        XCTAssertEqual(
+            viewModel.actions(for: failedMessage()).map(\.id),
+            [ScheduledMessageListActionId.edit, ScheduledMessageListActionId.reschedule, ScheduledMessageListActionId.delete]
+        )
+    }
+
+    func test_actions_whenTheChannelDoesNotAllowScheduling_leaveOutEditAndReschedule() {
+        channelController.channel_mock = .mock(cid: .unique, ownCapabilities: [.sendMessage])
+
+        XCTAssertEqual(
+            viewModel.actions(for: .mock(status: .scheduled)).map(\.id),
+            [ScheduledMessageListActionId.sendNow, ScheduledMessageListActionId.delete]
+        )
+        XCTAssertEqual(viewModel.actions(for: failedMessage()).map(\.id), [ScheduledMessageListActionId.delete])
+        XCTAssertEqual(viewModel.actions(for: quotesDeletedMessage()).map(\.id), [ScheduledMessageListActionId.delete])
+    }
+
+    func test_actions_whileAnotherMessageIsEdited_leaveOutEdit() {
+        viewModel.editedScheduledMessage = .mock(id: "edited")
+
+        XCTAssertEqual(
+            viewModel.actions(for: failedMessage()).map(\.id),
+            [ScheduledMessageListActionId.reschedule, ScheduledMessageListActionId.delete]
+        )
+    }
+
+    func test_actions_forAMessageQuotingADeletedMessage_areEditAndDelete() {
+        XCTAssertEqual(
+            viewModel.actions(for: quotesDeletedMessage()).map(\.id),
+            [ScheduledMessageListActionId.edit, ScheduledMessageListActionId.delete]
+        )
+    }
+
+    func test_actions_forAMessageUploadingAttachments_isDelete() {
+        let uploading = ScheduledMessage.mock(
+            message: .mock(attachments: [
+                ChatMessageImageAttachment.mock(id: .unique, localState: .uploading(progress: 0.4)).asAnyAttachment
+            ]),
+            status: .preparingToSchedule
+        )
+
+        XCTAssertEqual(viewModel.actions(for: uploading).map(\.id), [ScheduledMessageListActionId.delete])
+    }
+
+    func test_actions_forAMessageOfADeletedChannel_areCopyTextAndDelete() {
+        let actions = viewModel.actions(for: channelDeletedMessage(text: "Booking confirmed"))
+
+        XCTAssertEqual(actions.map(\.id), [ScheduledMessageListActionId.copyText, ScheduledMessageListActionId.delete])
+    }
+
+    func test_actions_forAMessageOfADeletedChannelWithoutText_isDelete() {
+        let actions = viewModel.actions(for: channelDeletedMessage(text: ""))
+
+        XCTAssertEqual(actions.map(\.id), [ScheduledMessageListActionId.delete])
+    }
+
+    func test_actions_callTheMethodsOfTheViewModel() {
+        let viewModel = ScheduledMessageListViewModelSpy(scheduledMessageListController: controller)
+
+        viewModel.actions(for: .mock(status: .scheduled)).forEach { $0.action() }
+        viewModel.actions(for: channelDeletedMessage(text: "Booking confirmed")).first?.action()
+
+        XCTAssertEqual(viewModel.calls, ["edit", "reschedule", "sendNow", "delete", "copyText"])
+    }
+
+    func test_actions_whenOverridden_returnsTheCustomActions() {
+        let viewModel: ScheduledMessageListViewModel = CustomActionsScheduledMessageListViewModel(
+            scheduledMessageListController: controller
+        )
+
+        XCTAssertEqual(viewModel.actions(for: .mock(status: .scheduled)).map(\.id), ["pin"])
+    }
+
     // MARK: - Send now
 
     func test_sendNow_sendsTheMessageNowAndShowsTheSentSnackBar() {
@@ -608,10 +694,56 @@ import XCTest
         controller.synchronize_completion?(nil)
     }
 
+    private func failedMessage() -> ScheduledMessage {
+        .mock(status: .failed, failure: .localDeviceFailedScheduling(.init(reason: .requestFailed)))
+    }
+
+    private func quotesDeletedMessage() -> ScheduledMessage {
+        .mock(message: .mock(quotedMessage: .mock(deletedAt: Date())))
+    }
+
+    private func channelDeletedMessage(text: String) -> ScheduledMessage {
+        .mock(
+            message: .mock(text: text),
+            status: .failed,
+            failure: .serverFailedPublishing(.init(reason: .channelDeleted))
+        )
+    }
+
     private func delete(_ scheduledMessage: ScheduledMessage, completingWith error: Error) {
         viewModel.delete(scheduledMessage)
         viewModel.deleteConfirmed()
         controller.deleteScheduledMessage_completion?(error)
+    }
+}
+
+private final class ScheduledMessageListViewModelSpy: ScheduledMessageListViewModel {
+    var calls = [String]()
+
+    override func edit(_ scheduledMessage: ScheduledMessage) {
+        calls.append("edit")
+    }
+
+    override func reschedule(_ scheduledMessage: ScheduledMessage) {
+        calls.append("reschedule")
+    }
+
+    override func sendNow(_ scheduledMessage: ScheduledMessage) {
+        calls.append("sendNow")
+    }
+
+    override func delete(_ scheduledMessage: ScheduledMessage) {
+        calls.append("delete")
+    }
+
+    override func copyText(of scheduledMessage: ScheduledMessage) {
+        calls.append("copyText")
+    }
+}
+
+private final class CustomActionsScheduledMessageListViewModel: ScheduledMessageListViewModel {
+    override func actions(for scheduledMessage: ScheduledMessage) -> [ScheduledMessageListAction] {
+        [ScheduledMessageListAction(id: "pin", title: "Pin", icon: UIImage()) {}]
     }
 }
 

@@ -22,33 +22,15 @@ public final class ScheduledMessageChannelAvatarViewOptions: Sendable {
 public final class ScheduledMessageListActionsViewOptions: Sendable {
     /// The scheduled message the actions belong to.
     public let scheduledMessage: ScheduledMessage
-    /// Copies the text of the scheduled message.
-    public let onCopyText: @MainActor () -> Void
-    /// Deletes the scheduled message, after asking for confirmation.
-    public let onDelete: @MainActor () -> Void
-    /// Opens the composer for editing the scheduled message. `nil` hides the action, for example when the current user
-    /// can't schedule messages in the channel.
-    public let onEdit: (@MainActor () -> Void)?
-    /// Opens the view for picking a new time. `nil` hides the action, for example when the current user can't schedule
-    /// messages in the channel.
-    public let onReschedule: (@MainActor () -> Void)?
-    /// Sends the scheduled message right away.
-    public let onSendNow: @MainActor () -> Void
+    /// The actions of the scheduled message.
+    public let actions: [ScheduledMessageListAction]
 
     public init(
         scheduledMessage: ScheduledMessage,
-        onCopyText: @escaping @MainActor () -> Void,
-        onDelete: @escaping @MainActor () -> Void,
-        onEdit: (@MainActor () -> Void)?,
-        onReschedule: (@MainActor () -> Void)?,
-        onSendNow: @escaping @MainActor () -> Void
+        actions: [ScheduledMessageListAction]
     ) {
         self.scheduledMessage = scheduledMessage
-        self.onCopyText = onCopyText
-        self.onDelete = onDelete
-        self.onEdit = onEdit
-        self.onReschedule = onReschedule
-        self.onSendNow = onSendNow
+        self.actions = actions
     }
 }
 
@@ -95,38 +77,4 @@ public final class ScheduledMessageListItemOptions: Sendable {
 /// Options for creating the scheduled message list loading view.
 public final class ScheduledMessageListLoadingViewOptions: Sendable {
     public init() {}
-}
-
-/// Options for getting the supported scheduled message list actions.
-public final class SupportedScheduledMessageListActionsOptions: Sendable {
-    /// The scheduled message the actions belong to.
-    public let scheduledMessage: ScheduledMessage
-    /// Copies the text of the scheduled message.
-    public let onCopyText: @MainActor () -> Void
-    /// Deletes the scheduled message, after asking for confirmation.
-    public let onDelete: @MainActor () -> Void
-    /// Opens the composer for editing the scheduled message. `nil` hides the action, for example when the current user
-    /// can't schedule messages in the channel.
-    public let onEdit: (@MainActor () -> Void)?
-    /// Opens the view for picking a new time. `nil` hides the action, for example when the current user can't schedule
-    /// messages in the channel.
-    public let onReschedule: (@MainActor () -> Void)?
-    /// Sends the scheduled message right away.
-    public let onSendNow: @MainActor () -> Void
-
-    public init(
-        scheduledMessage: ScheduledMessage,
-        onCopyText: @escaping @MainActor () -> Void,
-        onDelete: @escaping @MainActor () -> Void,
-        onEdit: (@MainActor () -> Void)?,
-        onReschedule: (@MainActor () -> Void)?,
-        onSendNow: @escaping @MainActor () -> Void
-    ) {
-        self.scheduledMessage = scheduledMessage
-        self.onCopyText = onCopyText
-        self.onDelete = onDelete
-        self.onEdit = onEdit
-        self.onReschedule = onReschedule
-        self.onSendNow = onSendNow
-    }
 }

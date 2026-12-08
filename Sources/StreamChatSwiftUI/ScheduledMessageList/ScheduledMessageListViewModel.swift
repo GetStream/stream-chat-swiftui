@@ -118,11 +118,70 @@ import UIKit
 
     // MARK: - Actions
 
+    /// Returns the actions of a scheduled message, shown when the message is tapped: editing it, rescheduling it,
+    /// sending it now and deleting it.
+    ///
+    /// A failed message can be edited, rescheduled and deleted. A message whose attachments are uploading can only be
+    /// deleted. A message which quotes a deleted message can be edited, where Remove quote takes the quote out, and
+    /// deleted. The text of a message whose channel was deleted can be copied as well, unless it has no text. Editing and
+    /// rescheduling are left out when the current user can't schedule messages in the channel, and editing while
+    /// another scheduled message is edited. Override this method to return your own actions.
+    open func actions(for scheduledMessage: ScheduledMessage) -> [ScheduledMessageListAction] {
+        let delete = ScheduledMessageListAction(
+            id: ScheduledMessageListActionId.delete,
+            title: L10n.Alert.Actions.delete,
+            icon: images.messageActionDelete,
+            destructive: true
+        ) { [weak self] in
+            self?.delete(scheduledMessage)
+        }
+        if scheduledMessage.isUploadingAttachments {
+            return [delete]
+        }
+        if scheduledMessage.isChannelDeleted {
+            let copyText = ScheduledMessageListAction(
+                id: ScheduledMessageListActionId.copyText,
+                title: L10n.ScheduledMessages.Actions.copyText,
+                icon: images.messageActionCopy
+            ) { [weak self] in
+                self?.copyText(of: scheduledMessage)
+            }
+            return scheduledMessage.message.text.isEmpty ? [delete] : [copyText, delete]
+        }
+        let edit = canEdit(scheduledMessage) ? ScheduledMessageListAction(
+            id: ScheduledMessageListActionId.edit,
+            title: L10n.ScheduledMessages.Actions.edit,
+            icon: images.messageActionEdit
+        ) { [weak self] in
+            self?.edit(scheduledMessage)
+        } : nil
+        if scheduledMessage.quotesDeletedMessage {
+            return [edit, delete].compactMap { $0 }
+        }
+        let reschedule = canReschedule(scheduledMessage) ? ScheduledMessageListAction(
+            id: ScheduledMessageListActionId.reschedule,
+            title: L10n.ScheduledMessages.Actions.reschedule,
+            icon: images.messageActionReschedule
+        ) { [weak self] in
+            self?.reschedule(scheduledMessage)
+        } : nil
+        if scheduledMessage.status == .failed {
+            return [edit, reschedule, delete].compactMap { $0 }
+        }
+        let sendNow = ScheduledMessageListAction(
+            id: ScheduledMessageListActionId.sendNow,
+            title: L10n.ScheduledMessages.Actions.sendNow,
+            icon: images.composerSend
+        ) { [weak self] in
+            self?.sendNow(scheduledMessage)
+        }
+        return [edit, reschedule, sendNow, delete].compactMap { $0 }
+    }
+
     /// Called when a scheduled message is tapped.
     ///
-    /// By default it shows the actions of the message, which come from
-    /// `ScheduledMessagesConfig.supportedScheduledMessageListActions`. A message that is being sent can't be changed,
-    /// and a snack bar says so.
+    /// By default it shows the actions of the message, which come from ``actions(for:)``. A message that is being sent
+    /// can't be changed, and a snack bar says so.
     open func scheduledMessageTapped(_ scheduledMessage: ScheduledMessage) {
         if scheduledMessage.status == .sending {
             showSnackBar(L10n.ScheduledMessages.Snackbar.stillSending, showsSpinner: true)

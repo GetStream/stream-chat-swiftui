@@ -154,19 +154,9 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View {
     }
 
     private func actionsSheetOptions(for scheduledMessage: ScheduledMessage) -> ScheduledMessageListActionsViewOptions {
-        let onEdit: (@MainActor () -> Void)? = viewModel.canEdit(scheduledMessage)
-            ? { @MainActor in viewModel.edit(scheduledMessage) }
-            : nil
-        let onReschedule: (@MainActor () -> Void)? = viewModel.canReschedule(scheduledMessage)
-            ? { @MainActor in viewModel.reschedule(scheduledMessage) }
-            : nil
-        return ScheduledMessageListActionsViewOptions(
+        ScheduledMessageListActionsViewOptions(
             scheduledMessage: scheduledMessage,
-            onCopyText: { viewModel.copyText(of: scheduledMessage) },
-            onDelete: { viewModel.delete(scheduledMessage) },
-            onEdit: onEdit,
-            onReschedule: onReschedule,
-            onSendNow: { viewModel.sendNow(scheduledMessage) }
+            actions: viewModel.actions(for: scheduledMessage)
         )
     }
 
