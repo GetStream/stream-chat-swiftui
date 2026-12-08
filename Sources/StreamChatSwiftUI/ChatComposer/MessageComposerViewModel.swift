@@ -950,7 +950,7 @@ import SwiftUI
         )
     }
 
-    func updateComposerAssets(_ assets: TotalAddedAssets) {
+    private func updateComposerAssets(_ assets: TotalAddedAssets) {
         addedRemoteFileURLs = assets.fileAssets.reduce(into: [:]) { result, asset in
             result[asset.url] = asset.payload
         }

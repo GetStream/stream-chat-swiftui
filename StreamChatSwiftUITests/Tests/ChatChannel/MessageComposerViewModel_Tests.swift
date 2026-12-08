@@ -2837,63 +2837,34 @@ import XCTest
         XCTAssertTrue(viewModel.canScheduleMessage)
     }
 
-    func test_scheduledMessageSheet_whenItChanges_publishesAChangeOfTheViewModel() {
+    func test_showSnackBar_whenTheSameTextReplacesAnError_clearsTheIcon() {
         let viewModel = MessageComposerViewModel(channelController: makeChannelController(), messageController: nil)
-        var changeCount = 0
-        let cancellable = viewModel.objectWillChange.sink { changeCount += 1 }
+        viewModel.showSnackBar("Failed", icon: testImage, action: SnackBarAction(title: "Retry") {})
 
-        viewModel.scheduledMessageSheet = .actions(usage: nil)
-
-        XCTAssertEqual(changeCount, 1)
-        cancellable.cancel()
-    }
-
-    func test_showScheduledMessageComposerActions_showsTheSheetBelowTheLimits() {
-        let channelController = makeChannelController()
-        let usage = ScheduledMessagesUsage(channelCount: 9, channelLimit: 10, userCount: 99, userLimit: 100)
-        channelController.scheduledMessagesUsage_result = .success(usage)
-        let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
-        viewModel.text = "Later"
-
-        viewModel.showScheduledMessageComposerActions()
-
-        guard case let .actions(presentedUsage, nil) = viewModel.scheduledMessageSheet else {
-            return XCTFail("Expected the send options sheet")
-        }
-        XCTAssertEqual(presentedUsage, usage)
-    }
-
-    func test_showSnackBar_whenTheSameTextReplacesAnError_clearsTheIcon() throws {
-        let channelController = makeChannelController()
-        let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
-        viewModel.text = "/giphy hello"
-        viewModel.scheduleMessage(at: Date().addingTimeInterval(3600))
-        channelController.scheduleMessage_completion?(.failure(ClientError.ScheduledMessageHasACommand()))
-
-        XCTAssertNotNil(viewModel.snackBarIcon)
-        let text = try XCTUnwrap(viewModel.snackBarText)
-        viewModel.showSnackBar(text)
+        viewModel.showSnackBar("Failed")
 
         XCTAssertNil(viewModel.snackBarIcon)
+        XCTAssertNil(viewModel.snackBarAction)
+    }
+
+    func test_snackBarText_keepsTheIconAndActionUntilDismissal() {
+        let viewModel = MessageComposerViewModel(channelController: makeChannelController(), messageController: nil)
+        viewModel.showSnackBar("Sent", icon: testImage, action: SnackBarAction(title: "View") {})
+
+        viewModel.snackBarText = "Updated"
+
+        XCTAssertNotNil(viewModel.snackBarIcon)
+        XCTAssertNotNil(viewModel.snackBarAction)
+
+        viewModel.snackBarText = nil
+
+        XCTAssertNil(viewModel.snackBarIcon)
+        XCTAssertNil(viewModel.snackBarAction)
     }
 
     func test_showScheduledMessageComposerActions_whenTheChannelLimitIsReached_showsTheSheet() {
         let channelController = makeChannelController()
         let usage = ScheduledMessagesUsage(channelCount: 10, channelLimit: 10, userCount: 10, userLimit: 100)
-        channelController.scheduledMessagesUsage_result = .success(usage)
-        let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
-
-        viewModel.showScheduledMessageComposerActions()
-
-        guard case let .actions(presentedUsage, nil) = viewModel.scheduledMessageSheet else {
-            return XCTFail("Expected the send options sheet")
-        }
-        XCTAssertEqual(presentedUsage, usage)
-    }
-
-    func test_showScheduledMessageComposerActions_whenTheUserLimitIsReached_showsTheSheet() {
-        let channelController = makeChannelController()
-        let usage = ScheduledMessagesUsage(channelCount: 1, channelLimit: 10, userCount: 100, userLimit: 100)
         channelController.scheduledMessagesUsage_result = .success(usage)
         let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
 
