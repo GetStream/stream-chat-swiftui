@@ -500,12 +500,11 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
 
     private var scheduledMessageListNavigationLink: some View {
         NavigationLink(isActive: $viewModel.scheduledMessageListShown) {
-            ScheduledMessageListView(
-                viewFactory: factory,
-                cid: viewModel.channelController.cid,
-                parentMessageId: viewModel.scheduledMessageListParentMessageId,
-                chatClient: viewModel.channelController.client,
-                embedInNavigationView: false
+            factory.makeScheduledMessageListView(
+                options: ScheduledMessageListViewOptions(
+                    channelController: viewModel.channelController,
+                    parentMessageId: viewModel.scheduledMessageListParentMessageId
+                )
             )
             .modifier(HideTabBarModifier(
                 handleTabBarVisibility: utils.messageListConfig.handleTabBarVisibility
