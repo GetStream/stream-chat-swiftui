@@ -5,8 +5,7 @@
 import StreamChat
 import SwiftUI
 
-/// A view for picking a custom date and time to send a scheduled message at.
-public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
+struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
     @Injected(\.colors) private var colors
     @Injected(\.images) private var images
     @Injected(\.tokens) private var tokens
@@ -19,13 +18,7 @@ public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
     private let preview: ScheduledMessagePreview
     private let onDismiss: @MainActor () -> Void
 
-    /// Creates the view.
-    /// - Parameters:
-    ///   - factory: The view factory to create the icon and the thumbnail of the message preview.
-    ///   - viewModel: The view model providing the data. It is created once, when the view first appears.
-    ///   - preview: The preview of the message.
-    ///   - onDismiss: Dismisses the view.
-    public init(
+    init(
         factory: Factory,
         viewModel: @autoclosure @escaping () -> ScheduledMessageCustomTimeViewModel,
         preview: ScheduledMessagePreview,
@@ -37,7 +30,7 @@ public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
         self.onDismiss = onDismiss
     }
 
-    public var body: some View {
+    var body: some View {
         VStack(spacing: tokens.spacingMd) {
             previewView
             DatePicker(
@@ -73,6 +66,7 @@ public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ScheduledMessageCustomTimeView")
+        .modifier(factory.styles.makeScheduledMessageComposerContainerModifier(options: .init()))
     }
 
     private var previewView: some View {

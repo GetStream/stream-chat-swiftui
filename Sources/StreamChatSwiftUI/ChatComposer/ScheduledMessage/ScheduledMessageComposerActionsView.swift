@@ -5,35 +5,30 @@
 import StreamChat
 import SwiftUI
 
-/// A view for picking when to send a scheduled message.
-///
-/// It sets a title and a toolbar item, so it is shown inside a navigation container.
-public struct ScheduledMessageComposerActionsView: View {
+struct ScheduledMessageComposerActionsView<Factory: ViewFactory>: View {
     @Injected(\.colors) private var colors
     @Injected(\.fonts) private var fonts
     @Injected(\.images) private var images
     @Injected(\.tokens) private var tokens
 
+    private let factory: Factory
     private let actions: [ScheduledMessageComposerAction]
     private let usage: ScheduledMessagesUsage?
     private let onDismiss: @MainActor () -> Void
 
-    /// Creates the view.
-    /// - Parameters:
-    ///   - actions: The actions to pick from.
-    ///   - usage: The scheduled message usage. The actions are disabled when the channel limit is reached.
-    ///   - onDismiss: Called when the close button is tapped.
-    public init(
+    init(
+        factory: Factory,
         actions: [ScheduledMessageComposerAction],
         usage: ScheduledMessagesUsage?,
         onDismiss: @escaping @MainActor () -> Void
     ) {
+        self.factory = factory
         self.actions = actions
         self.usage = usage
         self.onDismiss = onDismiss
     }
 
-    public var body: some View {
+    var body: some View {
         VStack(spacing: 0) {
             ForEach(actions) { action in
                 Button(action: action.action) {
@@ -71,6 +66,7 @@ public struct ScheduledMessageComposerActionsView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ScheduledMessageComposerActionsView")
+        .modifier(factory.styles.makeScheduledMessageComposerContainerModifier(options: .init()))
     }
 
     private var title: String {

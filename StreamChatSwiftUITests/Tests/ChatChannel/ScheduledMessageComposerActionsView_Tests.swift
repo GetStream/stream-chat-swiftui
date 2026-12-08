@@ -18,10 +18,12 @@ import XCTest
         let usage = ScheduledMessagesUsage(channelCount: 9, channelLimit: 10, userCount: 100, userLimit: 100)
 
         // When
-        let view = NavigationContainerView {
-            ScheduledMessageComposerActionsView(actions: actions, usage: usage, onDismiss: {})
-                .fittingSheetHeight()
-        }
+        let view = ScheduledMessageComposerActionsView(
+            factory: DefaultViewFactory.shared,
+            actions: actions,
+            usage: usage,
+            onDismiss: {}
+        )
         .frame(width: size.width, height: size.height)
 
         // Then
@@ -36,10 +38,12 @@ import XCTest
         let usage = ScheduledMessagesUsage(channelCount: 10, channelLimit: 10, userCount: 10, userLimit: 100)
 
         // When
-        let view = NavigationContainerView {
-            ScheduledMessageComposerActionsView(actions: actions, usage: usage, onDismiss: {})
-                .fittingSheetHeight()
-        }
+        let view = ScheduledMessageComposerActionsView(
+            factory: DefaultViewFactory.shared,
+            actions: actions,
+            usage: usage,
+            onDismiss: {}
+        )
         .frame(width: size.width, height: size.height)
 
         // Then

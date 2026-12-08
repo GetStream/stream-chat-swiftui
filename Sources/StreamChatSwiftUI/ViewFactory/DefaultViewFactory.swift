@@ -613,33 +613,28 @@ extension ViewFactory {
     public func makeScheduledMessageComposerActionsView(
         options: ScheduledMessageComposerActionsViewOptions
     ) -> some View {
-        NavigationContainerView {
-            ScheduledMessageComposerActionsView(
-                actions: options.actions,
-                usage: options.usage,
-                onDismiss: options.onDismiss
-            )
-            .fittingSheetHeight()
-        }
+        ScheduledMessageComposerActionsView(
+            factory: self,
+            actions: options.actions,
+            usage: options.usage,
+            onDismiss: options.onDismiss
+        )
     }
 
     public func makeScheduledMessageCustomTimeView(
         options: ScheduledMessageCustomTimeViewOptions
     ) -> some View {
-        NavigationContainerView {
-            ScheduledMessageCustomTimeView(
-                factory: self,
-                viewModel: ScheduledMessageCustomTimeViewModel(
-                    channelController: options.channelController,
-                    usage: options.usage,
-                    scheduledMessage: options.scheduledMessage,
-                    onSchedule: options.onSchedule
-                ),
-                preview: options.preview,
-                onDismiss: options.onDismiss
-            )
-            .fittingSheetHeight()
-        }
+        ScheduledMessageCustomTimeView(
+            factory: self,
+            viewModel: ScheduledMessageCustomTimeViewModel(
+                channelController: options.channelController,
+                usage: options.usage,
+                scheduledMessage: options.scheduledMessage,
+                onSchedule: options.onSchedule
+            ),
+            preview: options.preview,
+            onDismiss: options.onDismiss
+        )
     }
 
     public func makeComposerVoiceRecordingInputView(
