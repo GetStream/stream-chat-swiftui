@@ -3070,7 +3070,7 @@ import XCTest
 
     func test_scheduledMessageComposerActions_areTheDefaultTimesAndACustomTime() {
         let viewModel = MessageComposerViewModel(channelController: makeChannelController(), messageController: nil)
-        let formatter = InjectedValues[\.utils].scheduledMessagesConfig.dateFormatter
+        let formatter = InjectedValues[\.utils].scheduledMessageDateFormatter
         let mondayMorning = Date.nextMondayMorning == Date.tomorrowMorning ? nil : Date.nextMondayMorning
         let dates = [Date.tomorrowMorning, Date.tomorrowAfternoon, mondayMorning].compactMap { $0 }
 

@@ -166,7 +166,7 @@ extension MessageComposerViewModel {
         }
 
         clearInputData()
-        let scheduledAt = utils.scheduledMessagesConfig.dateFormatter.format(date)
+        let scheduledAt = utils.scheduledMessageDateFormatter.format(date)
         ComposerAccessibilityAnnouncer.announce(L10n.Composer.ScheduleMessage.Accessibility.scheduled(scheduledAt))
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.clearTextDelay) { [weak self] in
             self?.quotedMessage?.wrappedValue = nil
@@ -174,7 +174,7 @@ extension MessageComposerViewModel {
     }
 
     func defaultScheduledMessageComposerActions() -> [ScheduledMessageComposerAction] {
-        let formatter = utils.scheduledMessagesConfig.dateFormatter
+        let formatter = utils.scheduledMessageDateFormatter
         let icon = images.scheduleMessageTime
         let tomorrowMorning = Date.tomorrowMorning
         let mondayMorning = Date.nextMondayMorning
@@ -319,7 +319,7 @@ extension MessageComposerViewModel {
             guard scheduledMessageSheet == nil else { return }
             loadScheduledMessagesUsage { [weak self, id = scheduledMessage.id] usage in
                 guard let self, let message = editedScheduledMessage?.wrappedValue, message.id == id else { return }
-                let date = utils.scheduledMessagesConfig.dateFormatter.format(message.scheduledAt)
+                let date = utils.scheduledMessageDateFormatter.format(message.scheduledAt)
                 let time = makeScheduledMessageTimeSheet(
                     title: L10n.Composer.ScheduledMessagesBanner.scheduledFor(date),
                     usage: usage
