@@ -40,10 +40,6 @@ public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
     public var body: some View {
         VStack(spacing: tokens.spacingMd) {
             previewView
-            if let errorText = viewModel.errorText {
-                NotificationView(style: .error, title: errorText)
-                    .accessibilityIdentifier("ScheduledMessageCustomTimeError")
-            }
             DatePicker(
                 viewModel.title,
                 selection: $viewModel.date,
@@ -72,7 +68,6 @@ public struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
                         .foregroundColor(Color(colors.buttonPrimaryTextOnAccent))
                 }
                 .modifier(factory.styles.makeToolbarConfirmActionModifier(options: .init()))
-                .disabled(!viewModel.canConfirm)
                 .accessibilityLabel(Text(viewModel.title))
                 .accessibilityIdentifier("SheetHeaderConfirmButton")
             }

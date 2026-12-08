@@ -640,8 +640,6 @@ extension ViewFactory {
                     channelController: options.channelController,
                     usage: options.usage,
                     scheduledMessage: options.scheduledMessage,
-                    text: options.text,
-                    quotedMessageId: options.quotedMessageId,
                     onSchedule: options.onSchedule
                 ),
                 preview: options.preview,

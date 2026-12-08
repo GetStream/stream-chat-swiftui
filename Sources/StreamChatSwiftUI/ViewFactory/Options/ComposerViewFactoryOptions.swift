@@ -369,8 +369,8 @@ public struct ScheduledMessagePreview: Sendable {
 
 /// Options for creating the scheduled message custom time view.
 public final class ScheduledMessageCustomTimeViewOptions: Sendable {
-    /// The controller of the channel the message is scheduled in, which checks the message for scheduling at the
-    /// picked time.
+    /// The controller of the channel the message is scheduled in. The config of its channel has the earliest and the
+    /// latest time.
     public let channelController: ChatChannelController
     /// How many scheduled messages the current user has, and the limits of the app.
     public let usage: ScheduledMessagesUsage?
@@ -378,11 +378,6 @@ public final class ScheduledMessageCustomTimeViewOptions: Sendable {
     public let preview: ScheduledMessagePreview
     /// The scheduled message to reschedule. When `nil`, a new message is scheduled.
     public let scheduledMessage: ScheduledMessage?
-    /// The text of the message, which can't be a slash command. `nil` checks the text and the quote of
-    /// `scheduledMessage`, and nothing for a new message.
-    public let text: String?
-    /// The quoted message, which can't be deleted. `nil` isn't checked.
-    public let quotedMessageId: MessageId?
     /// Schedules the message at the given date and dismisses the view, without waiting for the server.
     public let onSchedule: @MainActor (Date) -> Void
     /// Dismisses the view.
@@ -393,8 +388,6 @@ public final class ScheduledMessageCustomTimeViewOptions: Sendable {
         usage: ScheduledMessagesUsage?,
         preview: ScheduledMessagePreview,
         scheduledMessage: ScheduledMessage? = nil,
-        text: String? = nil,
-        quotedMessageId: MessageId? = nil,
         onSchedule: @escaping @MainActor (Date) -> Void,
         onDismiss: @escaping @MainActor () -> Void
     ) {
@@ -402,8 +395,6 @@ public final class ScheduledMessageCustomTimeViewOptions: Sendable {
         self.usage = usage
         self.preview = preview
         self.scheduledMessage = scheduledMessage
-        self.text = text
-        self.quotedMessageId = quotedMessageId
         self.onSchedule = onSchedule
         self.onDismiss = onDismiss
     }
