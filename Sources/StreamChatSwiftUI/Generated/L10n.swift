@@ -624,8 +624,6 @@ internal enum L10n {
       internal static func scheduledFor(_ p1: Any) -> String {
         return L10n.tr("Localizable", "composer.scheduled-messages-banner.scheduled-for", String(describing: p1))
       }
-      /// Scheduled message sent
-      internal static var sent: String { L10n.tr("Localizable", "composer.scheduled-messages-banner.sent") }
       /// View
       internal static var view: String { L10n.tr("Localizable", "composer.scheduled-messages-banner.view") }
       /// View all
@@ -1239,8 +1237,6 @@ internal enum L10n {
       internal static var retry: String { L10n.tr("Localizable", "scheduled-messages.error.retry") }
     }
     internal enum Item {
-      /// The quoted message was deleted.
-      internal static var quoteDeleted: String { L10n.tr("Localizable", "scheduled-messages.item.quote-deleted") }
       /// Reply to %1$@: %2$@
       internal static func replyTo(_ p1: Any, _ p2: Any) -> String {
         return L10n.tr("Localizable", "scheduled-messages.item.reply-to", String(describing: p1), String(describing: p2))

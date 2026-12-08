@@ -311,7 +311,6 @@
 "composer.scheduled-messages-banner.failed" = "%d failed to send";
 "composer.scheduled-messages-banner.limit" = "%1$d of %2$d scheduled messages";
 "composer.scheduled-messages-banner.scheduled-for" = "Scheduled for %@";
-"composer.scheduled-messages-banner.sent" = "Scheduled message sent";
 "composer.scheduled-messages-banner.view" = "View";
 "composer.scheduled-messages-banner.view-all" = "View all";
 "message.sending.attachment-uploading-failed" = "UPLOADING FAILED";
@@ -428,7 +427,6 @@
 "scheduled-messages.delete-confirmation.title" = "Delete scheduled message?";
 "scheduled-messages.error.message" = "Couldn't load scheduled messages";
 "scheduled-messages.error.retry" = "Try again";
-"scheduled-messages.item.quote-deleted" = "The quoted message was deleted.";
 "scheduled-messages.item.reply-to" = "Reply to %1$@: %2$@";
 "scheduled-messages.item.send-at" = "Send %@";
 "scheduled-messages.item.sending" = "Sending…";
