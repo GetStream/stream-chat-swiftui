@@ -15,7 +15,7 @@
         }
         if channelScheduledMessages.scheduledMessages.count == 1,
            let scheduledMessage = channelScheduledMessages.scheduledMessages.first {
-            let formatter = InjectedValues[\.utils].scheduledMessagesConfig.dateFormatter
+            let formatter = InjectedValues[\.utils].scheduledMessageDateFormatter
             return L10n.Composer.ScheduledMessagesBanner.scheduledFor(formatter.format(scheduledMessage.scheduledAt))
         }
         return L10n.Composer.ScheduledMessagesBanner.count(channelScheduledMessages.scheduledMessages.count)

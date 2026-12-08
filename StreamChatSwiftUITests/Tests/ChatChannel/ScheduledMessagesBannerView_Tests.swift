@@ -12,7 +12,7 @@ import XCTest
 @MainActor final class ScheduledMessagesBannerView_Tests: StreamChatTestCase {
     override func setUp() {
         super.setUp()
-        streamChat?.utils.scheduledMessagesConfig.dateFormatter = FixedDateFormatter()
+        streamChat?.utils.scheduledMessageDateFormatter = FixedDateFormatter()
     }
 
     func test_scheduledMessagesBannerView_single() {
@@ -63,16 +63,16 @@ import XCTest
     }
 }
 
-private struct FixedDateFormatter: ScheduledMessageDateFormatter {
-    func format(_ date: Date) -> String {
+private final class FixedDateFormatter: ScheduledMessageDateFormatter {
+    override func format(_ date: Date) -> String {
         "Fri, Oct 23 at 09:00"
     }
 
-    func formatAbsolute(_ date: Date) -> String {
+    override func formatAbsolute(_ date: Date) -> String {
         format(date)
     }
 
-    func formatTimeZone(_ timeZone: TimeZone) -> String {
+    override func formatTimeZone(_ timeZone: TimeZone) -> String {
         "GMT"
     }
 }
