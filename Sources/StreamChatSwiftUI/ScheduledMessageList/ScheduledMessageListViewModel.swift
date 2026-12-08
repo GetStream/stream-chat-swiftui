@@ -332,7 +332,7 @@ import UIKit
     /// The preview of the message shown while it is rescheduled: when it is scheduled for, and its text or attachments.
     open func reschedulePreview(for scheduledMessage: ScheduledMessage) -> ScheduledMessagePreview {
         let resolver = MessageAttachmentPreviewResolver(message: scheduledMessage.message)
-        let date = utils.scheduledMessagesConfig.dateFormatter.format(scheduledMessage.scheduledAt)
+        let date = utils.scheduledMessageDateFormatter.format(scheduledMessage.scheduledAt)
         return ScheduledMessagePreview(
             title: L10n.Composer.ScheduledMessagesBanner.scheduledFor(date),
             subtitle: scheduledMessage.contentText,

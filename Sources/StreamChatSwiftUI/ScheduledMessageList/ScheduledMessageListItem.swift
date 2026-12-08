@@ -33,7 +33,7 @@ public struct ScheduledMessageListItem<Factory: ViewFactory>: View {
             viewFactory: viewFactory,
             channel: scheduledMessage.channel,
             sendAtText: L10n.ScheduledMessages.Item.sendAt(
-                utils.scheduledMessagesConfig.dateFormatter.formatAbsolute(scheduledMessage.scheduledAt)
+                utils.scheduledMessageDateFormatter.formatAbsolute(scheduledMessage.scheduledAt)
             ),
             channelName: scheduledMessage.channelName(currentUserId: chatClient.currentUserId),
             previewIcon: MessageAttachmentPreviewResolver(message: scheduledMessage.message).previewIcon

@@ -16,7 +16,7 @@ import XCTest
 
     override func setUp() {
         super.setUp()
-        streamChat?.utils.scheduledMessagesConfig.dateFormatter = FixedScheduledMessageDateFormatter()
+        streamChat?.utils.scheduledMessageDateFormatter = FixedScheduledMessageDateFormatter()
         controller = .mock(client: chatClient)
         // A loaded state and mocked scheduled messages keep the controller away from the database.
         controller.state_mock = .localDataFetched
@@ -314,12 +314,12 @@ private struct Recipient {
 }
 
 // Formats dates without looking at the current date, so the snapshots don't change over time.
-private struct FixedScheduledMessageDateFormatter: ScheduledMessageDateFormatter {
-    func format(_ date: Date) -> String {
+private final class FixedScheduledMessageDateFormatter: ScheduledMessageDateFormatter {
+    override func format(_ date: Date) -> String {
         formatAbsolute(date)
     }
 
-    func formatAbsolute(_ date: Date) -> String {
+    override func formatAbsolute(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = TimeZone(secondsFromGMT: 0)
@@ -327,7 +327,7 @@ private struct FixedScheduledMessageDateFormatter: ScheduledMessageDateFormatter
         return formatter.string(from: date)
     }
 
-    func formatTimeZone(_ timeZone: TimeZone) -> String {
+    override func formatTimeZone(_ timeZone: TimeZone) -> String {
         "GMT"
     }
 }

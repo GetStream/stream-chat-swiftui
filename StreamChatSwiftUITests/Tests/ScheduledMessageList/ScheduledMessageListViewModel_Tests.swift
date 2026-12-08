@@ -602,7 +602,7 @@ import XCTest
 
         let preview = viewModel.reschedulePreview(for: scheduledMessage)
 
-        let date = streamChat?.utils.scheduledMessagesConfig.dateFormatter.format(scheduledAt) ?? ""
+        let date = streamChat?.utils.scheduledMessageDateFormatter.format(scheduledAt) ?? ""
         XCTAssertEqual(preview.title, L10n.Composer.ScheduledMessagesBanner.scheduledFor(date))
         XCTAssertEqual(preview.subtitle, "Booking confirmed")
     }
