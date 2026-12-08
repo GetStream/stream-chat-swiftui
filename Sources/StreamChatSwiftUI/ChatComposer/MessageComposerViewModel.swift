@@ -31,7 +31,6 @@ import SwiftUI
 
     @Published public var text = "" {
         didSet {
-            validateEditedScheduledMessage()
             if text != "" {
                 checkTypingSuggestions()
                 if !isPopulatingDraft, !isEditingScheduledMessage {
@@ -671,9 +670,6 @@ import SwiftUI
     /// value clears, so dismissing the editor preserves the channel or thread draft.
     @Published public var editedScheduledMessage: Binding<ScheduledMessage?>?
 
-    // Why the SDK refuses to save the edited message, `nil` when it can be saved.
-    @Published var editedScheduledMessageValidationError: Error?
-
     /// Returns the actions for picking when to send the message in the composer: tomorrow morning, tomorrow afternoon,
     /// Monday morning and picking a custom time.
     ///
@@ -684,10 +680,10 @@ import SwiftUI
     }
 
     /// Returns the text shown in the snack bar when the message in the composer can't be scheduled, or an edited
-    /// scheduled message can't be saved, for example "Pick a time at least 1 minute from now".
+    /// scheduled message can't be saved, for example "You've reached your limit of scheduled messages".
     ///
-    /// The error comes from the SDK's scheduling checks, such as `ClientError.ScheduledMessageIsTooSoon`, or from the
-    /// request. Override this method to return your own text.
+    /// The error comes from the SDK's checks when it saves the scheduled message, such as
+    /// `ClientError.ScheduledMessagesUserLimitReached`. Override this method to return your own text.
     open func scheduledMessageErrorText(for error: Error) -> String {
         defaultScheduledMessageErrorText(for: error)
     }

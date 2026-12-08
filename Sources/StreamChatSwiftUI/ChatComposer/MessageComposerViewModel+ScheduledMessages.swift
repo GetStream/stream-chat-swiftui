@@ -38,23 +38,11 @@ extension MessageComposerViewModel {
 
     /// Shows the view for picking when the message in the composer is sent.
     ///
-    /// The sheet disables its actions when the channel limit is reached. The user limit is enforced when scheduling.
-    /// A validation error such as a slash command prevents the sheet from opening and shows a snack bar.
+    /// The view disables its actions when the channel limit is reached. The user limit is enforced when scheduling.
     public func showScheduledMessageComposerActions() {
-        channelController.validateForScheduling(
-            text: messageText,
-            quotedMessageId: quotedMessage?.wrappedValue?.id
-        ) { [weak self] error in
+        loadScheduledMessagesUsage { [weak self] usage in
             guard let self, scheduledMessageSheet == nil, !isEditingScheduledMessage, !isSendingMessage else { return }
-            switch error {
-            case nil, is ClientError.ScheduledMessagesChannelLimitReached, is ClientError.ScheduledMessagesUserLimitReached:
-                loadScheduledMessagesUsage { [weak self] usage in
-                    guard let self, scheduledMessageSheet == nil, !isEditingScheduledMessage, !isSendingMessage else { return }
-                    scheduledMessageSheet = .actions(usage: usage)
-                }
-            case let error?:
-                showSnackBar(scheduledMessageErrorText(for: error), icon: images.snackBarError)
-            }
+            scheduledMessageSheet = .actions(usage: usage)
         }
     }
 
@@ -93,11 +81,10 @@ extension MessageComposerViewModel {
 
     /// Schedules the message in the composer to be sent at the given date.
     ///
-    /// The message is first checked with the checks the SDK runs before it saves a scheduled message. When it can't be
-    /// scheduled, the snack bar shows why. Otherwise it is saved on the device, and the composer is cleared without
-    /// waiting for the server. A message the server fails to schedule stays with the scheduled messages of the channel
-    /// as failed. Without a connection, the message is scheduled once connected, or sent right away when its time has
-    /// passed.
+    /// The message is saved on the device, and the composer is cleared without waiting for the server. When the SDK
+    /// can't save it, for example because it has a slash command, the composer keeps it and the snack bar shows why.
+    /// A message the server fails to schedule stays with the scheduled messages of the channel as failed. Without a
+    /// connection, the message is scheduled once connected, or sent right away when its time has passed.
     public func scheduleMessage(
         at date: Date,
         silent: Bool = false,
@@ -106,21 +93,6 @@ extension MessageComposerViewModel {
     ) {
         guard !isSendingMessage else { return }
         isSendingMessage = true
-        channelController.validateForScheduling(
-            text: messageText,
-            quotedMessageId: quotedMessage?.wrappedValue?.id,
-            scheduledAt: date
-        ) { [weak self] error in
-            guard let self else { return }
-            if let error {
-                failScheduling(error)
-            } else {
-                scheduleValidatedMessage(at: date, silent: silent, skipPush: skipPush, extraData: extraData)
-            }
-        }
-    }
-
-    private func scheduleValidatedMessage(at date: Date, silent: Bool, skipPush: Bool, extraData: [String: RawJSON]) {
         stopPreviewPlaybackIfNeeded()
         clearRemovedMentions()
 
@@ -132,6 +104,20 @@ extension MessageComposerViewModel {
             return
         }
 
+        let completion: @MainActor (Result<ScheduledMessage, Error>) -> Void = { [weak self] result in
+            guard let self else { return }
+            switch result {
+            case .success:
+                clearInputData()
+                let scheduledAt = utils.scheduledMessageDateFormatter.format(date)
+                ComposerAccessibilityAnnouncer.announce(L10n.Composer.ScheduleMessage.Accessibility.scheduled(scheduledAt))
+                DispatchQueue.main.asyncAfter(deadline: .now() + Self.clearTextDelay) { [weak self] in
+                    self?.quotedMessage?.wrappedValue = nil
+                }
+            case let .failure(error):
+                failScheduling(error)
+            }
+        }
         if let messageController {
             messageController.scheduleReply(
                 text: messageText,
@@ -146,7 +132,8 @@ extension MessageComposerViewModel {
                 quotedMessageId: quotedMessage?.wrappedValue?.id,
                 skipPush: skipPush,
                 scheduledAt: date,
-                extraData: extraData
+                extraData: extraData,
+                completion: completion
             )
         } else {
             channelController.scheduleMessage(
@@ -161,15 +148,9 @@ extension MessageComposerViewModel {
                 quotedMessageId: quotedMessage?.wrappedValue?.id,
                 skipPush: skipPush,
                 scheduledAt: date,
-                extraData: extraData
+                extraData: extraData,
+                completion: completion
             )
-        }
-
-        clearInputData()
-        let scheduledAt = utils.scheduledMessageDateFormatter.format(date)
-        ComposerAccessibilityAnnouncer.announce(L10n.Composer.ScheduleMessage.Accessibility.scheduled(scheduledAt))
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.clearTextDelay) { [weak self] in
-            self?.quotedMessage?.wrappedValue = nil
         }
     }
 
@@ -197,16 +178,6 @@ extension MessageComposerViewModel {
         switch error {
         case is ClientError.ScheduledMessageHasACommand:
             return L10n.ScheduledMessages.Failure.command
-        case is ClientError.ScheduledMessageIsTooSoon where isEditingScheduledMessage:
-            return L10n.ScheduledMessages.Failure.tooSoonEdit
-        case is ClientError.ScheduledMessageIsTooSoon:
-            let formatter = DateComponentsFormatter()
-            formatter.allowedUnits = [.day, .hour, .minute]
-            formatter.unitsStyle = .full
-            let minLeadTime = channelController.channel?.config.scheduledMessagesMinLeadTime ?? 60
-            return L10n.ScheduledMessages.Failure.tooSoonLeadTime(formatter.string(from: minLeadTime) ?? "")
-        case is ClientError.ScheduledMessageIsTooFarAhead:
-            return L10n.ScheduledMessages.Failure.tooFar
         case is ClientError.ScheduledMessageQuotesADeletedMessage:
             return L10n.ScheduledMessages.Failure.quoteDeleted
         case is ClientError.ScheduledMessagesChannelLimitReached:
@@ -224,9 +195,6 @@ extension MessageComposerViewModel {
         showSnackBar(scheduledMessageErrorText(for: error), icon: images.snackBarError)
         if error is ClientError.ScheduledMessageDoesNotExist {
             editedScheduledMessage?.wrappedValue = nil
-        } else if isEditingScheduledMessage, error is ClientError.ScheduledMessageQuotesADeletedMessage {
-            // The quote may be deleted after the last validation check.
-            editedScheduledMessageValidationError = error
         }
     }
 
@@ -273,13 +241,12 @@ extension MessageComposerViewModel {
 
     /// A Boolean value indicating whether the edited scheduled message can be saved.
     ///
-    /// Saving is disabled while an edit is being submitted, during or after delivery, or when SDK validation fails.
+    /// Saving is disabled while an edit is being submitted, and during or after delivery.
     public var canSaveEditedScheduledMessage: Bool {
         guard let scheduledMessage = editedScheduledMessage?.wrappedValue else { return false }
         return hasContent
             && !isSendingMessage
             && scheduledMessage.status != .sending
-            && editedScheduledMessageValidationError == nil
             // Saving replaces the attachments, so it waits until the ones of the message are in the composer.
             && !isPopulatingDraft
     }
@@ -299,8 +266,8 @@ extension MessageComposerViewModel {
         fillEditedMessage(scheduledMessage.message, scheduled: true)
     }
 
-    /// Saves the edited scheduled message and ends the edit, without waiting for the server. The SDK checks the edit on
-    /// the device first, and an edit it refuses stays open with the reason in the snack bar.
+    /// Saves the edited scheduled message and ends the edit, without waiting for the server. An edit the SDK can't save
+    /// on the device stays open with the reason in the snack bar.
     ///
     /// A message the server failed to send, or a failed one whose time has passed, needs a new time, so without
     /// `scheduledAt` the view for picking one opens instead. Its time is kept otherwise. Changes the server fails to save
@@ -329,56 +296,13 @@ extension MessageComposerViewModel {
             return
         }
         isSendingMessage = true
-        channelController.validateForScheduling(
-            text: messageText,
-            quotedMessageId: scheduledMessage.quotedMessageId,
-            scheduledAt: scheduledAt,
-            editing: scheduledMessage.id
-        ) { [weak self] error in
-            guard let self else { return }
-            if let error {
-                failScheduling(error)
-            } else {
-                updateEditedScheduledMessage(scheduledMessage, scheduledAt: scheduledAt)
-            }
-        }
+        updateEditedScheduledMessage(scheduledMessage, scheduledAt: scheduledAt)
     }
 
     private func needsNewScheduledTime(_ message: ScheduledMessage) -> Bool {
         guard message.status == .failed else { return false }
         if case .serverFailedPublishing = message.failure { return true }
         return message.scheduledAt <= Date()
-    }
-
-    // The SDK checks the edit like saving it, so saving is disabled with the reason shown before any request.
-    func validateEditedScheduledMessage() {
-        guard let scheduledMessage = editedScheduledMessage?.wrappedValue else { return }
-        channelController.validateForScheduling(
-            text: messageText,
-            quotedMessageId: scheduledMessage.quotedMessageId,
-            editing: scheduledMessage.id
-        ) { [weak self] error in
-            guard let self else { return }
-            let previousErrorType = editedScheduledMessageValidationError.map { type(of: $0) }
-
-            editedScheduledMessageValidationError = switch error {
-            case is ClientError.ScheduledMessagesChannelLimitReached,
-                 is ClientError.ScheduledMessagesUserLimitReached:
-                // A failed message at the limit can still open the time picker.
-                nil
-            default:
-                error
-            }
-
-            guard let error, type(of: error) != previousErrorType else { return }
-            switch error {
-            case is ClientError.ScheduledMessageHasACommand,
-                 is ClientError.ScheduledMessageQuotesADeletedMessage:
-                showSnackBar(scheduledMessageErrorText(for: error), icon: images.snackBarError)
-            default:
-                break
-            }
-        }
     }
 
     private func updateEditedScheduledMessage(_ scheduledMessage: ScheduledMessage, scheduledAt: Date?) {
@@ -394,6 +318,16 @@ extension MessageComposerViewModel {
         }
 
         let message = scheduledMessage.message
+        let completion: @MainActor (Result<ScheduledMessage, Error>) -> Void = { [weak self] result in
+            guard let self else { return }
+            switch result {
+            case .success:
+                clearInputData()
+                editedScheduledMessage?.wrappedValue = nil
+            case let .failure(error):
+                failScheduling(error)
+            }
+        }
         if let messageController {
             messageController.updateScheduledReply(
                 id: scheduledMessage.id,
@@ -408,7 +342,8 @@ extension MessageComposerViewModel {
                 silent: message.isSilent,
                 quotedMessageId: scheduledMessage.quotedMessageId,
                 scheduledAt: scheduledAt,
-                extraData: message.extraData
+                extraData: message.extraData,
+                completion: completion
             )
         } else {
             channelController.updateScheduledMessage(
@@ -423,18 +358,19 @@ extension MessageComposerViewModel {
                 mentionedRoles: Array(mentionedRoles),
                 quotedMessageId: scheduledMessage.quotedMessageId,
                 scheduledAt: scheduledAt,
-                extraData: message.extraData
+                extraData: message.extraData,
+                completion: completion
             )
         }
-        clearInputData()
-        editedScheduledMessage?.wrappedValue = nil
     }
 
     private func editedScheduledMessageEventReceived(_ event: any Event, id: String) {
         switch event {
         case let event as ScheduledMessageSentEvent where event.scheduledMessage.id == id:
-            // Validating the edit again finds that it can't be saved.
-            validateEditedScheduledMessage()
+            if case .reschedule = scheduledMessageSheet {
+                scheduledMessageSheet = nil
+            }
+            editedScheduledMessage?.wrappedValue = nil
             showSnackBar(L10n.Composer.ScheduleMessage.Error.alreadySent, icon: images.snackBarError)
         case let event as ScheduledMessageDeletedEvent where event.scheduledMessage.id == id:
             if case .reschedule = scheduledMessageSheet {

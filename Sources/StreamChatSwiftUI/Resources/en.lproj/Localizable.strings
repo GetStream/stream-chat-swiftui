@@ -434,8 +434,6 @@
 "scheduled-messages.failure.generic" = "Something went wrong. Try again";
 "scheduled-messages.failure.quote-deleted" = "The quoted message was deleted";
 "scheduled-messages.failure.too-far" = "That's further ahead than your app allows";
-"scheduled-messages.failure.too-soon-edit" = "Pick a later time. Editing can't send a message right away.";
-"scheduled-messages.failure.too-soon-lead-time" = "Pick a time at least %@ from now";
 "scheduled-messages.failure.user-limit" = "You've reached your limit of scheduled messages.";
 "scheduled-messages.item.reply-to" = "Reply to %1$@: %2$@";
 "scheduled-messages.item.send-at" = "Send %@";

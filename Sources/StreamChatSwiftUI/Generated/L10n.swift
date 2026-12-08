@@ -1257,12 +1257,6 @@ internal enum L10n {
       internal static var quoteDeleted: String { L10n.tr("Localizable", "scheduled-messages.failure.quote-deleted") }
       /// That's further ahead than your app allows
       internal static var tooFar: String { L10n.tr("Localizable", "scheduled-messages.failure.too-far") }
-      /// Pick a later time. Editing can't send a message right away.
-      internal static var tooSoonEdit: String { L10n.tr("Localizable", "scheduled-messages.failure.too-soon-edit") }
-      /// Pick a time at least %@ from now
-      internal static func tooSoonLeadTime(_ p1: Any) -> String {
-        return L10n.tr("Localizable", "scheduled-messages.failure.too-soon-lead-time", String(describing: p1))
-      }
       /// You've reached your limit of scheduled messages.
       internal static var userLimit: String { L10n.tr("Localizable", "scheduled-messages.failure.user-limit") }
     }
