@@ -1193,8 +1193,7 @@ import XCTest
             options: ScheduledMessageComposerActionsViewOptions(
                 channel: .mockDMChannel(),
                 usage: nil,
-                onSchedule: { _ in },
-                onCustomTime: {},
+                actions: [],
                 onDismiss: {}
             )
         )

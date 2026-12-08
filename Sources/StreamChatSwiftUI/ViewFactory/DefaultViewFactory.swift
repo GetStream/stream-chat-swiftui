@@ -613,16 +613,9 @@ extension ViewFactory {
     public func makeScheduledMessageComposerActionsView(
         options: ScheduledMessageComposerActionsViewOptions
     ) -> some View {
-        let actions = InjectedValues[\.utils].scheduledMessagesConfig.supportedScheduledMessageComposerActions(
-            SupportedScheduledMessageComposerActionsOptions(
-                channel: options.channel,
-                onSchedule: options.onSchedule,
-                onCustomTime: options.onCustomTime
-            )
-        )
-        return NavigationContainerView {
+        NavigationContainerView {
             ScheduledMessageComposerActionsView(
-                actions: actions,
+                actions: options.actions,
                 usage: options.usage,
                 onDismiss: options.onDismiss
             )

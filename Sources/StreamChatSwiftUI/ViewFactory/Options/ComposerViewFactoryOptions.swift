@@ -295,50 +295,26 @@ public final class SendMessageButtonOptions: Sendable {
 
 // MARK: - Schedule Message Options
 
-/// Options for getting the supported scheduled message composer actions.
-public final class SupportedScheduledMessageComposerActionsOptions: Sendable {
-    /// The channel the message is scheduled in.
-    public let channel: ChatChannel
-    /// Schedules the message at the given date.
-    public let onSchedule: @MainActor (Date) -> Void
-    /// Shows the view for picking a custom time.
-    public let onCustomTime: @MainActor () -> Void
-
-    public init(
-        channel: ChatChannel,
-        onSchedule: @escaping @MainActor (Date) -> Void,
-        onCustomTime: @escaping @MainActor () -> Void
-    ) {
-        self.channel = channel
-        self.onSchedule = onSchedule
-        self.onCustomTime = onCustomTime
-    }
-}
-
 /// Options for creating the scheduled message composer actions view.
 public final class ScheduledMessageComposerActionsViewOptions: Sendable {
     /// The channel the message is scheduled in.
     public let channel: ChatChannel
     /// The scheduled message usage, when available.
     public let usage: ScheduledMessagesUsage?
-    /// Schedules the message at the given date.
-    public let onSchedule: @MainActor (Date) -> Void
-    /// Shows the view for picking a custom time.
-    public let onCustomTime: @MainActor () -> Void
+    /// The actions to pick from.
+    public let actions: [ScheduledMessageComposerAction]
     /// Dismisses the view.
     public let onDismiss: @MainActor () -> Void
 
     public init(
         channel: ChatChannel,
         usage: ScheduledMessagesUsage?,
-        onSchedule: @escaping @MainActor (Date) -> Void,
-        onCustomTime: @escaping @MainActor () -> Void,
+        actions: [ScheduledMessageComposerAction],
         onDismiss: @escaping @MainActor () -> Void
     ) {
         self.channel = channel
         self.usage = usage
-        self.onSchedule = onSchedule
-        self.onCustomTime = onCustomTime
+        self.actions = actions
         self.onDismiss = onDismiss
     }
 }

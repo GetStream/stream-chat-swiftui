@@ -34,32 +34,3 @@ public final class ScheduledMessageComposerAction: Identifiable, Sendable {
         self.action = action
     }
 }
-
-extension ScheduledMessageComposerAction {
-    /// Returns the default actions for scheduling a message: tomorrow morning, tomorrow afternoon, Monday morning and
-    /// picking a custom time.
-    ///
-    /// The Monday action is left out when Monday is tomorrow. The times don't check the app's maximum lead time, so
-    /// with a limit shorter than a week, return your own actions from
-    /// ``ScheduledMessagesConfig/supportedScheduledMessageComposerActions``.
-    @MainActor public static func defaultActions(
-        for options: SupportedScheduledMessageComposerActionsOptions
-    ) -> [ScheduledMessageComposerAction] {
-        let formatter = InjectedValues[\.utils].scheduledMessagesConfig.dateFormatter
-        let icon = InjectedValues[\.images].scheduleMessageTime
-        let tomorrowMorning = Date.tomorrowMorning
-        let mondayMorning = Date.nextMondayMorning
-        let dates = [tomorrowMorning, Date.tomorrowAfternoon, mondayMorning == tomorrowMorning ? nil : mondayMorning]
-        let customTime = ScheduledMessageComposerAction(
-            title: L10n.Composer.ScheduleMessage.customTime,
-            icon: icon,
-            showsChevron: true,
-            action: options.onCustomTime
-        )
-        return dates.compactMap { $0 }.map { date in
-            ScheduledMessageComposerAction(title: formatter.format(date), icon: icon) {
-                options.onSchedule(date)
-            }
-        } + [customTime]
-    }
-}

@@ -15,13 +15,12 @@ import XCTest
         let size = CGSize(width: defaultScreenSize.width, height: 250)
         streamChat?.utils.scheduledMessagesConfig.dateFormatter = DefaultScheduledMessageDateFormatter(locale: Locale(identifier: "en_US"))
         // The Monday action depends on the weekday, so only the actions for tomorrow and the custom time are shown.
-        let allActions = ScheduledMessageComposerAction.defaultActions(for: .init(channel: .mock(cid: .unique), onSchedule: { _ in }, onCustomTime: {}))
-        let actions = allActions.prefix(2) + allActions.suffix(1)
+        let actions = makeActions()
         let usage = ScheduledMessagesUsage(channelCount: 9, channelLimit: 10, userCount: 100, userLimit: 100)
 
         // When
         let view = NavigationContainerView {
-            ScheduledMessageComposerActionsView(actions: Array(actions), usage: usage, onDismiss: {})
+            ScheduledMessageComposerActionsView(actions: actions, usage: usage, onDismiss: {})
                 .fittingSheetHeight()
         }
         .frame(width: size.width, height: size.height)
@@ -34,18 +33,27 @@ import XCTest
         // Given
         let size = CGSize(width: defaultScreenSize.width, height: 250)
         streamChat?.utils.scheduledMessagesConfig.dateFormatter = DefaultScheduledMessageDateFormatter(locale: Locale(identifier: "en_US"))
-        let allActions = ScheduledMessageComposerAction.defaultActions(for: .init(channel: .mock(cid: .unique), onSchedule: { _ in }, onCustomTime: {}))
-        let actions = allActions.prefix(2) + allActions.suffix(1)
+        let actions = makeActions()
         let usage = ScheduledMessagesUsage(channelCount: 10, channelLimit: 10, userCount: 10, userLimit: 100)
 
         // When
         let view = NavigationContainerView {
-            ScheduledMessageComposerActionsView(actions: Array(actions), usage: usage, onDismiss: {})
+            ScheduledMessageComposerActionsView(actions: actions, usage: usage, onDismiss: {})
                 .fittingSheetHeight()
         }
         .frame(width: size.width, height: size.height)
 
         // Then
         assertSnapshotWithoutVisualEffects(view, size: size)
+    }
+
+    // MARK: - private
+
+    private func makeActions() -> [ScheduledMessageComposerAction] {
+        let formatter = InjectedValues[\.utils].scheduledMessagesConfig.dateFormatter
+        let icon = InjectedValues[\.images].scheduleMessageTime
+        let dates = [Date.tomorrowMorning, Date.tomorrowAfternoon].compactMap { $0 }
+        return dates.map { ScheduledMessageComposerAction(title: formatter.format($0), icon: icon) {} }
+            + [ScheduledMessageComposerAction(title: L10n.Composer.ScheduleMessage.customTime, icon: icon, showsChevron: true) {}]
     }
 }

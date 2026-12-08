@@ -16,17 +16,12 @@ import StreamChatCommonUI
     /// representation, for example that the picked time is too soon.
     public var failureFormatter: ScheduledMessageFailureFormatter
 
-    /// Returns the actions for picking when to send a message, shown after a long press on the send message button.
-    public var supportedScheduledMessageComposerActions: @MainActor (SupportedScheduledMessageComposerActionsOptions) -> [ScheduledMessageComposerAction]
-
-    /// Creates the configuration. The SDK's default formatters and actions are used for the parameters that are left out.
+    /// Creates the configuration. The SDK's default formatters are used for the parameters that are left out.
     public init(
         dateFormatter: ScheduledMessageDateFormatter = DefaultScheduledMessageDateFormatter(),
-        failureFormatter: ScheduledMessageFailureFormatter = DefaultScheduledMessageFailureFormatter(),
-        supportedScheduledMessageComposerActions: @escaping @MainActor (SupportedScheduledMessageComposerActionsOptions) -> [ScheduledMessageComposerAction] = ScheduledMessageComposerAction.defaultActions(for:)
+        failureFormatter: ScheduledMessageFailureFormatter = DefaultScheduledMessageFailureFormatter()
     ) {
         self.dateFormatter = dateFormatter
         self.failureFormatter = failureFormatter
-        self.supportedScheduledMessageComposerActions = supportedScheduledMessageComposerActions
     }
 }
