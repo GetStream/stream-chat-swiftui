@@ -9,11 +9,16 @@ import SwiftUI
 ///
 /// The query of the view model's controller decides which scheduled messages are listed, for example the ones of
 /// a single channel.
-public struct ScheduledMessageListView<Factory: ViewFactory>: View {
+public struct ScheduledMessageListView<Factory: ViewFactory>: View, KeyboardReadable {
     @Injected(\.colors) private var colors
     @Injected(\.tokens) private var tokens
 
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
     @StateObject private var viewModel: ScheduledMessageListViewModel
+    // A tab bar hidden through `isHidden`, like the channel list does, keeps its bottom safe area.
+    @State private var hiddenTabBarBottomInset: CGFloat = 0
+    @State private var keyboardShown = false
 
     private let viewFactory: Factory
     private let title: String
@@ -70,7 +75,16 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.bottom, keyboardShown ? 0 : hiddenTabBarBottomInset)
+            .ignoresSafeArea(.container, edges: hiddenTabBarBottomInset > 0 ? .bottom : [])
             .background(Color(colors.backgroundCoreApp).ignoresSafeArea(edges: .bottom))
+            .background(
+                TabBarAccessor { tabBar in
+                    guard horizontalSizeClass != .regular, tabBar.isHidden else { return }
+                    hiddenTabBarBottomInset = tabBar.window?.safeAreaInsets.bottom ?? 0
+                }
+            )
+            .onReceive(keyboardWillChangePublisher) { keyboardShown = $0 }
             .modifier(
                 viewFactory.makeScheduledMessageListHeaderViewModifier(
                     options: ScheduledMessageListHeaderViewModifierOptions(title: title)

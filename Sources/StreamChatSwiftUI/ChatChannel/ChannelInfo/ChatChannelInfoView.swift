@@ -143,9 +143,6 @@ public struct ChatChannelInfoView<Factory: ViewFactory>: View, KeyboardReadable 
                             title: L10n.ChatInfo.ScheduledMessages.title
                         )
                     )
-                    .modifier(HideTabBarModifier(
-                        handleTabBarVisibility: utils.messageListConfig.handleTabBarVisibility
-                    ))
                 }
             }
 
