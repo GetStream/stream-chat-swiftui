@@ -8,8 +8,9 @@ require 'xcodeproj'
 import 'Sonarfile'
 import 'Allurefile'
 
-xcode_version = ENV['XCODE_VERSION'] || '26.3'
+xcode_version = ENV['XCODE_VERSION'] || '26.6'
 xcode_project = 'StreamChatSwiftUI.xcodeproj'
+package_resolved = "#{xcode_project}/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
 sdk_names = ['StreamChatSwiftUI']
 github_repo = ENV['GITHUB_REPOSITORY'] || 'GetStream/stream-chat-swiftui'
 derived_data_path = 'derived_data'
@@ -160,6 +161,8 @@ lane :update_stream_chat do |options|
     requirement = /(stream-chat-swift\.git";\s*requirement = \{)[^}]*\n(\s*)\};/
     UI.user_error!("Could not find the StreamChat package reference in #{file}") unless content.match?(requirement)
     File.write(file, content.sub(requirement) { "#{$1}\n#{$2}\tkind = upToNextMajorVersion;\n#{$2}\tminimumVersion = #{version};\n#{$2}};" })
+
+    sh('xcodebuild -resolvePackageDependencies -project StreamChatSwiftUI.xcodeproj')
   end
 
   pr_create(
@@ -565,7 +568,7 @@ lane :record_snapshots_locally do
     scheme: 'StreamChatSwiftUI',
     testplan: 'StreamChatSwiftUI',
     configuration: 'Debug',
-    devices: ['iPhone 17 Pro (26.2)'],
+    devices: ['iPhone 17 Pro (26.5)'],
     fail_build: false
   )
 end
@@ -585,11 +588,11 @@ end
 lane :impact_analysis do
   {
     e2e: {
-      sources: ['Sources', 'DemoAppSwiftUI', 'StreamChatSwiftUITestsAppTests', 'StreamChatSwiftUITestsApp', 'Package.swift'],
+      sources: ['Sources', 'DemoAppSwiftUI', 'StreamChatSwiftUITestsAppTests', 'StreamChatSwiftUITestsApp', 'Package.swift', package_resolved],
       checks: ['Test E2E UI (Debug) Result']
     },
     ui: {
-      sources: ['Sources', 'StreamChatSwiftUITests', 'Package.swift'],
+      sources: ['Sources', 'StreamChatSwiftUITests', 'Package.swift', package_resolved],
       checks: ['Test SwiftUI (Debug)', 'Build SDKs (Old Xcode)']
     },
     sample_apps: {
@@ -636,6 +639,33 @@ lane :copyright do
   pr_create(
     title: '[CI] Update Copyright',
     head_branch: "ci/update-copyright-#{Time.now.to_i}"
+  )
+end
+
+desc 'Updates the packages pinned in the Xcode project to the newest versions their requirements allow'
+lane :update_package_resolved do
+  head_branch_prefix = 'ci/update-package-resolved-'
+  if is_ci
+    pulls = github_api(api_bearer: ENV.fetch('GITHUB_TOKEN'), path: "/repos/#{github_repo}/pulls?state=open&per_page=100")[:json]
+    if pulls.any? { |pull| pull['head']['ref'].start_with?(head_branch_prefix) }
+      UI.important('A pull request that updates Package.resolved is already open.')
+      next
+    end
+  end
+
+  # Empty directories, so that no cached checkout hides a new release.
+  Dir.mktmpdir do |dir|
+    Dir.chdir('..') do
+      FileUtils.rm_f(package_resolved)
+      sh("xcodebuild -resolvePackageDependencies -project #{xcode_project} -clonedSourcePackagesDirPath #{dir}/sources -packageCachePath #{dir}/cache")
+    end
+  end
+  next unless is_ci
+
+  pr_create(
+    title: '[CI] Update Package.resolved',
+    head_branch: "#{head_branch_prefix}#{Time.now.to_i}",
+    git_add: package_resolved
   )
 end
 
