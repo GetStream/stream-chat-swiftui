@@ -93,10 +93,17 @@ struct MessageContainerView<Factory: ViewFactory>: View {
                     deliveryStatusView
                         .accessibilityHidden(true)
                 } else if messageViewModel.playedReceiptShown {
-                    // Earlier messages in a group show only the played receipt, so the time isn't read as when it was played.
-                    playedReceiptView
-                        .padding(.bottom, tokens.spacingXxs)
-                        .accessibilityHidden(true)
+                    // Earlier messages in a group show the played receipt without the time, so the time isn't read as when
+                    // it was played.
+                    HStack(spacing: tokens.spacingXs) {
+                        playedReceiptView
+                        if MessageViewModel.isEditedLabelShown(for: message) {
+                            separatorView
+                            MessageEditedLabelView(usesInvertedStyle: shownAsPreview)
+                        }
+                    }
+                    .padding(.bottom, tokens.spacingXxs)
+                    .accessibilityHidden(true)
                 }
             }
 
@@ -197,9 +204,7 @@ struct MessageContainerView<Factory: ViewFactory>: View {
             HStack(spacing: tokens.spacingXs) {
                 playedReceiptView
                 if isStatusShown {
-                    Text("·")
-                        .font(fonts.footnote)
-                        .foregroundColor(shownAsPreview ? colors.textOnAccent.toColor : colors.chatTextTimestamp.toColor)
+                    separatorView
                     statusView
                 }
             }
@@ -208,6 +213,12 @@ struct MessageContainerView<Factory: ViewFactory>: View {
             statusView
                 .padding(.bottom, tokens.spacingXxs)
         }
+    }
+
+    private var separatorView: some View {
+        Text("·")
+            .font(fonts.footnote)
+            .foregroundColor(shownAsPreview ? colors.textOnAccent.toColor : colors.chatTextTimestamp.toColor)
     }
 
     private var playedReceiptView: some View {
