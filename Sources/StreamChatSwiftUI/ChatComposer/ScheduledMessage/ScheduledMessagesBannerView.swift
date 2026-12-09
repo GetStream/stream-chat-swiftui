@@ -24,7 +24,7 @@ struct ScheduledMessagesBannerView: View {
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: tokens.spacingSm) {
-                Image(uiImage: viewModel.isFailed ? images.scheduledMessagesBannerFailed : images.scheduledMessagesBanner)
+                Image(uiImage: viewModel.isFailed ? images.scheduledMessagesFailed : images.scheduledMessagesBanner)
                     .customizable()
                     .frame(width: tokens.iconSizeMd, height: tokens.iconSizeMd)
                     .foregroundColor(Color(viewModel.isFailed ? colors.accentError : colors.accentPrimary))
