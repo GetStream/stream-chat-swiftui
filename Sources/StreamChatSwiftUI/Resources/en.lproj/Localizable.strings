@@ -302,6 +302,7 @@
 "composer.command.sent.accessibility-announcement" = "%@ command sent";
 "composer.schedule-message.title" = "Schedule message";
 "composer.schedule-message.limit-reached" = "Limit reached (%d max)";
+"composer.schedule-message.limit-notice" = "You've reached your limit of %d scheduled messages.";
 "composer.schedule-message.accessibility.scheduled" = "Message scheduled for %@";
 "composer.schedule-message.custom-time" = "Custom time";
 "composer.schedule-message.preview.message-to" = "Message to %@";

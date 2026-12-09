@@ -33,6 +33,9 @@ struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
     var body: some View {
         VStack(spacing: tokens.spacingMd) {
             previewView
+            if let limitNoticeTitle = viewModel.limitNoticeTitle {
+                ScheduledMessageCustomTimeNoteView(style: .error, title: limitNoticeTitle, subtitle: nil)
+            }
             DatePicker(
                 viewModel.title,
                 selection: $viewModel.date,
@@ -43,6 +46,7 @@ struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
             .labelsHidden()
             .accentColor(Color(colors.accentPrimary))
             ScheduledMessageCustomTimeNoteView(
+                style: .info,
                 title: viewModel.noteTitle(timeZone: timeZone),
                 subtitle: viewModel.noteDescription(timeZone: timeZone)
             )
@@ -60,6 +64,7 @@ struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
                         .foregroundColor(Color(colors.buttonPrimaryTextOnAccent))
                 }
                 .modifier(factory.styles.makeToolbarConfirmActionModifier(options: .init()))
+                .disabled(!viewModel.canConfirm)
                 .accessibilityLabel(Text(viewModel.title))
                 .accessibilityIdentifier("SheetHeaderConfirmButton")
             }
@@ -100,15 +105,21 @@ private struct ScheduledMessageCustomTimeNoteView: View {
     @Injected(\.images) private var images
     @Injected(\.tokens) private var tokens
 
+    enum Style {
+        case error
+        case info
+    }
+
+    let style: Style
     let title: String
     let subtitle: String?
 
     var body: some View {
         HStack(spacing: tokens.spacingXs) {
-            Image(uiImage: images.notificationInfo)
+            Image(uiImage: style == .info ? images.notificationInfo : images.scheduledMessagesFailed)
                 .customizable()
                 .frame(width: tokens.iconSizeMd, height: tokens.iconSizeMd)
-                .foregroundColor(Color(colors.accentPrimary))
+                .foregroundColor(Color(style == .info ? colors.accentPrimary : colors.accentError))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: tokens.spacingXxxs) {
                 Text(title)
@@ -125,7 +136,7 @@ private struct ScheduledMessageCustomTimeNoteView: View {
         .padding(.leading, tokens.spacingSm)
         .padding(.trailing, tokens.spacingLg)
         .frame(minHeight: 46)
-        .background(RoundedRectangle(cornerRadius: tokens.radiusMd).fill(Color(colors.accentPrimarySubtle)))
+        .background(RoundedRectangle(cornerRadius: tokens.radiusMd).fill(Color(style == .info ? colors.accentPrimarySubtle : colors.backgroundUtilityErrorSubtle)))
         .accessibilityElement(children: .combine)
     }
 }

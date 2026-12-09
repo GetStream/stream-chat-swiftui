@@ -13,6 +13,7 @@ import XCTest
 @MainActor final class ScheduledMessageCustomTimeView_Tests: StreamChatTestCase {
     private let size = CGSize(width: defaultScreenSize.width, height: 880)
     private let usage = ScheduledMessagesUsage(channelCount: 2, channelLimit: 10, userCount: 2, userLimit: 100)
+    private let userLimitReachedUsage = ScheduledMessagesUsage(channelCount: 2, channelLimit: 10, userCount: 100, userLimit: 100)
     private let textPreview = ScheduledMessagePreview(
         title: "Message to Maya Ross",
         subtitle: "Heads up: the launch moved to Monday."
@@ -77,6 +78,45 @@ import XCTest
         XCTAssertEqual(scheduledDate, date.roundedToMinute(.down))
     }
 
+    // MARK: - Limit
+
+    func test_scheduledMessageCustomTimeView_whenTheUserLimitIsReached_snapshot() {
+        let view = makeView(usage: userLimitReachedUsage, preview: textPreview)
+
+        assertSnapshotWithoutVisualEffects(view, size: size)
+    }
+
+    func test_viewModel_whenTheUserLimitIsNotReached_hasNoLimitNotice() {
+        let usages: [ScheduledMessagesUsage?] = [
+            usage,
+            ScheduledMessagesUsage(channelCount: 2, channelLimit: 10, userCount: 100, userLimit: nil),
+            nil
+        ]
+
+        for usage in usages {
+            let viewModel = makeViewModel(usage: usage)
+
+            XCTAssertNil(viewModel.limitNoticeTitle)
+            XCTAssertTrue(viewModel.canConfirm)
+        }
+    }
+
+    func test_viewModel_whenTheUserLimitIsReached_showsTheLimitNotice() {
+        let viewModel = makeViewModel(usage: userLimitReachedUsage)
+
+        XCTAssertEqual(viewModel.limitNoticeTitle, "You've reached your limit of 100 scheduled messages.")
+        XCTAssertFalse(viewModel.canConfirm)
+    }
+
+    func test_viewModel_confirm_whenTheUserLimitIsReached_doesNotSchedule() {
+        var scheduledDate: Date?
+        let viewModel = makeViewModel(usage: userLimitReachedUsage, onSchedule: { scheduledDate = $0 })
+
+        viewModel.confirm()
+
+        XCTAssertNil(scheduledDate)
+    }
+
     // MARK: - Reschedule
 
     func test_scheduledMessageCustomTimeView_whenRescheduling_snapshot() {
@@ -104,6 +144,7 @@ import XCTest
     // MARK: - private
 
     private func makeViewModel(
+        usage: ScheduledMessagesUsage? = nil,
         scheduledMessage: ScheduledMessage? = nil,
         onSchedule: @escaping @MainActor (Date) -> Void = { _ in }
     ) -> ScheduledMessageCustomTimeViewModel {

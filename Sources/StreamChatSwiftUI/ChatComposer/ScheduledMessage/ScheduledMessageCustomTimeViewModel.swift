@@ -78,6 +78,17 @@ import StreamChat
         countText == nil ? nil : timeZoneText(for: timeZone)
     }
 
+    /// The notice above the date picker when the current user reached the limit of scheduled messages, `nil` otherwise.
+    public var limitNoticeTitle: String? {
+        guard let usage, let limit = usage.userLimit, usage.userCount >= limit else { return nil }
+        return L10n.Composer.ScheduleMessage.limitNotice(limit)
+    }
+
+    /// Whether the message can be scheduled. It can't when the current user reached the limit of scheduled messages.
+    public var canConfirm: Bool {
+        limitNoticeTitle == nil
+    }
+
     private var countText: String? {
         guard let usage, let limit = usage.channelLimit else { return nil }
         return L10n.Composer.ScheduleMessage.Note.count(usage.channelCount, limit)
@@ -94,6 +105,7 @@ import StreamChat
 
     /// Schedules the message at the picked time. It doesn't wait for the server.
     open func confirm() {
+        guard canConfirm else { return }
         onSchedule(pickedDate)
     }
 

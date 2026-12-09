@@ -574,6 +574,10 @@ internal enum L10n {
     internal enum ScheduleMessage {
       /// Custom time
       internal static var customTime: String { L10n.tr("Localizable", "composer.schedule-message.custom-time") }
+      /// You've reached your limit of %d scheduled messages.
+      internal static func limitNotice(_ p1: Int) -> String {
+        return L10n.tr("Localizable", "composer.schedule-message.limit-notice", p1)
+      }
       /// Limit reached (%d max)
       internal static func limitReached(_ p1: Int) -> String {
         return L10n.tr("Localizable", "composer.schedule-message.limit-reached", p1)
