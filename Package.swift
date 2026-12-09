@@ -16,7 +16,7 @@ let package = Package(
         )
     ],
     dependencies: [
-        .package(url: "https://github.com/GetStream/stream-chat-swift.git", revision: "321590373fb632074f55287a31754316d151395f")
+        .package(url: "https://github.com/GetStream/stream-chat-swift.git", revision: "cb9c563777f72a958be5f055a4a38f78b7a59297")
     ],
     targets: [
         .target(
