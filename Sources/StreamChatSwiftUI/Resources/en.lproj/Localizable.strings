@@ -194,6 +194,14 @@
 "message.accessibility.video-own-without-timestamp" = "Your video. Activate to play.";
 "message.accessibility.video-own-with-duration-without-timestamp" = "Your video, %1$@. Activate to play.";
 
+"message.voice-recording.transcript.title" = "Transcript";
+"message.voice-recording.transcript.transcribing" = "Transcribing…";
+"message.voice-recording.transcript.unavailable" = "Transcript unavailable";
+"message.voice-recording.transcript.no-speech" = "No speech detected";
+"message.voice-recording.transcript.view-full" = "View full transcript";
+"message.voice-recording.transcript.transcribe" = "Transcribe";
+"message.voice-recording.transcript.languages" = "Transcribed in %@";
+
 "composer.title.edit" = "Edit Message";
 "composer.title.reply" = "Reply to Message";
 "composer.title.save" = "Save";

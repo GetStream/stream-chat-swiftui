@@ -115,7 +115,8 @@ struct MessageContainerView<Factory: ViewFactory>: View {
             contentWidth: contentWidth,
             isFirst: showsAllInfo,
             scrolledId: $scrolledId,
-            translationLanguage: messageViewModel.translationLanguage
+            translationLanguage: messageViewModel.translationLanguage,
+            channel: channel
         )
         .allowsHitTesting(!shownAsPreview)
     }

@@ -254,6 +254,8 @@
 				Tests/ChatChannel/Suggestions/UserSuggestionsView_Tests.swift,
 				Tests/ChatChannel/SystemMessageView_Tests.swift,
 				Tests/ChatChannel/TypingIndicatorView_Tests.swift,
+				Tests/ChatChannel/VoiceRecordingTranscriptView_Tests.swift,
+				Tests/ChatChannel/VoiceRecordingTranscriptViewModel_Tests.swift,
 				Tests/ChatChannel/WebView_Tests.swift,
 				Tests/ChatChannelList/ChatChannelListItemView_Tests.swift,
 				Tests/ChatChannelList/ChatChannelListItemViewModel_Tests.swift,
@@ -1549,8 +1551,8 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/GetStream/stream-chat-swift.git";
 			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 5.18.0;
+				kind = revision;
+				revision = cb9c563777f72a958be5f055a4a38f78b7a59297;
 			};
 		};
 		E3A1C01A282BAC66002D1E26 /* XCRemoteSwiftPackageReference "sentry-cocoa" */ = {

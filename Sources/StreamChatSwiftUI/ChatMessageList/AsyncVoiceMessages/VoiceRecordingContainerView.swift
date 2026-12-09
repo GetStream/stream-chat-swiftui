@@ -15,6 +15,7 @@ public struct VoiceRecordingContainerView<Factory: ViewFactory>: View {
     let message: ChatMessage
     let width: CGFloat
     let isFirst: Bool
+    let channel: ChatChannel?
     @Binding var scrolledId: String?
     
     @ObservedObject var handler: AudioSessionHandler
@@ -24,12 +25,14 @@ public struct VoiceRecordingContainerView<Factory: ViewFactory>: View {
         message: ChatMessage,
         width: CGFloat,
         isFirst: Bool,
-        scrolledId: Binding<String?>
+        scrolledId: Binding<String?>,
+        channel: ChatChannel? = nil
     ) {
         self.factory = factory
         self.message = message
         self.width = width
         self.isFirst = isFirst
+        self.channel = channel
         _scrolledId = scrolledId
         _handler = ObservedObject(wrappedValue: InjectedValues[\.utils].audioSessionHandler)
     }
@@ -37,18 +40,21 @@ public struct VoiceRecordingContainerView<Factory: ViewFactory>: View {
     public var body: some View {
         VStack(spacing: tokens.spacingXxxs) {
             ForEach(message.voiceRecordingAttachments) { attachment in
-                VoiceRecordingView(
-                    handler: handler,
-                    addedVoiceRecording: AddedVoiceRecording(
-                        url: attachment.payload.voiceRecordingURL,
-                        duration: attachment.payload.duration ?? 0,
-                        waveform: attachment.payload.waveformData ?? []
-                    ),
-                    isSentByCurrentUser: message.isSentByCurrentUser,
-                    accessibilityLabel: voiceMessageAccessibilityLabel(
-                        duration: attachment.payload.duration ?? 0
+                VStack(alignment: .leading, spacing: 0) {
+                    VoiceRecordingView(
+                        handler: handler,
+                        addedVoiceRecording: AddedVoiceRecording(
+                            url: attachment.payload.voiceRecordingURL,
+                            duration: attachment.payload.duration ?? 0,
+                            waveform: attachment.payload.waveformData ?? []
+                        ),
+                        isSentByCurrentUser: message.isSentByCurrentUser,
+                        accessibilityLabel: voiceMessageAccessibilityLabel(
+                            duration: attachment.payload.duration ?? 0
+                        )
                     )
-                )
+                    transcriptView(for: attachment)
+                }
                 .modifier(
                     factory.styles.makeMessageAttachmentItemViewModifier(
                         options: MessageAttachmentItemViewModifierOptions(
@@ -65,6 +71,24 @@ public struct VoiceRecordingContainerView<Factory: ViewFactory>: View {
             handler: handler,
             urls: message.voiceRecordingAttachments.map(\.voiceRecordingURL)
         )
+    }
+
+    @ViewBuilder
+    private func transcriptView(for attachment: ChatMessageVoiceRecordingAttachment) -> some View {
+        if attachment.payload.voiceTranscript != nil || canTranscribe {
+            factory.makeVoiceRecordingTranscriptView(
+                options: VoiceRecordingTranscriptViewOptions(
+                    message: message,
+                    attachment: attachment,
+                    channel: channel
+                )
+            )
+            .padding(.top, tokens.spacingXxxs)
+        }
+    }
+
+    private var canTranscribe: Bool {
+        channel?.canRequestVoiceTranscript(for: message) ?? false
     }
 
     private func voiceMessageAccessibilityLabel(duration: TimeInterval) -> String {
