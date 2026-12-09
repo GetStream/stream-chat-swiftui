@@ -16,7 +16,7 @@ let package = Package(
         )
     ],
     dependencies: [
-        .package(url: "https://github.com/GetStream/stream-chat-swift.git", branch: "scheduled-messages-additions")
+        .package(url: "https://github.com/GetStream/stream-chat-swift.git", branch: "scheduled-messages-added-functionality")
     ],
     targets: [
         .target(
