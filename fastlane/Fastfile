@@ -8,7 +8,7 @@ require 'xcodeproj'
 import 'Sonarfile'
 import 'Allurefile'
 
-xcode_version = ENV['XCODE_VERSION'] || '26.2'
+xcode_version = ENV['XCODE_VERSION'] || '26.6'
 xcode_project = 'StreamChatSwiftUI.xcodeproj'
 sdk_names = ['StreamChatSwiftUI']
 github_repo = ENV['GITHUB_REPOSITORY'] || 'GetStream/stream-chat-swiftui'
@@ -33,61 +33,11 @@ after_all do |lane|
   stop_mock_server if lane == :test_e2e_mock
 end
 
-lane :build_xcframeworks do
-  match_me
-  output_directory = File.absolute_path("#{Dir.pwd}/../Products")
-  team_id = File.read('Matchfile').match(/team_id\("(.*)"\)/)[1]
-  codesign = ["codesign --timestamp -v --sign 'Apple Distribution: Stream.io Inc (#{team_id})'"]
-  sdk_names.each do |sdk|
-    create_xcframework(
-      project: xcode_project,
-      scheme: sdk,
-      destinations: ['iOS'],
-      include_BCSymbolMaps: true,
-      include_debug_symbols: true,
-      xcframework_output_directory: output_directory,
-      remove_xcarchives: true
-    )
-    sh('../Scripts/removeUnneededSymbols.sh', sdk, output_directory)
-    codesign << lane_context[SharedValues::XCFRAMEWORK_OUTPUT_PATH]
-  end
-
-  remove_swiftui_core_module_shadow(output_directory: output_directory)
-  remove_stream_chat_module_shadow(output_directory: output_directory)
-  sh(codesign.join(' ')) # We need to sign all frameworks at once
-end
-
-# https://linear.app/stream/issue/IOS-630
-private_lane :remove_swiftui_core_module_shadow do |options|
-  Dir.glob("#{options[:output_directory]}/**/*.swiftinterface").each do |file|
-    if File.file?(file)
-      UI.important("Removing the SwiftUICore module's shadow at: #{file}...")
-      File.write(file, File.read(file).gsub('SwiftUICore.', ''))
-    end
-  end
-end
-
-# Swift emits an invalid module interface when a public type has the same name as a module, see https://github.com/swiftlang/swift/issues/56573
-private_lane :remove_stream_chat_module_shadow do |options|
-  Dir.glob("#{options[:output_directory]}/**/*.swiftinterface") do |file|
-    if File.file?(file)
-      UI.important("Removing the StreamChat module's shadow at: #{file}...")
-      File.write(file, File.read(file).gsub('StreamChat.', ''))
-    end
-  end
-end
-
 desc 'Release a new version'
 lane :release do |options|
   ensure_git_branch(branch: 'v4')
 
-  artifacts_path = File.absolute_path('../StreamChatSwiftUIArtifacts.json')
   extra_changes = lambda do |release_version|
-    # Set the framework version on the artifacts
-    artifacts = JSON.parse(File.read(artifacts_path))
-    artifacts[release_version.to_s] = "https://github.com/#{github_repo}/releases/download/#{release_version}/StreamChatSwiftUI.zip"
-    File.write(artifacts_path, JSON.dump(artifacts))
-
     # Set the framework version in SystemEnvironment+Version.swift
     old_content = File.read(swift_environment_path)
     current_version = old_content[/version: String = "([^"]+)"/, 1]
@@ -105,7 +55,7 @@ lane :release do |options|
     version: options[:version],
     bump_type: options[:type],
     sdk_names: sdk_names,
-    podspec_names: ['StreamChatSwiftUI', 'StreamChatSwiftUI-XCFramework'],
+    podspec_names: ['StreamChatSwiftUI'],
     github_repo: github_repo,
     extra_changes: extra_changes,
     create_pull_request: false
@@ -113,30 +63,21 @@ lane :release do |options|
   publish_release
 end
 
-desc "Publish a new release to GitHub and CocoaPods"
+desc "Publish a new release to GitHub"
 lane :publish_release do |options|
   release_version = get_sdk_version_from_environment
   UI.user_error!("Release #{release_version} has already been published.") if git_tag_exists(tag: release_version, remote: true)
   UI.user_error!('Release version cannot be empty') if release_version.to_s.empty?
   ensure_git_branch(branch: 'v4')
 
-  clean_products
-  build_xcframeworks
-  compress_frameworks
-  clean_products
-
   publish_ios_sdk(
     skip_branch_check: true,
     skip_git_status_check: false,
     version: release_version,
     sdk_names: sdk_names,
-    podspec_names: ['StreamChatSwiftUI', 'StreamChatSwiftUI-XCFramework'],
     github_repo: github_repo,
-    upload_assets: ['Products/StreamChatSwiftUI.zip'],
     make_latest: false
   )
-
-  update_spm(version: release_version)
 end
 
 lane :get_sdk_version_from_environment do
@@ -160,9 +101,6 @@ lane :update_stream_chat do |options|
     file = 'Package.swift'
     current_stream_chat_version = File.read(file)[/stream-chat-swift\.git", from: "([\d.]+)"\)/, 1]
     File.write(file, File.read(file).gsub(/(stream-chat-swift\.git", from: ")[\d.]+"/, "\\1#{options[:version]}\""))
-
-    file = 'StreamChatSwiftUI-XCFramework.podspec'
-    File.write(file, File.read(file).gsub(/(StreamChat-XCFramework', '~> )[\d.]+'/, "\\1#{options[:version]}'"))
 
     file = 'StreamChatSwiftUI.podspec'
     File.write(file, File.read(file).gsub(/(StreamChat', '~> )[\d.]+'/, "\\1#{options[:version]}'"))
@@ -288,7 +226,10 @@ lane :build_test_app_and_frameworks do
     derived_data_path: derived_data_path,
     cloned_source_packages_path: source_packages_path,
     clean: is_localhost,
-    build_for_testing: true
+    build_for_testing: true,
+    # No device lookup: scan's default needs a simulator runtime for this Xcode's SDK, and CI may not have it.
+    destination: 'generic/platform=iOS Simulator',
+    skip_detect_devices: true
   )
 end
 
@@ -322,6 +263,19 @@ lane :stop_mock_server do
 end
 
 desc 'Runs e2e ui tests using mock server in Debug config'
+# Boots the simulator and waits for it. E2E tests start right away, and a runtime that is still loading fails the first launch.
+private_lane :boot_simulator do |options|
+  next unless options[:device]
+
+  name, os_version = options[:device].match(/^(.+?)(?: \(([\d.]+)\))?$/).captures
+  simulator = FastlaneCore::DeviceManager.simulators('iOS').find do |device|
+    device.name == name && (os_version.nil? || Gem::Version.new(device.os_version) == Gem::Version.new(os_version))
+  end
+  next UI.important("No simulator matches #{options[:device]}") unless simulator
+
+  sh("xcrun simctl bootstatus #{simulator.udid} -b")
+end
+
 lane :test_e2e_mock do |options|
   next unless is_check_required(sources: sources_matrix[:e2e], force_check: @force_check)
 
@@ -352,6 +306,8 @@ lane :test_e2e_mock do |options|
     scan_options[:only_testing] = only_testing_batch
     UI.important("Tests in total: #{only_testing.flatten.size}. Running #{only_testing_batch.size} of them ⌛️")
   end
+
+  boot_simulator(device: options[:device]) if is_ci
 
   begin
     scan(scan_options)
@@ -395,93 +351,11 @@ lane :build_demo do |options|
     derived_data_path: derived_data_path,
     cloned_source_packages_path: source_packages_path,
     build_for_testing: true,
-    devices: options[:device]
+    devices: options[:device],
+    # No device lookup: scan's default needs a simulator runtime for this Xcode's SDK, and CI may not have it.
+    destination: options[:device] ? nil : 'generic/platform=iOS Simulator',
+    skip_detect_devices: options[:device].nil?
   )
-end
-
-desc 'Compresses the XCFrameworks into zip files'
-lane :compress_frameworks do
-  Dir.chdir('..') do
-    FileUtils.cp('LICENSE', 'Products/LICENSE')
-    Dir.chdir('Products') do
-      sdk_names.each do |framework|
-        sh("zip -r #{framework} ./#{framework}.xcframework ./LICENSE")
-        sh("swift package compute-checksum #{framework}.zip")
-      end
-      sh('zip -r "StreamChat-All" ./*.xcframework ./LICENSE') if sdk_names.size > 1
-    end
-  end
-end
-
-desc 'Cleans Products and DerivedData folders'
-lane :clean_products do
-  Dir.chdir('..') do
-    ['*.xcframework', '*.bundle', '*.BCSymbolMaps', '*.dSYMs', 'LICENSE'].each do |f|
-      sh("rm -rf Products/#{f}")
-    end
-  end
-end
-
-desc 'Update XCFrameworks and submit to the SPM repository'
-private_lane :update_spm do |options|
-  version = options[:version] || ''
-  UI.user_error!('You need to pass the version of the release you want to obtain the changelog from') unless version.length > 0
-
-  # Generate Checksums
-  stream_chat_swiftui_checksum = sh('swift package compute-checksum ../Products/StreamChatSwiftUI.zip').strip
-
-  # Update SPM Repo
-  spm_directory_name = 'StreamSPM'
-  spm_directory = "../../#{spm_directory_name}"
-  sh("git clone git@github.com:#{github_repo}-spm.git #{spm_directory}")
-
-  Dir.chdir(spm_directory) do
-    result = sh('basename `git rev-parse --show-toplevel`').strip
-    UI.error("Not using #{spm_directory_name} repo") unless result.to_s == spm_directory_name
-
-    file_lines = File.readlines('Package.swift')
-    file_data = ''
-    previous_module = ''
-
-    file_lines.each do |line|
-      formatted_line =
-        case previous_module
-        when "StreamChatSwiftUI"
-          line.gsub(/(checksum: ")[a-z0-9]+(")/, "\\1#{stream_chat_swiftui_checksum}\\2")
-        else
-          line
-        end
-
-      url_pattern = %r{(releases/download/)[.0-9]+(/)}
-      if line.match(url_pattern)
-        formatted_line = line.gsub(url_pattern, "\\1#{version}\\2")
-        previous_module = line.match(/([a-zA-Z]+).zip/).to_s.gsub(/.zip/, '')
-      end
-
-      file_data << formatted_line
-    end
-
-    # Write the new changes
-    File.open('./Package.swift', 'w') { |file| file << file_data }
-
-    # Update the repo
-    sh('git add -A')
-    sh("git commit -m 'Bump #{version}'")
-    sh('git push')
-
-    github_release = set_github_release(
-      repository_name: "#{github_repo}-spm",
-      api_token: ENV.fetch('GITHUB_TOKEN', nil),
-      name: version,
-      tag_name: version,
-      commitish: 'main',
-      description: "https://github.com/#{github_repo}/releases/tag/#{version}"
-    )
-    UI.success("New SPM release available: #{github_release['html_url']}")
-  end
-
-  # Clean Up
-  sh("rm -rf #{spm_directory}")
 end
 
 private_lane :update_testplan_on_ci do |options|

@@ -3,7 +3,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 # Upcoming
 
-### 🔄 Changed
+### ❌ Removed
+- The pre-built XCFramework, its podspec and the `stream-chat-swiftui-spm` package are no longer published.
+- New versions are no longer published to CocoaPods Trunk, which is now read-only.
+- v4 continues with Swift Package Manager as the supported distribution path for integrating the SDK.
 
 # [4.102.0](https://github.com/GetStream/stream-chat-swiftui/releases/tag/4.102.0)
 _July 23, 2026_
