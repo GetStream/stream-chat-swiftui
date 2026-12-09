@@ -426,31 +426,6 @@ import XCTest
         XCTAssertEqual(viewModel.snackBarText, L10n.Alert.Error.title)
     }
 
-    func test_sendNowErrorEvent_showsWhyTheMessageWasNotSent() {
-        let expected: [(Error, String?)] = [
-            (ClientError.ScheduledMessageAlreadySent(id: "scheduled"), L10n.ScheduledMessages.Snackbar.alreadySent),
-            (ClientError.ScheduledMessageDoesNotExist(id: "scheduled"), nil),
-            (ClientError.ScheduledMessageQuotesADeletedMessage(), L10n.ScheduledMessages.Snackbar.quoteDeleted),
-            (ClientError(), L10n.Alert.Error.title)
-        ]
-
-        for (error, text) in expected {
-            viewModel.snackBarText = nil
-            viewModel.sendNow(.mock(id: "scheduled"))
-            controller.sendScheduledMessageNow_completion?(nil)
-
-            receive(ScheduledMessageSendNowErrorEvent(scheduledMessage: .mock(id: "scheduled"), error: error, createdAt: Date()))
-
-            XCTAssertEqual(viewModel.snackBarText, text, "\(type(of: error))")
-        }
-    }
-
-    func test_sendNowErrorEvent_ofAMessageNotSentNowFromTheList_showsNothing() {
-        receive(ScheduledMessageSendNowErrorEvent(scheduledMessage: .mock(id: "scheduled"), error: ClientError(), createdAt: Date()))
-
-        XCTAssertNil(viewModel.snackBarText)
-    }
-
     // MARK: - Delete
 
     func test_delete_asksForConfirmationNamingTheRecipient() {

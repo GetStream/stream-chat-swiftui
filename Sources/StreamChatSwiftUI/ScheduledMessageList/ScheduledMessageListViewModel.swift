@@ -223,7 +223,7 @@ import UIKit
     }
 
     /// Sends a scheduled message right away. The view with the actions is dismissed first, and a snack bar tells when
-    /// the message was sent, or why it wasn't.
+    /// the message was sent. A message the server fails to send shows its failure in the list.
     open func sendNow(_ scheduledMessage: ScheduledMessage) {
         performAfterActionsDismissal { [weak self] in
             self?.scheduledMessageListController.sendScheduledMessageNow(id: scheduledMessage.id) { [weak self] error in
@@ -372,24 +372,8 @@ import UIKit
     // MARK: - EventsControllerDelegate
 
     public func eventsController(_ controller: EventsController, didReceiveEvent event: any Event) {
-        switch event {
-        case let event as ScheduledMessageSentEvent:
-            guard sentNowIds.remove(event.scheduledMessage.id) != nil else { return }
-            showSnackBar(L10n.ScheduledMessages.Snackbar.sent)
-        case let event as ScheduledMessageSendNowErrorEvent:
-            guard sentNowIds.remove(event.scheduledMessage.id) != nil else { return }
-            switch event.error {
-            case is ClientError.ScheduledMessageAlreadySent:
-                showSnackBar(L10n.ScheduledMessages.Snackbar.alreadySent)
-            case is ClientError.ScheduledMessageDoesNotExist:
-                // It was deleted on another device.
-                break
-            default:
-                showSendNowError(event.error)
-            }
-        default:
-            break
-        }
+        guard let event = event as? ScheduledMessageSentEvent, sentNowIds.remove(event.scheduledMessage.id) != nil else { return }
+        showSnackBar(L10n.ScheduledMessages.Snackbar.sent)
     }
 
     // MARK: - Private
