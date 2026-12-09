@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/GetStream/stream-chat-swift.git",
       "state" : {
-        "branch" : "scheduled-messages-added-functionality",
-        "revision" : "adcb2166c1380130788f498e60d010aa63ca32e9"
+        "branch" : "scheduled-messages-instant-delete",
+        "revision" : "e009dcbfbcf50dedb2351078f7c81249f63f8ad5"
       }
     },
     {
