@@ -20,6 +20,14 @@ class ChannelControllerFactory_Tests: StreamChatTestCase {
         XCTAssert(controller1 === controller2)
     }
 
+    func test_channelControllerFactory_includesScheduledMessages() {
+        let factory = ChannelControllerFactory()
+
+        let controller = factory.makeChannelController(for: .unique)
+
+        XCTAssertTrue(controller.channelQuery.includeScheduledMessages)
+    }
+
     func test_channelControllerFactory_removal() {
         // Given
         let factory = ChannelControllerFactory()
