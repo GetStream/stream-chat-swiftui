@@ -235,7 +235,7 @@ import UIKit
                     // The message already left the list.
                     break
                 case let error?:
-                    showSendNowError(error)
+                    showActionError(error)
                 }
             }
         }
@@ -285,9 +285,7 @@ import UIKit
             // An edit opened while the channel was loading stays.
             guard let self, editedScheduledMessage == nil else { return }
             editedScheduledMessageChannelController = controller
-            editedScheduledMessageThreadController = scheduledMessage.message.parentMessageId.map {
-                self.chatClient.messageController(cid: scheduledMessage.cid, messageId: $0)
-            }
+            editedScheduledMessageThreadController = threadController(of: scheduledMessage)
             editedScheduledMessage = scheduledMessage
         }
     }
@@ -296,6 +294,11 @@ import UIKit
     // acts on. The factory keeps it, so the actions, the view for picking a new time and its checks share it.
     func channelController(of scheduledMessage: ScheduledMessage) -> ChatChannelController {
         utils.channelControllerFactory.makeChannelController(for: scheduledMessage.cid)
+    }
+
+    // The controller of the thread a scheduled reply is in, `nil` for a message in the channel.
+    func threadController(of scheduledMessage: ScheduledMessage) -> ChatMessageController? {
+        scheduledMessage.message.parentMessageId.map { chatClient.messageController(cid: scheduledMessage.cid, messageId: $0) }
     }
 
     // A channel which is not stored locally allows it. Rescheduling loads the channel and shows an error when it doesn't
@@ -341,11 +344,16 @@ import UIKit
     /// Reschedules `rescheduledScheduledMessage` at the given date and dismisses the view for picking the time, without
     /// waiting for the server.
     ///
-    /// Picking the time the message already has changes nothing. A failed message is scheduled again as a new message.
-    /// A message the server fails to reschedule is shown as failed in the list.
+    /// Picking the time the message already has changes nothing. The server can't change a message it failed to send,
+    /// so it is scheduled again as a new message, and the failed one is deleted. A message the server fails to reschedule
+    /// is shown as failed in the list.
     open func rescheduleConfirmed(at date: Date) {
         guard let scheduledMessage = rescheduledScheduledMessage else { return }
         rescheduledScheduledMessage = nil
+        if scheduledMessage.needsNewScheduledMessage {
+            scheduleNewMessage(replacing: scheduledMessage, at: date)
+            return
+        }
         let isSameTime = date.roundedToMinute(.down) == scheduledMessage.scheduledAt.roundedToMinute(.down)
         if scheduledMessage.status != .failed, isSameTime {
             return
@@ -378,7 +386,54 @@ import UIKit
 
     // MARK: - Private
 
-    private func showSendNowError(_ error: Error) {
+    private func scheduleNewMessage(replacing scheduledMessage: ScheduledMessage, at date: Date) {
+        let message = scheduledMessage.message
+        let attachments = message.allAttachments.toAnyAttachmentPayload()
+        let completion: @MainActor (Result<ScheduledMessage, Error>) -> Void = { [weak self] result in
+            guard let self else { return }
+            switch result {
+            case .success:
+                // A failed delete leaves the failed message in the list, where it can be deleted again.
+                scheduledMessageListController.deleteScheduledMessage(id: scheduledMessage.id)
+            case let .failure(error):
+                showActionError(error)
+            }
+        }
+        if let threadController = threadController(of: scheduledMessage) {
+            threadController.scheduleReply(
+                text: message.text,
+                attachments: attachments,
+                mentionedUserIds: message.mentionedUsers.map(\.id),
+                mentionedHere: message.mentionedHere,
+                mentionedChannel: message.mentionedChannel,
+                mentionedGroupIds: message.mentionedGroups.map(\.id),
+                mentionedRoles: message.mentionedRoles,
+                showReplyInChannel: message.showReplyInChannel,
+                silent: message.isSilent,
+                quotedMessageId: scheduledMessage.quotedMessageId,
+                scheduledAt: date,
+                extraData: message.extraData,
+                completion: completion
+            )
+        } else {
+            channelController(of: scheduledMessage).scheduleMessage(
+                text: message.text,
+                silent: message.isSilent,
+                attachments: attachments,
+                mentionedUserIds: message.mentionedUsers.map(\.id),
+                mentionedHere: message.mentionedHere,
+                mentionedChannel: message.mentionedChannel,
+                mentionedGroupIds: message.mentionedGroups.map(\.id),
+                mentionedRoles: message.mentionedRoles,
+                quotedMessageId: scheduledMessage.quotedMessageId,
+                scheduledAt: date,
+                extraData: message.extraData,
+                completion: completion
+            )
+        }
+    }
+
+    private func showActionError(_ error: Error) {
         if error is ClientError.ScheduledMessageQuotesADeletedMessage {
             showSnackBar(L10n.ScheduledMessages.Snackbar.quoteDeleted, icon: images.snackBarError)
         } else {

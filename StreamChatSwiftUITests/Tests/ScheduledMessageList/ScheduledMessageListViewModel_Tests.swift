@@ -614,6 +614,119 @@ import XCTest
         XCTAssertEqual(controller.rescheduleMessage_id, "failed")
     }
 
+    func test_rescheduleConfirmed_ofAMessageTheServerFailedToSend_schedulesANewMessageThenDeletesTheFailedOne() {
+        let channelController = makeScheduledMessageSpyChannelController()
+        let attachment = ChatMessageImageAttachment.mock(id: .unique)
+        let date = Date(timeIntervalSince1970: 1_800_003_600)
+        viewModel.rescheduledScheduledMessage = .mock(
+            id: "failed",
+            message: .mock(
+                text: "Hello",
+                extraData: ["key": .string("value")],
+                isSilent: true,
+                mentionedUsers: [.mock(id: "user")],
+                attachments: [attachment.asAnyAttachment]
+            ),
+            quotedMessageId: "quoted",
+            status: .failed,
+            failure: .serverFailedPublishing(.init(reason: .channelFrozen))
+        )
+
+        viewModel.rescheduleConfirmed(at: date)
+
+        XCTAssertNil(viewModel.rescheduledScheduledMessage)
+        XCTAssertEqual(controller.rescheduleMessage_callCount, 0)
+        XCTAssertEqual(channelController.scheduleMessageCallCount, 1)
+        XCTAssertEqual(channelController.scheduleMessage_text, "Hello")
+        XCTAssertEqual(channelController.scheduleMessage_scheduledAt, date)
+        XCTAssertEqual(channelController.scheduleMessage_attachments?.count, 1)
+        XCTAssertEqual(channelController.scheduleMessage_mentionedUserIds, ["user"])
+        XCTAssertEqual(channelController.scheduleMessage_quotedMessageId, "quoted")
+        XCTAssertEqual(channelController.scheduleMessage_silent, true)
+        XCTAssertEqual(channelController.scheduleMessage_extraData, ["key": .string("value")])
+        XCTAssertEqual(controller.deleteScheduledMessage_callCount, 0)
+
+        channelController.scheduleMessage_completion?(.success(.mock(id: "new")))
+
+        XCTAssertEqual(controller.deleteScheduledMessage_id, "failed")
+    }
+
+    func test_rescheduleConfirmed_whenTheEditWasRejectedAsNotEditable_schedulesANewMessage() {
+        let channelController = makeScheduledMessageSpyChannelController()
+        viewModel.rescheduledScheduledMessage = .mock(
+            id: "failed",
+            status: .failed,
+            failure: .serverRejectedScheduling(.init(reason: .scheduledMessageNotEditable, message: "Not editable"))
+        )
+
+        viewModel.rescheduleConfirmed(at: Date(timeIntervalSince1970: 1_800_003_600))
+        channelController.scheduleMessage_completion?(.success(.mock(id: "new")))
+
+        XCTAssertEqual(controller.rescheduleMessage_callCount, 0)
+        XCTAssertEqual(channelController.scheduleMessageCallCount, 1)
+        XCTAssertEqual(controller.deleteScheduledMessage_id, "failed")
+    }
+
+    func test_rescheduleConfirmed_ofAFailedReply_schedulesANewReply() {
+        let threadController = ChatMessageController_Mock(
+            client: chatClient,
+            cid: .unique,
+            messageId: "parent",
+            replyPaginationHandler: chatClient.makeMessagesPaginationStateHandler()
+        )
+        let viewModel = ThreadControllerScheduledMessageListViewModel(scheduledMessageListController: controller)
+        viewModel.threadController = threadController
+        let date = Date(timeIntervalSince1970: 1_800_003_600)
+        viewModel.rescheduledScheduledMessage = .mock(
+            id: "failed",
+            message: .mock(text: "Hello", parentMessageId: "parent", showReplyInChannel: true),
+            status: .failed,
+            failure: .serverFailedPublishing(.init(reason: .channelFrozen))
+        )
+
+        viewModel.rescheduleConfirmed(at: date)
+
+        XCTAssertEqual(threadController.scheduleReplyCallCount, 1)
+        XCTAssertEqual(threadController.scheduleReply_text, "Hello")
+        XCTAssertEqual(threadController.scheduleReply_showReplyInChannel, true)
+        XCTAssertEqual(threadController.scheduleReply_scheduledAt, date)
+
+        threadController.scheduleReply_completion?(.success(.mock(id: "new")))
+
+        XCTAssertEqual(controller.deleteScheduledMessage_id, "failed")
+    }
+
+    func test_rescheduleConfirmed_whenSchedulingTheNewMessageFails_keepsTheFailedMessageAndShowsAnError() {
+        let channelController = makeScheduledMessageSpyChannelController()
+        viewModel.rescheduledScheduledMessage = .mock(
+            id: "failed",
+            status: .failed,
+            failure: .serverFailedPublishing(.init(reason: .channelFrozen))
+        )
+
+        viewModel.rescheduleConfirmed(at: Date(timeIntervalSince1970: 1_800_003_600))
+        channelController.scheduleMessage_completion?(.failure(ClientError.ScheduledMessagesChannelLimitReached(limit: 1)))
+
+        XCTAssertEqual(controller.deleteScheduledMessage_callCount, 0)
+        XCTAssertEqual(viewModel.snackBarText, L10n.Alert.Error.title)
+        XCTAssertNotNil(viewModel.snackBarIcon)
+    }
+
+    func test_rescheduleConfirmed_whenDeletingTheFailedMessageFails_showsNoError() {
+        let channelController = makeScheduledMessageSpyChannelController()
+        viewModel.rescheduledScheduledMessage = .mock(
+            id: "failed",
+            status: .failed,
+            failure: .serverFailedPublishing(.init(reason: .channelFrozen))
+        )
+
+        viewModel.rescheduleConfirmed(at: Date(timeIntervalSince1970: 1_800_003_600))
+        channelController.scheduleMessage_completion?(.success(.mock(id: "new")))
+        controller.deleteScheduledMessage_completion?(ClientError("Offline"))
+
+        XCTAssertNil(viewModel.snackBarText)
+    }
+
     func test_rescheduledScheduledMessage_whenTheMessageStartsSending_isCleared() {
         load([.mock(id: "scheduled")])
         viewModel.rescheduledScheduledMessage = viewModel.scheduledMessages[0]
@@ -726,6 +839,16 @@ import XCTest
         ScheduledMessageSentEvent(scheduledMessage: .mock(id: id), messageId: id, sentNow: true, createdAt: Date())
     }
 
+    private func makeScheduledMessageSpyChannelController() -> ScheduledMessageSpyChannelController {
+        let channelController = ScheduledMessageSpyChannelController(
+            channelQuery: ChannelQuery(cid: .unique),
+            channelListQuery: nil,
+            client: chatClient
+        )
+        channelControllerFactory.channelController = channelController
+        return channelController
+    }
+
     private func delete(_ scheduledMessage: ScheduledMessage, completingWith error: Error) {
         viewModel.delete(scheduledMessage)
         viewModel.deleteConfirmed()
@@ -754,6 +877,46 @@ private final class ScheduledMessageListViewModelSpy: ScheduledMessageListViewMo
 
     override func copyText(of scheduledMessage: ScheduledMessage) {
         calls.append("copyText")
+    }
+}
+
+private final class ThreadControllerScheduledMessageListViewModel: ScheduledMessageListViewModel {
+    var threadController: ChatMessageController?
+
+    override func threadController(of scheduledMessage: ScheduledMessage) -> ChatMessageController? {
+        threadController
+    }
+}
+
+private final class ScheduledMessageSpyChannelController: ChatChannelController_Mock, @unchecked Sendable {
+    var scheduleMessage_attachments: [AnyAttachmentPayload]?
+    var scheduleMessage_silent: Bool?
+    var scheduleMessage_mentionedUserIds: [UserId]?
+    var scheduleMessage_quotedMessageId: MessageId?
+    var scheduleMessage_extraData: [String: RawJSON]?
+
+    override func scheduleMessage(
+        messageId: MessageId? = nil,
+        text: String,
+        silent: Bool = false,
+        attachments: [AnyAttachmentPayload] = [],
+        mentionedUserIds: [UserId] = [],
+        mentionedHere: Bool = false,
+        mentionedChannel: Bool = false,
+        mentionedGroupIds: [String] = [],
+        mentionedRoles: [String] = [],
+        quotedMessageId: MessageId? = nil,
+        skipPush: Bool = false,
+        scheduledAt: Date,
+        extraData: [String: RawJSON] = [:],
+        completion: (@MainActor (Result<ScheduledMessage, Error>) -> Void)? = nil
+    ) {
+        scheduleMessage_attachments = attachments
+        scheduleMessage_silent = silent
+        scheduleMessage_mentionedUserIds = mentionedUserIds
+        scheduleMessage_quotedMessageId = quotedMessageId
+        scheduleMessage_extraData = extraData
+        super.scheduleMessage(text: text, scheduledAt: scheduledAt, completion: completion)
     }
 }
 

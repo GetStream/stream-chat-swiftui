@@ -442,17 +442,3 @@ extension MessageComposerViewModel {
         }
     }
 }
-
-extension ScheduledMessage {
-    // The server can't change a message it failed to send, so it is scheduled again as a new message.
-    var needsNewScheduledMessage: Bool {
-        switch failure {
-        case .serverFailedPublishing:
-            true
-        case let .serverRejectedScheduling(rejection):
-            rejection.reason == .scheduledMessageNotEditable
-        default:
-            false
-        }
-    }
-}

@@ -25,6 +25,18 @@ extension ScheduledMessage {
         }
     }
 
+    // The server can't change a message it failed to send, so it is scheduled again as a new message.
+    var needsNewScheduledMessage: Bool {
+        switch failure {
+        case .serverFailedPublishing:
+            true
+        case let .serverRejectedScheduling(rejection):
+            rejection.reason == .scheduledMessageNotEditable
+        default:
+            false
+        }
+    }
+
     // The server refuses to send a message which quotes a deleted message. The quoted message is only known when it is
     // stored locally.
     var quotesDeletedMessage: Bool {
