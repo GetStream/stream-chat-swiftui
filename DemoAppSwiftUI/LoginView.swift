@@ -25,15 +25,6 @@ struct LoginView: View {
             }
             .buttonStyle(.borderedProminent)
 
-            Picker("Environment", selection: $viewModel.environment) {
-                ForEach(DemoEnvironment.allCases) { environment in
-                    Text(environment.title).tag(environment)
-                }
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-
             Text("Select a user to try the iOS SDK:")
                 .font(.body)
                 .padding(.all, 8)

@@ -4,55 +4,9 @@
 
 import Foundation
 
-/// The API key of the selected `DemoEnvironment`.
-public var apiKeyString: String { DemoEnvironment.current.apiKey }
+public let apiKeyString = "zcgvnykxsfm8"
 public let applicationGroupIdentifier = "group.io.getstream.iOS.ChatDemoAppSwiftUI"
 public let currentUserIdRegisteredForPush = "currentUserIdRegisteredForPush"
-
-/// A Stream app the demo app can connect to. Each one has its own built-in users.
-enum DemoEnvironment: String, CaseIterable, Identifiable {
-    /// The default demo app.
-    case standard
-    /// The app the Android demo uses. Its `messaging` channels have message marks
-    /// (for example played receipts) enabled.
-    case androidDemo
-
-    private static let userDefaultsKey = "demo.environment"
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .standard:
-            return "Stream Demo"
-        case .androidDemo:
-            return "Android Demo"
-        }
-    }
-
-    var apiKey: String {
-        switch self {
-        case .standard:
-            return "zcgvnykxsfm8"
-        case .androidDemo:
-            return "qx5us2v6xvmh"
-        }
-    }
-
-    /// The persisted selection, used when creating the `ChatClient`.
-    static var current: DemoEnvironment {
-        get {
-            guard let rawValue = UserDefaults.standard.string(forKey: userDefaultsKey),
-                  let value = Self(rawValue: rawValue) else {
-                return .standard
-            }
-            return value
-        }
-        set {
-            UserDefaults.standard.set(newValue.rawValue, forKey: userDefaultsKey)
-        }
-    }
-}
 
 public struct UserCredentials: Codable, Sendable {
     public let id: String
@@ -81,36 +35,7 @@ extension UserCredentials: Identifiable {
         builtInUsers.filter { $0.id == id }.first
     }
 
-    /// The built-in users of the selected `DemoEnvironment`.
-    static var builtInUsers: [UserCredentials] {
-        switch DemoEnvironment.current {
-        case .standard:
-            return standardUsers + [UserCredentials.guestUser]
-        case .androidDemo:
-            return androidDemoUsers
-        }
-    }
-
-    private static let androidDemoUsers: [UserCredentials] = [
-        (
-            "kanat",
-            "Kanat",
-            "https://ca.slack-edge.com/T02RM6X6B-U034NG4FPNG-688fab30cc42-72",
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoia2FuYXQifQ.MVoS7rCos7o3D7fkUcCFHVThKrN0sAaENupmXHYX3vw",
-            "QA"
-        ),
-        (
-            "kanat_ninja",
-            "Kanat Ninja",
-            "https://getstream.io/static/a4ba18b7dc1eedfa3ea4edbac74ce5e4/a3911/kanat-kiialbaev.webp",
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoia2FuYXRfbmluamEifQ.s6We-MRy0ZXraiyLz8kShEPPIxXfqwUOOClfJgpTk8c",
-            "QA"
-        )
-    ].map {
-        UserCredentials(id: $0.0, name: $0.1, avatarURL: URL(string: $0.2)!, token: $0.3, birthLand: $0.4)
-    }
-
-    private static let standardUsers: [UserCredentials] = [
+    static let builtInUsers: [UserCredentials] = [
         (
             "luke_skywalker",
             "Luke Skywalker",
@@ -225,5 +150,5 @@ extension UserCredentials: Identifiable {
         )
     ].map {
         UserCredentials(id: $0.0, name: $0.1, avatarURL: URL(string: $0.2)!, token: $0.3, birthLand: $0.4)
-    }
+    } + [UserCredentials.guestUser]
 }
