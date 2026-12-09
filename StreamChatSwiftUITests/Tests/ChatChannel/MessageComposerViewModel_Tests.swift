@@ -2995,7 +2995,7 @@ import XCTest
         XCTAssertFalse(viewModel.isSendingMessage)
         XCTAssertNil(viewModel.scheduledMessageSheet)
         XCTAssertFalse(viewModel.errorShown)
-        XCTAssertEqual(viewModel.snackBarText, "Commands can't be scheduled. Remove the / command to continue.")
+        XCTAssertEqual(viewModel.snackBarText, "Commands can't be scheduled")
         XCTAssertNotNil(viewModel.snackBarIcon)
     }
 

@@ -1249,7 +1249,7 @@ internal enum L10n {
     internal enum Failure {
       /// You've reached the limit of scheduled messages in this channel.
       internal static var channelLimit: String { L10n.tr("Localizable", "scheduled-messages.failure.channel-limit") }
-      /// Commands can't be scheduled. Remove the / command to continue.
+      /// Commands can't be scheduled
       internal static var command: String { L10n.tr("Localizable", "scheduled-messages.failure.command") }
       /// Something went wrong. Try again
       internal static var generic: String { L10n.tr("Localizable", "scheduled-messages.failure.generic") }

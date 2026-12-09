@@ -430,7 +430,7 @@
 "scheduled-messages.error.message" = "Couldn't load scheduled messages";
 "scheduled-messages.error.retry" = "Try again";
 "scheduled-messages.failure.channel-limit" = "You've reached the limit of scheduled messages in this channel.";
-"scheduled-messages.failure.command" = "Commands can't be scheduled. Remove the / command to continue.";
+"scheduled-messages.failure.command" = "Commands can't be scheduled";
 "scheduled-messages.failure.generic" = "Something went wrong. Try again";
 "scheduled-messages.failure.quote-deleted" = "The quoted message was deleted";
 "scheduled-messages.failure.too-far" = "That's further ahead than your app allows";
