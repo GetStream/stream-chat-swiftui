@@ -1265,8 +1265,6 @@ internal enum L10n {
       internal static var title: String { L10n.tr("Localizable", "scheduled-messages.reschedule.title") }
     }
     internal enum Snackbar {
-      /// Already sent. It's in the channel now.
-      internal static var alreadySent: String { L10n.tr("Localizable", "scheduled-messages.snackbar.already-sent") }
       /// Can't send now. The quote was deleted.
       internal static var quoteDeleted: String { L10n.tr("Localizable", "scheduled-messages.snackbar.quote-deleted") }
       /// Scheduled message sent
