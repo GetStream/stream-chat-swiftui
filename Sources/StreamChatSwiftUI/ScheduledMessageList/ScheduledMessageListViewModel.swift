@@ -265,15 +265,9 @@ import UIKit
     open func deleteConfirmed() {
         guard let scheduledMessage = scheduledMessageToDelete else { return }
         scheduledMessageListController.deleteScheduledMessage(id: scheduledMessage.id) { [weak self] error in
-            guard let self, let error else { return }
-            if error is ClientError.ScheduledMessageIsBeingSent {
-                showSnackBar(L10n.ScheduledMessages.Snackbar.stillSending, showsSpinner: true)
-            } else if error is ClientError.ScheduledMessageAlreadySent {
-                showSnackBar(L10n.ScheduledMessages.Snackbar.alreadySent)
-            } else if !(error is ClientError.ScheduledMessageDoesNotExist) {
-                // A message deleted on another device only leaves the list.
-                showSnackBar(L10n.Alert.Error.title, icon: images.snackBarError)
-            }
+            // A message deleted on another device only leaves the list.
+            guard let self, let error, !(error is ClientError.ScheduledMessageDoesNotExist) else { return }
+            showSnackBar(L10n.Alert.Error.title, icon: images.snackBarError)
         }
     }
 

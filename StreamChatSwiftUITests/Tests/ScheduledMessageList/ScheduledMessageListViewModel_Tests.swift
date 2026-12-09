@@ -177,6 +177,10 @@ import XCTest
         XCTAssertNil(viewModel.selectedScheduledMessage)
         XCTAssertEqual(viewModel.snackBarText, L10n.ScheduledMessages.Snackbar.stillSending)
         XCTAssertTrue(viewModel.snackBarShowsSpinner)
+
+        viewModel.snackBarText = nil
+
+        XCTAssertFalse(viewModel.snackBarShowsSpinner)
     }
 
     func test_selectedScheduledMessage_whenTheMessageStartsSending_isCleared() {
@@ -458,26 +462,6 @@ import XCTest
         controller.deleteScheduledMessage_completion?(nil)
 
         XCTAssertNil(viewModel.snackBarText)
-    }
-
-    func test_delete_whenTheServerIsSendingTheMessage_showsTheStillSendingSnackBar() {
-        delete(.mock(id: "scheduled"), completingWith: ClientError.ScheduledMessageIsBeingSent(id: "scheduled"))
-
-        XCTAssertEqual(viewModel.snackBarText, L10n.ScheduledMessages.Snackbar.stillSending)
-        XCTAssertTrue(viewModel.snackBarShowsSpinner)
-        XCTAssertNil(viewModel.snackBarIcon)
-
-        viewModel.snackBarText = nil
-
-        XCTAssertFalse(viewModel.snackBarShowsSpinner)
-    }
-
-    func test_delete_whenTheMessageWasAlreadySent_showsTheAlreadySentSnackBar() {
-        delete(.mock(id: "scheduled"), completingWith: ClientError.ScheduledMessageAlreadySent(id: "scheduled"))
-
-        XCTAssertEqual(viewModel.snackBarText, L10n.ScheduledMessages.Snackbar.alreadySent)
-        XCTAssertFalse(viewModel.snackBarShowsSpinner)
-        XCTAssertNil(viewModel.snackBarIcon)
     }
 
     func test_delete_whenTheMessageWasDeletedElsewhere_showsNothing() {
