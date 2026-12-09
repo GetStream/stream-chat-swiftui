@@ -25,7 +25,7 @@
       "location" : "https://github.com/GetStream/stream-chat-swift.git",
       "state" : {
         "branch" : "scheduled-messages-instant-delete",
-        "revision" : "1e76f812bd1fdb2c71af3dc09ed8ac7be4e9e1c7"
+        "revision" : "a9ff9d86cd4f968c80d8e15fa848b3fc394c5ab8"
       }
     },
     {
