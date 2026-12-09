@@ -3299,6 +3299,159 @@ import XCTest
         XCTAssertNil(editedScheduledMessage.value)
     }
 
+    func test_saveEditedScheduledMessage_ofAMessageTheServerFailedToSend_schedulesANewMessageThenDeletesTheFailedOne() {
+        let channelController = makeScheduledMessageSpyChannelController()
+        let user = ChatUser.mock(id: "user", name: "Anna")
+        let (viewModel, editedScheduledMessage) = makeScheduledEditViewModel(
+            scheduledMessage: .mock(
+                id: "failed",
+                message: .mock(text: "Hello", extraData: ["key": .string("value")], isSilent: true),
+                quotedMessageId: "quoted",
+                status: .failed,
+                failure: .serverFailedPublishing(.init(reason: .channelFrozen))
+            ),
+            channelController: channelController
+        )
+        viewModel.fillEditedScheduledMessage()
+        viewModel.text = "Edited @Anna"
+        viewModel.mentionedUsers = [user]
+        let date = Date().addingTimeInterval(3600)
+
+        viewModel.saveEditedScheduledMessage(scheduledAt: date)
+
+        XCTAssertEqual(channelController.updateScheduledMessageCallCount, 0)
+        XCTAssertEqual(channelController.scheduleMessageCallCount, 1)
+        XCTAssertEqual(channelController.scheduleMessage_text, "Edited @Anna")
+        XCTAssertEqual(channelController.scheduleMessage_scheduledAt, date)
+        XCTAssertEqual(channelController.scheduleMessage_silent, true)
+        XCTAssertEqual(channelController.scheduleMessage_quotedMessageId, "quoted")
+        XCTAssertEqual(channelController.scheduleMessage_mentionedUserIds, ["user"])
+        XCTAssertEqual(channelController.scheduleMessage_extraData, ["key": .string("value")])
+        XCTAssertNil(channelController.deleteScheduledMessage_id)
+
+        channelController.scheduleMessage_completion?(.success(.mock(id: "new")))
+
+        XCTAssertEqual(channelController.deleteScheduledMessage_id, "failed")
+        XCTAssertNil(editedScheduledMessage.value)
+    }
+
+    func test_saveEditedScheduledMessage_whenTheEditWasRejectedAsNotEditable_schedulesANewMessage() {
+        let channelController = makeScheduledMessageSpyChannelController()
+        let (viewModel, _) = makeScheduledEditViewModel(
+            scheduledMessage: .mock(
+                id: "failed",
+                message: .mock(text: "Hello"),
+                status: .failed,
+                failure: .serverRejectedScheduling(.init(reason: .scheduledMessageNotEditable, message: "Not editable"))
+            ),
+            channelController: channelController
+        )
+        viewModel.fillEditedScheduledMessage()
+
+        viewModel.saveEditedScheduledMessage(scheduledAt: Date().addingTimeInterval(3600))
+        channelController.scheduleMessage_completion?(.success(.mock(id: "new")))
+
+        XCTAssertEqual(channelController.updateScheduledMessageCallCount, 0)
+        XCTAssertEqual(channelController.scheduleMessageCallCount, 1)
+        XCTAssertEqual(channelController.deleteScheduledMessage_id, "failed")
+    }
+
+    func test_saveEditedScheduledMessage_ofAFailedReply_schedulesANewReply() {
+        let channelController = makeScheduledMessageSpyChannelController()
+        let messageController = makeScheduleReplyController()
+        let (viewModel, editedScheduledMessage) = makeScheduledEditViewModel(
+            scheduledMessage: .mock(
+                id: "failed",
+                message: .mock(text: "Hello", showReplyInChannel: true),
+                status: .failed,
+                failure: .serverFailedPublishing(.init(reason: .channelFrozen))
+            ),
+            channelController: channelController,
+            messageController: messageController
+        )
+        viewModel.fillEditedScheduledMessage()
+        let date = Date().addingTimeInterval(3600)
+
+        viewModel.saveEditedScheduledMessage(scheduledAt: date)
+
+        XCTAssertEqual(messageController.updateScheduledReplyCallCount, 0)
+        XCTAssertEqual(messageController.scheduleReplyCallCount, 1)
+        XCTAssertEqual(messageController.scheduleReply_text, "Hello")
+        XCTAssertEqual(messageController.scheduleReply_showReplyInChannel, true)
+        XCTAssertEqual(messageController.scheduleReply_scheduledAt, date)
+
+        messageController.scheduleReply_completion?(.success(.mock(id: "new")))
+
+        XCTAssertEqual(channelController.deleteScheduledMessage_id, "failed")
+        XCTAssertNil(editedScheduledMessage.value)
+    }
+
+    func test_saveEditedScheduledMessage_whenSchedulingTheNewMessageFails_keepsTheFailedMessageAndTheEdit() {
+        let channelController = makeScheduledMessageSpyChannelController()
+        let (viewModel, editedScheduledMessage) = makeScheduledEditViewModel(
+            scheduledMessage: .mock(
+                id: "failed",
+                message: .mock(text: "Hello"),
+                status: .failed,
+                failure: .serverFailedPublishing(.init(reason: .channelFrozen))
+            ),
+            channelController: channelController
+        )
+        viewModel.fillEditedScheduledMessage()
+        viewModel.text = "Edited"
+
+        viewModel.saveEditedScheduledMessage(scheduledAt: Date().addingTimeInterval(3600))
+        channelController.scheduleMessage_completion?(.failure(ClientError.ScheduledMessagesChannelLimitReached(limit: 1)))
+
+        XCTAssertNil(channelController.deleteScheduledMessage_id)
+        XCTAssertEqual(editedScheduledMessage.value?.id, "failed")
+        XCTAssertEqual(viewModel.text, "Edited")
+        XCTAssertFalse(viewModel.isSendingMessage)
+        XCTAssertEqual(viewModel.snackBarText, L10n.ScheduledMessages.Failure.channelLimit)
+    }
+
+    func test_saveEditedScheduledMessage_whenDeletingTheFailedMessageFails_endsTheEditWithoutAnError() {
+        let channelController = makeScheduledMessageSpyChannelController()
+        let (viewModel, editedScheduledMessage) = makeScheduledEditViewModel(
+            scheduledMessage: .mock(
+                id: "failed",
+                message: .mock(text: "Hello"),
+                status: .failed,
+                failure: .serverFailedPublishing(.init(reason: .channelFrozen))
+            ),
+            channelController: channelController
+        )
+        viewModel.fillEditedScheduledMessage()
+
+        viewModel.saveEditedScheduledMessage(scheduledAt: Date().addingTimeInterval(3600))
+        channelController.scheduleMessage_completion?(.success(.mock(id: "new")))
+        channelController.deleteScheduledMessage_completion?(ClientError("Offline"))
+
+        XCTAssertNil(editedScheduledMessage.value)
+        XCTAssertNil(viewModel.snackBarText)
+    }
+
+    func test_saveEditedScheduledMessage_ofAMessageWhoseEditTheServerRejected_updatesIt() {
+        let channelController = makeScheduledMessageSpyChannelController()
+        let (viewModel, _) = makeScheduledEditViewModel(
+            scheduledMessage: .mock(
+                id: "failed",
+                message: .mock(text: "Hello"),
+                scheduledAt: Date().addingTimeInterval(3600),
+                status: .failed,
+                failure: .serverRejectedScheduling(.init(reason: .scheduledLimitChannel, message: "Limit"))
+            ),
+            channelController: channelController
+        )
+        viewModel.fillEditedScheduledMessage()
+
+        viewModel.saveEditedScheduledMessage()
+
+        XCTAssertEqual(channelController.updateScheduledMessageCallCount, 1)
+        XCTAssertEqual(channelController.updateScheduledMessage_id, "failed")
+        XCTAssertEqual(channelController.scheduleMessageCallCount, 0)
+    }
+
     func test_editedScheduledMessageAsMessage_isTheMessageAndEndsTheEditWhenCleared() {
         let (viewModel, box) = makeScheduledEditViewModel()
 
@@ -3408,6 +3561,14 @@ import XCTest
         viewModel.attachmentsConverter = SynchronousAttachmentsConverter()
         viewModel.editedScheduledMessage = Binding(get: { box.value }, set: { box.value = $0 })
         return (viewModel, box)
+    }
+
+    private func makeScheduledMessageSpyChannelController() -> ScheduledMessageSpyChannelController {
+        ScheduledMessageSpyChannelController(
+            channelQuery: ChannelQuery(cid: .unique),
+            channelListQuery: nil,
+            client: chatClient
+        )
     }
 
     private func makeScheduleReplyController() -> ChatMessageController_Mock {
@@ -3652,6 +3813,43 @@ private final class DeferredScheduledUsageChannelController: ChatChannelControll
 
     override func scheduledMessagesUsage(completion: @escaping @MainActor (Result<ScheduledMessagesUsage, Error>) -> Void) {
         usageCompletion = completion
+    }
+}
+
+private final class ScheduledMessageSpyChannelController: ChatChannelController_Mock, @unchecked Sendable {
+    var scheduleMessage_silent: Bool?
+    var scheduleMessage_mentionedUserIds: [UserId]?
+    var scheduleMessage_quotedMessageId: MessageId?
+    var scheduleMessage_extraData: [String: RawJSON]?
+    var deleteScheduledMessage_id: String?
+    var deleteScheduledMessage_completion: (@MainActor (Error?) -> Void)?
+
+    override func scheduleMessage(
+        messageId: MessageId? = nil,
+        text: String,
+        silent: Bool = false,
+        attachments: [AnyAttachmentPayload] = [],
+        mentionedUserIds: [UserId] = [],
+        mentionedHere: Bool = false,
+        mentionedChannel: Bool = false,
+        mentionedGroupIds: [String] = [],
+        mentionedRoles: [String] = [],
+        quotedMessageId: MessageId? = nil,
+        skipPush: Bool = false,
+        scheduledAt: Date,
+        extraData: [String: RawJSON] = [:],
+        completion: (@MainActor (Result<ScheduledMessage, Error>) -> Void)? = nil
+    ) {
+        scheduleMessage_silent = silent
+        scheduleMessage_mentionedUserIds = mentionedUserIds
+        scheduleMessage_quotedMessageId = quotedMessageId
+        scheduleMessage_extraData = extraData
+        super.scheduleMessage(text: text, scheduledAt: scheduledAt, completion: completion)
+    }
+
+    override func deleteScheduledMessage(id: String, completion: (@MainActor (Error?) -> Void)? = nil) {
+        deleteScheduledMessage_id = id
+        deleteScheduledMessage_completion = completion
     }
 }
 

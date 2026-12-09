@@ -270,9 +270,10 @@ extension MessageComposerViewModel {
     /// on the device stays open with the reason in the snack bar.
     ///
     /// A message the server failed to send, or a failed one whose time has passed, needs a new time, so without
-    /// `scheduledAt` the view for picking one opens instead. Its time is kept otherwise. Changes the server fails to save
-    /// show the message as failed in the scheduled message list. A message that was already sent or deleted meanwhile is
-    /// removed from it.
+    /// `scheduledAt` the view for picking one opens instead. Its time is kept otherwise. The server can't change a message
+    /// it failed to send, so it is scheduled again as a new message, and the failed one is deleted. Changes the server
+    /// fails to save show the message as failed in the scheduled message list. A message that was already sent or deleted
+    /// meanwhile is removed from it.
     public func saveEditedScheduledMessage(scheduledAt: Date? = nil) {
         guard let scheduledMessage = editedScheduledMessage?.wrappedValue,
               canSaveEditedScheduledMessage else {
@@ -301,8 +302,7 @@ extension MessageComposerViewModel {
 
     private func needsNewScheduledTime(_ message: ScheduledMessage) -> Bool {
         guard message.status == .failed else { return false }
-        if case .serverFailedPublishing = message.failure { return true }
-        return message.scheduledAt <= Date()
+        return message.needsNewScheduledMessage || message.scheduledAt <= Date()
     }
 
     private func updateEditedScheduledMessage(_ scheduledMessage: ScheduledMessage, scheduledAt: Date?) {
@@ -327,6 +327,19 @@ extension MessageComposerViewModel {
             case let .failure(error):
                 failScheduling(error)
             }
+        }
+        if scheduledMessage.needsNewScheduledMessage {
+            scheduleNewMessage(
+                replacing: scheduledMessage,
+                attachments: attachments,
+                scheduledAt: scheduledAt ?? scheduledMessage.scheduledAt
+            ) { [weak self] result in
+                completion(result)
+                guard case .success = result else { return }
+                // The edit is saved as the new message, so a failed delete leaves the failed one to be deleted from the list.
+                self?.channelController.deleteScheduledMessage(id: scheduledMessage.id)
+            }
+            return
         }
         if let messageController {
             messageController.updateScheduledReply(
@@ -364,6 +377,47 @@ extension MessageComposerViewModel {
         }
     }
 
+    private func scheduleNewMessage(
+        replacing scheduledMessage: ScheduledMessage,
+        attachments: [AnyAttachmentPayload],
+        scheduledAt: Date,
+        completion: @escaping @MainActor (Result<ScheduledMessage, Error>) -> Void
+    ) {
+        let message = scheduledMessage.message
+        if let messageController {
+            messageController.scheduleReply(
+                text: messageText,
+                attachments: attachments,
+                mentionedUserIds: mentionedUsers.map(\.id),
+                mentionedHere: mentionsHere,
+                mentionedChannel: mentionsChannel,
+                mentionedGroupIds: mentionedGroups.map(\.id),
+                mentionedRoles: Array(mentionedRoles),
+                showReplyInChannel: showReplyInChannel,
+                silent: message.isSilent,
+                quotedMessageId: scheduledMessage.quotedMessageId,
+                scheduledAt: scheduledAt,
+                extraData: message.extraData,
+                completion: completion
+            )
+        } else {
+            channelController.scheduleMessage(
+                text: messageText,
+                silent: message.isSilent,
+                attachments: attachments,
+                mentionedUserIds: mentionedUsers.map(\.id),
+                mentionedHere: mentionsHere,
+                mentionedChannel: mentionsChannel,
+                mentionedGroupIds: mentionedGroups.map(\.id),
+                mentionedRoles: Array(mentionedRoles),
+                quotedMessageId: scheduledMessage.quotedMessageId,
+                scheduledAt: scheduledAt,
+                extraData: message.extraData,
+                completion: completion
+            )
+        }
+    }
+
     private func editedScheduledMessageEventReceived(_ event: any Event, id: String) {
         switch event {
         case let event as ScheduledMessageSentEvent where event.scheduledMessage.id == id:
@@ -383,6 +437,20 @@ extension MessageComposerViewModel {
             editedScheduledMessage?.wrappedValue = event.scheduledMessage
         default:
             break
+        }
+    }
+}
+
+extension ScheduledMessage {
+    // The server can't change a message it failed to send, so it is scheduled again as a new message.
+    var needsNewScheduledMessage: Bool {
+        switch failure {
+        case .serverFailedPublishing:
+            true
+        case let .serverRejectedScheduling(rejection):
+            rejection.reason == .scheduledMessageNotEditable
+        default:
+            false
         }
     }
 }
