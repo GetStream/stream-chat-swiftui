@@ -8,8 +8,9 @@ require 'xcodeproj'
 import 'Sonarfile'
 import 'Allurefile'
 
-xcode_version = ENV['XCODE_VERSION'] || '26.3'
+xcode_version = ENV['XCODE_VERSION'] || '26.6'
 xcode_project = 'StreamChatSwiftUI.xcodeproj'
+package_resolved = "#{xcode_project}/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
 sdk_names = ['StreamChatSwiftUI']
 github_repo = ENV['GITHUB_REPOSITORY'] || 'GetStream/stream-chat-swiftui'
 derived_data_path = 'derived_data'
@@ -36,8 +37,26 @@ before_all do |lane|
   if is_ci
     setup_ci
     setup_git_config
-    select_xcode(version: xcode_version) unless lanes_without_xcode.include?(lane)
+    unless lanes_without_xcode.include?(lane)
+      select_xcode(version: xcode_version)
+      wait_for_simulator_runtime
+    end
   end
+end
+
+# The CI image remounts the iOS 26.5 runtime on first simulator use.
+# Simulator lookups and asset catalog builds fail until that ends.
+# ponytail: waits up to 90s for the remount marker. Remove this once the
+# image ships with the runtime already remounted.
+private_lane :wait_for_simulator_runtime do
+  sh('xcrun simctl list devices > /dev/null')
+  remounted = 45.times.any? do
+    next true if sh('xcrun simctl runtime list', log: false).include?('Cryptex Mount Preferred')
+
+    sleep(2)
+    false
+  end
+  UI.important('Runtime remount marker not seen after 90s. This wait may no longer be needed.') unless remounted
 end
 
 after_all do |lane|
@@ -160,6 +179,8 @@ lane :update_stream_chat do |options|
     requirement = /(stream-chat-swift\.git";\s*requirement = \{)[^}]*\n(\s*)\};/
     UI.user_error!("Could not find the StreamChat package reference in #{file}") unless content.match?(requirement)
     File.write(file, content.sub(requirement) { "#{$1}\n#{$2}\tkind = upToNextMajorVersion;\n#{$2}\tminimumVersion = #{version};\n#{$2}};" })
+
+    sh('xcodebuild -resolvePackageDependencies -project StreamChatSwiftUI.xcodeproj')
   end
 
   pr_create(
@@ -251,7 +272,7 @@ lane :test_ui do |options|
   end
 end
 
-lane :build_test_app_and_frameworks do
+lane :build_test_app_and_frameworks do |options|
   scan(
     project: xcode_project,
     scheme: 'StreamChatSwiftUITestsApp',
@@ -261,6 +282,8 @@ lane :build_test_app_and_frameworks do
     cloned_source_packages_path: source_packages_path,
     clean: is_localhost,
     build_for_testing: true,
+    # Scan's default simulator lookup fails with Xcode 26.6.
+    devices: options[:device],
     xcodebuild_formatter: xcodebuild_formatter
   )
 end
@@ -565,7 +588,7 @@ lane :record_snapshots_locally do
     scheme: 'StreamChatSwiftUI',
     testplan: 'StreamChatSwiftUI',
     configuration: 'Debug',
-    devices: ['iPhone 17 Pro (26.2)'],
+    devices: ['iPhone 17 Pro (26.5)'],
     fail_build: false
   )
 end
@@ -585,11 +608,11 @@ end
 lane :impact_analysis do
   {
     e2e: {
-      sources: ['Sources', 'DemoAppSwiftUI', 'StreamChatSwiftUITestsAppTests', 'StreamChatSwiftUITestsApp', 'Package.swift'],
+      sources: ['Sources', 'DemoAppSwiftUI', 'StreamChatSwiftUITestsAppTests', 'StreamChatSwiftUITestsApp', 'Package.swift', package_resolved],
       checks: ['Test E2E UI (Debug) Result']
     },
     ui: {
-      sources: ['Sources', 'StreamChatSwiftUITests', 'Package.swift'],
+      sources: ['Sources', 'StreamChatSwiftUITests', 'Package.swift', package_resolved],
       checks: ['Test SwiftUI (Debug)', 'Build SDKs (Old Xcode)']
     },
     sample_apps: {
@@ -636,6 +659,33 @@ lane :copyright do
   pr_create(
     title: '[CI] Update Copyright',
     head_branch: "ci/update-copyright-#{Time.now.to_i}"
+  )
+end
+
+desc 'Updates the packages pinned in the Xcode project to the newest versions their requirements allow'
+lane :update_package_resolved do
+  head_branch_prefix = 'ci/update-package-resolved-'
+  if is_ci
+    pulls = github_api(api_bearer: ENV.fetch('GITHUB_TOKEN'), path: "/repos/#{github_repo}/pulls?state=open&per_page=100")[:json]
+    if pulls.any? { |pull| pull['head']['ref'].start_with?(head_branch_prefix) }
+      UI.important('A pull request that updates Package.resolved is already open.')
+      next
+    end
+  end
+
+  # Empty directories, so that no cached checkout hides a new release.
+  Dir.mktmpdir do |dir|
+    Dir.chdir('..') do
+      FileUtils.rm_f(package_resolved)
+      sh("xcodebuild -resolvePackageDependencies -project #{xcode_project} -clonedSourcePackagesDirPath #{dir}/sources -packageCachePath #{dir}/cache")
+    end
+  end
+  next unless is_ci
+
+  pr_create(
+    title: '[CI] Update Package.resolved',
+    head_branch: "#{head_branch_prefix}#{Time.now.to_i}",
+    git_add: package_resolved
   )
 end
 
