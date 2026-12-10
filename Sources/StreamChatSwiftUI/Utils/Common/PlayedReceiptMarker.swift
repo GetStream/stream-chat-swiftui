@@ -4,6 +4,11 @@
 
 import StreamChat
 
+// Coordinates sending `.played` marks across voice recordings, audio files, and the media viewer.
+//
+// Held on `Utils` rather than `ChatMessageController` (which is created per call) so `markedMessageIds`
+// can deduplicate in-flight requests and replays across screens — including gallery videos whose message
+// is not cached locally — while still resetting when `StreamChat`/`Utils` is recreated.
 @MainActor final class PlayedReceiptMarker {
     @Injected(\.chatClient) private var chatClient
 
