@@ -69,17 +69,25 @@ import StreamChat
         }
     }
 
+    private var dataStore: DataStore {
+        ClientDataStoreProvider(client: chatClient).dataStore
+    }
+
     private func channel(for cid: ChannelId) -> ChatChannel? {
         if let channelProvider {
             return channelProvider(cid)
         }
-        return chatClient.channelController(for: cid).channel
+        return dataStore.channel(cid: cid)
     }
 
     private func message(cid: ChannelId, messageId: MessageId) -> ChatMessage? {
         if let messageProvider {
             return messageProvider(cid, messageId)
         }
-        return chatClient.messageController(cid: cid, messageId: messageId).message
+        return dataStore.message(id: messageId)
     }
+}
+
+private struct ClientDataStoreProvider: DataStoreProvider {
+    let client: ChatClient
 }
