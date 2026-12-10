@@ -73,6 +73,12 @@ public protocol Styles {
     /// Returns a view modifier applied to toolbar confirm action buttons.
     func makeToolbarConfirmActionModifier(options: ToolbarConfirmActionModifierOptions) -> ToolbarConfirmActionViewModifier
 
+    associatedtype ScheduledMessageComposerContainerModifier: ViewModifier
+    /// Returns a view modifier that shows the composer views for scheduling a message with a navigation bar, as tall as their content.
+    func makeScheduledMessageComposerContainerModifier(
+        options: ScheduledMessageComposerContainerModifierOptions
+    ) -> ScheduledMessageComposerContainerModifier
+
     associatedtype SearchableModifierType: ViewModifier
     /// Returns a view modifier that adds search functionality to a view.
     ///
@@ -134,6 +140,12 @@ extension Styles {
     
     public func makeToolbarConfirmActionModifier(options: ToolbarConfirmActionModifierOptions) -> some ViewModifier {
         DefaultToolbarConfirmActionModifier()
+    }
+
+    public func makeScheduledMessageComposerContainerModifier(
+        options: ScheduledMessageComposerContainerModifierOptions
+    ) -> some ViewModifier {
+        DefaultScheduledMessageComposerContainerModifier()
     }
 
     public func makeSearchableModifier(options: SearchableModifierOptions) -> some ViewModifier {
@@ -241,6 +253,20 @@ public class ScrollToBottomButtonModifierOptions {
 
 public class ToolbarConfirmActionModifierOptions {
     public init() {}
+}
+
+/// Options for creating the view modifier of the composer views for scheduling a message.
+public final class ScheduledMessageComposerContainerModifierOptions {
+    /// Creates the options.
+    public init() {}
+}
+
+struct DefaultScheduledMessageComposerContainerModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        NavigationContainerView {
+            content.fittingSheetHeight()
+        }
+    }
 }
 
 /// Options for styling the view that wraps a message's attachment stack.

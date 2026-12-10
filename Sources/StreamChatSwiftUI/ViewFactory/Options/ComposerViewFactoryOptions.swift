@@ -293,6 +293,89 @@ public final class SendMessageButtonOptions: Sendable {
     }
 }
 
+// MARK: - Schedule Message Options
+
+/// Options for creating the scheduled message composer actions view.
+public final class ScheduledMessageComposerActionsViewOptions: Sendable {
+    /// The channel the message is scheduled in.
+    public let channel: ChatChannel
+    /// The scheduled message usage, when available.
+    public let usage: ScheduledMessagesUsage?
+    /// The actions to pick from.
+    public let actions: [ScheduledMessageComposerAction]
+    /// Dismisses the view.
+    public let onDismiss: @MainActor () -> Void
+
+    public init(
+        channel: ChatChannel,
+        usage: ScheduledMessagesUsage?,
+        actions: [ScheduledMessageComposerAction],
+        onDismiss: @escaping @MainActor () -> Void
+    ) {
+        self.channel = channel
+        self.usage = usage
+        self.actions = actions
+        self.onDismiss = onDismiss
+    }
+}
+
+/// The preview of the message shown in the scheduled message custom time view.
+public struct ScheduledMessagePreview: Sendable {
+    /// The title, for example "Message to General".
+    public let title: String
+    /// The text of the message, or a description of its attachments.
+    public let subtitle: String
+    /// The icon in front of the subtitle, which tells the type of the attachments.
+    public let icon: MessageAttachmentPreviewIcon?
+    /// The thumbnail of the attachment.
+    public let thumbnail: MessageAttachmentPreviewThumbnail?
+
+    public init(
+        title: String,
+        subtitle: String,
+        icon: MessageAttachmentPreviewIcon? = nil,
+        thumbnail: MessageAttachmentPreviewThumbnail? = nil
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        self.icon = icon
+        self.thumbnail = thumbnail
+    }
+}
+
+/// Options for creating the scheduled message custom time view.
+public final class ScheduledMessageCustomTimeViewOptions: Sendable {
+    /// The controller of the channel the message is scheduled in. The config of its channel has the earliest and the
+    /// latest time.
+    public let channelController: ChatChannelController
+    /// How many scheduled messages the current user has, and the limits of the app.
+    public let usage: ScheduledMessagesUsage?
+    /// The preview of the message.
+    public let preview: ScheduledMessagePreview
+    /// The scheduled message to reschedule. When `nil`, a new message is scheduled.
+    public let scheduledMessage: ScheduledMessage?
+    /// Schedules the message at the given date and dismisses the view, without waiting for the server.
+    public let onSchedule: @MainActor (Date) -> Void
+    /// Dismisses the view.
+    public let onDismiss: @MainActor () -> Void
+
+    public init(
+        channelController: ChatChannelController,
+        usage: ScheduledMessagesUsage?,
+        preview: ScheduledMessagePreview,
+        scheduledMessage: ScheduledMessage? = nil,
+        onSchedule: @escaping @MainActor (Date) -> Void,
+        onDismiss: @escaping @MainActor () -> Void
+    ) {
+        self.channelController = channelController
+        self.usage = usage
+        self.preview = preview
+        self.scheduledMessage = scheduledMessage
+        self.onSchedule = onSchedule
+        self.onDismiss = onDismiss
+    }
+}
+
 public final class ConfirmEditButtonOptions: Sendable {
     /// Whether the confirm edit button is enabled.
     public let enabled: Bool

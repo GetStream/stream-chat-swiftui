@@ -610,6 +610,33 @@ extension ViewFactory {
         )
     }
     
+    public func makeScheduledMessageComposerActionsView(
+        options: ScheduledMessageComposerActionsViewOptions
+    ) -> some View {
+        ScheduledMessageComposerActionsView(
+            factory: self,
+            actions: options.actions,
+            usage: options.usage,
+            onDismiss: options.onDismiss
+        )
+    }
+
+    public func makeScheduledMessageCustomTimeView(
+        options: ScheduledMessageCustomTimeViewOptions
+    ) -> some View {
+        ScheduledMessageCustomTimeView(
+            factory: self,
+            viewModel: ScheduledMessageCustomTimeViewModel(
+                channelController: options.channelController,
+                usage: options.usage,
+                scheduledMessage: options.scheduledMessage,
+                onSchedule: options.onSchedule
+            ),
+            preview: options.preview,
+            onDismiss: options.onDismiss
+        )
+    }
+
     public func makeComposerVoiceRecordingInputView(
         options: ComposerVoiceRecordingInputViewOptions
     ) -> some View {

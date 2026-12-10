@@ -574,6 +574,10 @@ internal enum L10n {
     internal enum ScheduleMessage {
       /// Custom time
       internal static var customTime: String { L10n.tr("Localizable", "composer.schedule-message.custom-time") }
+      /// You've reached your limit of %d scheduled messages.
+      internal static func limitNotice(_ p1: Int) -> String {
+        return L10n.tr("Localizable", "composer.schedule-message.limit-notice", p1)
+      }
       /// Limit reached (%d max)
       internal static func limitReached(_ p1: Int) -> String {
         return L10n.tr("Localizable", "composer.schedule-message.limit-reached", p1)
@@ -1221,6 +1225,12 @@ internal enum L10n {
       internal static var reschedule: String { L10n.tr("Localizable", "scheduled-messages.actions.reschedule") }
       /// Send now
       internal static var sendNow: String { L10n.tr("Localizable", "scheduled-messages.actions.send-now") }
+    }
+    internal enum Date {
+      /// %@ at %@
+      internal static func dayAtTime(_ p1: Any, _ p2: Any) -> String {
+        return L10n.tr("Localizable", "scheduled-messages.date.day-at-time", String(describing: p1), String(describing: p2))
+      }
     }
     internal enum DeleteConfirmation {
       /// This message to %@ won't be sent. This can't be undone.

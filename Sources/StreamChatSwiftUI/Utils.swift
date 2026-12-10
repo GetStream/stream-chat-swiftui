@@ -81,6 +81,7 @@ import StreamChatCommonUI
     let channelPlaceholderAvatarUsersCache = ChannelPlaceholderAvatarUsersCache()
     let videoAttachmentDiskCache: StreamVideoCache?
     var messageListDateUtils: MessageListDateUtils
+    var scheduledMessageDateFormatter = ScheduledMessageDateFormatter()
     var channelControllerFactory = ChannelControllerFactory()
     
     var _audioPlayer: AudioPlaying?

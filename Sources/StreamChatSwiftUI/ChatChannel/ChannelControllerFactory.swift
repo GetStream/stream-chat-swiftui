@@ -12,14 +12,17 @@ import SwiftUI
     var currentChannelController: ChatChannelController?
     private var messageControllers = [String: ChatMessageController]()
 
-    /// Creates a channel controller with the provided channel id.
+    /// Creates a channel controller with the provided channel id. The channel loads with the current user's scheduled
+    /// messages in it.
     /// - Parameter channelId: the channel's id.
     /// - Returns: `ChatChannelController`
     func makeChannelController(for channelId: ChannelId) -> ChatChannelController {
         if let currentChannelController, channelId == currentChannelController.cid {
             return currentChannelController
         }
-        let controller = chatClient.channelController(for: channelId)
+        var channelQuery = ChannelQuery(cid: channelId)
+        channelQuery.includeScheduledMessages = true
+        let controller = chatClient.channelController(for: channelQuery)
         currentChannelController = controller
         return controller
     }

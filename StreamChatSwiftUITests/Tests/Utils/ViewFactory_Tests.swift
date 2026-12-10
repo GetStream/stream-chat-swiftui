@@ -196,6 +196,19 @@ import XCTest
         XCTAssert(modifier is DefaultMessageAttachmentItemViewModifier)
     }
 
+    func test_styles_makeScheduledMessageComposerContainerModifier() {
+        // Given
+        let styles = RegularStyles()
+
+        // When
+        let modifier = styles.makeScheduledMessageComposerContainerModifier(
+            options: ScheduledMessageComposerContainerModifierOptions()
+        )
+
+        // Then
+        XCTAssert(modifier is DefaultScheduledMessageComposerContainerModifier)
+    }
+
     func test_viewFactory_makeImageAttachmentView() {
         // Given
         let viewFactory = DefaultViewFactory.shared
@@ -1182,6 +1195,43 @@ import XCTest
 
         // Then
         XCTAssert(view is AttachmentTextView<DefaultViewFactory>)
+    }
+
+    func test_viewFactory_makeScheduledMessageComposerActionsView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeScheduledMessageComposerActionsView(
+            options: ScheduledMessageComposerActionsViewOptions(
+                channel: .mockDMChannel(),
+                usage: nil,
+                actions: [],
+                onDismiss: {}
+            )
+        )
+
+        // Then
+        XCTAssert(String(describing: type(of: view)).contains("ScheduledMessageComposerActionsView"))
+    }
+
+    func test_viewFactory_makeScheduledMessageCustomTimeView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeScheduledMessageCustomTimeView(
+            options: ScheduledMessageCustomTimeViewOptions(
+                channelController: chatClient.channelController(for: .unique),
+                usage: nil,
+                preview: ScheduledMessagePreview(title: "Message to General", subtitle: "Hello"),
+                onSchedule: { _ in },
+                onDismiss: {}
+            )
+        )
+
+        // Then
+        XCTAssert(String(describing: type(of: view)).contains("ScheduledMessageCustomTimeView"))
     }
 
     func test_viewFactory_makeReactionsDetailView() {
