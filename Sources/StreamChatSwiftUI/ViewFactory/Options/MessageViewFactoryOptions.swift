@@ -189,14 +189,10 @@ public final class MessageDateViewOptions: Sendable {
     public let message: ChatMessage
     /// When true, the `textOnAccent` color is used instead of the default darker text color.
     public let usesInvertedStyle: Bool
-    /// Whether the date is followed by the edited label when the message was edited. It is `false` for the
-    /// current user's messages, which show the edited label before the read indicator.
-    public let showsEditedLabel: Bool
     
-    public init(message: ChatMessage, usesInvertedStyle: Bool = false, showsEditedLabel: Bool = true) {
+    public init(message: ChatMessage, usesInvertedStyle: Bool = false) {
         self.message = message
         self.usesInvertedStyle = usesInvertedStyle
-        self.showsEditedLabel = showsEditedLabel
     }
 }
 

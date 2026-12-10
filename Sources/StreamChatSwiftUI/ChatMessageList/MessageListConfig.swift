@@ -155,6 +155,13 @@ import SwiftUI
     /// A boolean value that determines whether the messages should start at the top
     /// of the list when there are few messages. By default it is `false`.
     public let shouldMessagesStartAtTheTop: Bool
+
+    func isEditedLabelShown(for message: ChatMessage) -> Bool {
+        isMessageEditedLabelEnabled
+            && !skipEditedMessageLabel(message)
+            && message.textUpdatedAt != nil
+            && !message.isDeleted
+    }
 }
 
 /// Contains information about the message paddings.

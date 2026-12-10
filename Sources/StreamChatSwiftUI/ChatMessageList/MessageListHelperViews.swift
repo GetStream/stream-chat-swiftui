@@ -73,11 +73,10 @@ struct MessageDateView: View {
     let message: ChatMessage
     /// When true, the `textOnAccent` color is used instead of the default darker text color.
     var usesInvertedStyle: Bool = false
-    var showsEditedLabel: Bool = true
     
     var text: String {
         var text = dateFormatter.string(from: message.createdAt)
-        if showsEditedLabel, MessageViewModel.isEditedLabelShown(for: message) {
+        if utils.messageListConfig.isEditedLabelShown(for: message) {
             text = text + " • " + L10n.Message.Cell.edited
         }
         return text

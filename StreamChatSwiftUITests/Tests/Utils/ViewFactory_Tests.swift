@@ -796,22 +796,6 @@ import XCTest
         XCTAssert(view is MessageDateView)
     }
 
-    func test_viewFactory_makeMessageDateView_whenEditedLabelIsOff_showsOnlyTheDate() throws {
-        // Given
-        let viewFactory = DefaultViewFactory.shared
-        let editedMessage = ChatMessage.mock(id: .unique, cid: .unique, text: "Edited", textUpdatedAt: .unique)
-
-        // When
-        let withLabel = viewFactory.makeMessageDateView(options: MessageDateViewOptions(message: editedMessage))
-        let withoutLabel = viewFactory.makeMessageDateView(
-            options: MessageDateViewOptions(message: editedMessage, showsEditedLabel: false)
-        )
-
-        // Then
-        XCTAssertTrue(try XCTUnwrap(withLabel as? MessageDateView).text.hasSuffix(L10n.Message.Cell.edited))
-        XCTAssertFalse(try XCTUnwrap(withoutLabel as? MessageDateView).text.contains(L10n.Message.Cell.edited))
-    }
-
     func test_viewFactory_makeMessageAuthorAndDateView() {
         // Given
         let viewFactory = DefaultViewFactory.shared

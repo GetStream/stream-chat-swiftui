@@ -276,11 +276,7 @@ extension ViewFactory {
     }
     
     public func makeMessageDateView(options: MessageDateViewOptions) -> some View {
-        MessageDateView(
-            message: options.message,
-            usesInvertedStyle: options.usesInvertedStyle,
-            showsEditedLabel: options.showsEditedLabel
-        )
+        MessageDateView(message: options.message, usesInvertedStyle: options.usesInvertedStyle)
     }
     
     public func makeMessageAuthorAndDateView(options: MessageAuthorAndDateViewOptions) -> some View {
