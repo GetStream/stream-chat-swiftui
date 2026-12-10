@@ -429,11 +429,23 @@
 "scheduled-messages.delete-confirmation.title" = "Delete scheduled message?";
 "scheduled-messages.error.message" = "Couldn't load scheduled messages";
 "scheduled-messages.error.retry" = "Try again";
-"scheduled-messages.failure.channel-limit" = "You've reached the limit of scheduled messages in this channel.";
+"scheduled-messages.failure.attachment-upload-failed" = "Couldn't upload attachment";
+"scheduled-messages.failure.banned" = "You can't send messages in this channel.";
+"scheduled-messages.failure.channel-deleted" = "This channel was deleted";
+"scheduled-messages.failure.channel-frozen" = "This channel is frozen.";
+"scheduled-messages.failure.channel-limit" ="You've reached the limit of scheduled messages in this channel.";
 "scheduled-messages.failure.command" = "Commands can't be scheduled";
+"scheduled-messages.failure.expired" = "Not sent: the service was delayed.";
 "scheduled-messages.failure.generic" = "Something went wrong. Try again";
+"scheduled-messages.failure.hook-rejected" = "Rejected by the app.";
+"scheduled-messages.failure.invalid-message" = "The message no longer meets the app's limits. Edit it.";
+"scheduled-messages.failure.moderation-blocked" = "Blocked by moderation.";
+"scheduled-messages.failure.no-permission" = "You're no longer allowed to post here.";
+"scheduled-messages.failure.pending-not-supported" = "This channel now needs approval. Schedule it again.";
 "scheduled-messages.failure.quote-deleted" = "The quoted message was deleted";
+"scheduled-messages.failure.request-failed" = "Couldn't send. Try again";
 "scheduled-messages.failure.too-far" = "That's further ahead than your app allows";
+"scheduled-messages.failure.too-soon" = "Pick a later time";
 "scheduled-messages.failure.user-limit" = "You've reached your limit of scheduled messages.";
 "scheduled-messages.item.reply-to" = "Reply to %1$@: %2$@";
 "scheduled-messages.item.send-at" = "Send %@";
@@ -444,6 +456,7 @@
 "scheduled-messages.no-content.title" = "No scheduled messages";
 "scheduled-messages.reschedule.title" = "Reschedule message";
 "scheduled-messages.snackbar.quote-deleted" = "Can't send now. The quote was deleted.";
+"scheduled-messages.snackbar.saved" = "Scheduled message saved";
 "scheduled-messages.snackbar.sent" = "Scheduled message sent";
 "scheduled-messages.snackbar.still-sending" = "Still sending. Try again in a moment.";
 

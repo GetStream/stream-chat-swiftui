@@ -1247,16 +1247,40 @@ internal enum L10n {
       internal static var retry: String { L10n.tr("Localizable", "scheduled-messages.error.retry") }
     }
     internal enum Failure {
+      /// Couldn't upload attachment
+      internal static var attachmentUploadFailed: String { L10n.tr("Localizable", "scheduled-messages.failure.attachment-upload-failed") }
+      /// You can't send messages in this channel.
+      internal static var banned: String { L10n.tr("Localizable", "scheduled-messages.failure.banned") }
+      /// This channel was deleted
+      internal static var channelDeleted: String { L10n.tr("Localizable", "scheduled-messages.failure.channel-deleted") }
+      /// This channel is frozen.
+      internal static var channelFrozen: String { L10n.tr("Localizable", "scheduled-messages.failure.channel-frozen") }
       /// You've reached the limit of scheduled messages in this channel.
       internal static var channelLimit: String { L10n.tr("Localizable", "scheduled-messages.failure.channel-limit") }
       /// Commands can't be scheduled
       internal static var command: String { L10n.tr("Localizable", "scheduled-messages.failure.command") }
+      /// Not sent: the service was delayed.
+      internal static var expired: String { L10n.tr("Localizable", "scheduled-messages.failure.expired") }
       /// Something went wrong. Try again
       internal static var generic: String { L10n.tr("Localizable", "scheduled-messages.failure.generic") }
+      /// Rejected by the app.
+      internal static var hookRejected: String { L10n.tr("Localizable", "scheduled-messages.failure.hook-rejected") }
+      /// The message no longer meets the app's limits. Edit it.
+      internal static var invalidMessage: String { L10n.tr("Localizable", "scheduled-messages.failure.invalid-message") }
+      /// Blocked by moderation.
+      internal static var moderationBlocked: String { L10n.tr("Localizable", "scheduled-messages.failure.moderation-blocked") }
+      /// You're no longer allowed to post here.
+      internal static var noPermission: String { L10n.tr("Localizable", "scheduled-messages.failure.no-permission") }
+      /// This channel now needs approval. Schedule it again.
+      internal static var pendingNotSupported: String { L10n.tr("Localizable", "scheduled-messages.failure.pending-not-supported") }
       /// The quoted message was deleted
       internal static var quoteDeleted: String { L10n.tr("Localizable", "scheduled-messages.failure.quote-deleted") }
+      /// Couldn't send. Try again
+      internal static var requestFailed: String { L10n.tr("Localizable", "scheduled-messages.failure.request-failed") }
       /// That's further ahead than your app allows
       internal static var tooFar: String { L10n.tr("Localizable", "scheduled-messages.failure.too-far") }
+      /// Pick a later time
+      internal static var tooSoon: String { L10n.tr("Localizable", "scheduled-messages.failure.too-soon") }
       /// You've reached your limit of scheduled messages.
       internal static var userLimit: String { L10n.tr("Localizable", "scheduled-messages.failure.user-limit") }
     }
@@ -1291,6 +1315,8 @@ internal enum L10n {
     internal enum Snackbar {
       /// Can't send now. The quote was deleted.
       internal static var quoteDeleted: String { L10n.tr("Localizable", "scheduled-messages.snackbar.quote-deleted") }
+      /// Scheduled message saved
+      internal static var saved: String { L10n.tr("Localizable", "scheduled-messages.snackbar.saved") }
       /// Scheduled message sent
       internal static var sent: String { L10n.tr("Localizable", "scheduled-messages.snackbar.sent") }
       /// Still sending. Try again in a moment.

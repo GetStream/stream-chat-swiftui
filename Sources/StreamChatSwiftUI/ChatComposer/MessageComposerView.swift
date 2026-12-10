@@ -43,6 +43,7 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
         quotedMessage: Binding<ChatMessage?>,
         editedMessage: Binding<ChatMessage?>,
         editedScheduledMessage: Binding<ScheduledMessage?> = .constant(nil),
+        didSaveScheduledMessage: (@MainActor () -> Void)? = nil,
         willSendMessage: @escaping () -> Void
     ) {
         factory = viewFactory
@@ -53,6 +54,7 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
                 messageController: messageController,
                 quotedMessage: quotedMessage,
                 editedMessage: editedMessage,
+                didSaveScheduledMessage: didSaveScheduledMessage,
                 willSendMessage: willSendMessage
             )
         )

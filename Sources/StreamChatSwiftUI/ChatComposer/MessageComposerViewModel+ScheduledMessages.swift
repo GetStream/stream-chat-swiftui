@@ -114,6 +114,7 @@ extension MessageComposerViewModel {
                 DispatchQueue.main.asyncAfter(deadline: .now() + Self.clearTextDelay) { [weak self] in
                     self?.quotedMessage?.wrappedValue = nil
                 }
+                didSaveScheduledMessage?()
             case let .failure(error):
                 failScheduling(error)
             }
@@ -324,6 +325,7 @@ extension MessageComposerViewModel {
             case .success:
                 clearInputData()
                 editedScheduledMessage?.wrappedValue = nil
+                didSaveScheduledMessage?()
             case let .failure(error):
                 failScheduling(error)
             }
@@ -437,20 +439,6 @@ extension MessageComposerViewModel {
             editedScheduledMessage?.wrappedValue = event.scheduledMessage
         default:
             break
-        }
-    }
-}
-
-extension ScheduledMessage {
-    // The server can't change a message it failed to send, so it is scheduled again as a new message.
-    var needsNewScheduledMessage: Bool {
-        switch failure {
-        case .serverFailedPublishing:
-            true
-        case let .serverRejectedScheduling(rejection):
-            rejection.reason == .scheduledMessageNotEditable
-        default:
-            false
         }
     }
 }

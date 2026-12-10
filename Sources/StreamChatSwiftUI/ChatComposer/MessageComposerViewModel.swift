@@ -194,6 +194,9 @@ import SwiftUI
     public var quotedMessage: Binding<ChatMessage?>?
     public var editedMessage: Binding<ChatMessage?>?
     public var willSendMessage: (() -> Void)?
+    /// Called after a scheduled message is saved on the device, when it is scheduled or its edit is saved. The server
+    /// gets it afterwards.
+    public var didSaveScheduledMessage: (@MainActor () -> Void)?
 
     /// When `true`, the next completed recording is automatically sent via `sendMessage()`.
     /// Set by `sendRecording()` and cleared once the send fires or an error occurs.
@@ -290,6 +293,7 @@ import SwiftUI
         eventsController: EventsController? = nil,
         quotedMessage: Binding<ChatMessage?>? = nil,
         editedMessage: Binding<ChatMessage?>? = nil,
+        didSaveScheduledMessage: (@MainActor () -> Void)? = nil,
         willSendMessage: (() -> Void)? = nil
     ) {
         self.channelController = channelController
@@ -297,6 +301,7 @@ import SwiftUI
         self.eventsController = eventsController ?? channelController.client.eventsController()
         self.quotedMessage = quotedMessage
         self.editedMessage = editedMessage
+        self.didSaveScheduledMessage = didSaveScheduledMessage
         self.willSendMessage = willSendMessage
 
         self.eventsController.delegate = self

@@ -500,6 +500,7 @@ extension ViewFactory {
             quotedMessage: options.quotedMessage,
             editedMessage: options.editedMessage,
             editedScheduledMessage: options.editedScheduledMessage,
+            didSaveScheduledMessage: options.didSaveScheduledMessage,
             willSendMessage: options.willSendMessage
         )
     }
@@ -1076,6 +1077,79 @@ extension ViewFactory {
             message: options.message,
             translationLanguage: options.translationLanguage
         )
+    }
+
+    // MARK: Scheduled Messages
+
+    public func makeScheduledMessageChannelAvatarView(options: ScheduledMessageChannelAvatarViewOptions) -> some View {
+        let channel = options.channel
+        // The current user is last, like in the avatar of a channel.
+        let members = channel.members.filter { $0.id != chatClient.currentUserId }
+            + channel.members.filter { $0.id == chatClient.currentUserId }
+        return ChannelAvatar(
+            url: channel.imageURL,
+            size: options.size,
+            stackedPlaceholders: members.map { ($0.imageURL, UserAvatar.initials(from: $0.name ?? "")) },
+            memberCount: channel.memberCount,
+            directMessageChannel: channel.isDirectMessageChannel
+        )
+    }
+
+    public func makeScheduledMessageListView(options: ScheduledMessageListViewOptions) -> some View {
+        ScheduledMessageListView(
+            viewFactory: self,
+            viewModel: options.channelController.cid.map { cid in
+                ViewModelsFactory.makeScheduledMessageListViewModel(
+                    scheduledMessageListController: options.channelController.client.scheduledMessageListController(
+                        query: .init(filter: .equal(.cid, to: cid))
+                    ),
+                    parentMessageId: options.parentMessageId
+                )
+            },
+            title: options.title,
+            embedInNavigationView: false
+        )
+    }
+
+    public func makeScheduledMessageListActionsView(options: ScheduledMessageListActionsViewOptions) -> some View {
+        ScheduledMessageListActionsView(factory: self, actions: options.actions)
+    }
+
+    public func makeEmptyScheduledMessagesView(options: EmptyScheduledMessagesViewOptions) -> some View {
+        EmptyContentView(
+            image: InjectedValues[\.images].noScheduledMessages,
+            title: L10n.ScheduledMessages.NoContent.title,
+            description: L10n.ScheduledMessages.NoContent.message
+        )
+        .accessibilityIdentifier("EmptyScheduledMessagesView")
+    }
+
+    public func makeScheduledMessageListDividerItem(options: ScheduledMessageListDividerItemOptions) -> some View {
+        Divider()
+            .overlay(Color(InjectedValues[\.colors].borderCoreSubtle))
+    }
+
+    public func makeScheduledMessageListErrorView(options: ScheduledMessageListErrorViewOptions) -> some View {
+        EmptyContentView(
+            image: InjectedValues[\.images].scheduledMessagesLoadError,
+            description: L10n.ScheduledMessages.Error.message,
+            action: .init(title: L10n.ScheduledMessages.Error.retry, action: options.onRetry)
+        )
+        .accessibilityIdentifier("ScheduledMessageListErrorView")
+    }
+
+    public func makeScheduledMessageListHeaderViewModifier(
+        options: ScheduledMessageListHeaderViewModifierOptions
+    ) -> some ViewModifier {
+        ChatThreadListHeaderViewModifier(title: options.title)
+    }
+
+    public func makeScheduledMessageListItem(options: ScheduledMessageListItemOptions) -> some View {
+        ScheduledMessageListItem(viewFactory: self, scheduledMessage: options.scheduledMessage, failureText: options.failureText)
+    }
+
+    public func makeScheduledMessageListLoadingView(options: ScheduledMessageListLoadingViewOptions) -> some View {
+        ScheduledMessageListLoadingView()
     }
 
     // MARK: - Deprecated

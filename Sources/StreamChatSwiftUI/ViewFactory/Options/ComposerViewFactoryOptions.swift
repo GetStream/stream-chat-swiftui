@@ -23,6 +23,8 @@ public final class MessageComposerViewTypeOptions: Sendable {
     /// A custom composer has to pass it to `MessageComposerView`. Otherwise editing from the scheduled message list
     /// opens a composer which sends the message right away.
     public let editedScheduledMessage: Binding<ScheduledMessage?>
+    /// Callback invoked after a scheduled message is saved on the device, when it is scheduled or its edit is saved.
+    public let didSaveScheduledMessage: (@MainActor () -> Void)?
     /// Callback invoked before a message is sent.
     public let willSendMessage: @MainActor () -> Void
     
@@ -32,6 +34,7 @@ public final class MessageComposerViewTypeOptions: Sendable {
         quotedMessage: Binding<ChatMessage?>,
         editedMessage: Binding<ChatMessage?>,
         editedScheduledMessage: Binding<ScheduledMessage?> = .constant(nil),
+        didSaveScheduledMessage: (@MainActor () -> Void)? = nil,
         willSendMessage: @escaping @MainActor () -> Void
     ) {
         self.channelController = channelController
@@ -39,6 +42,7 @@ public final class MessageComposerViewTypeOptions: Sendable {
         self.quotedMessage = quotedMessage
         self.editedMessage = editedMessage
         self.editedScheduledMessage = editedScheduledMessage
+        self.didSaveScheduledMessage = didSaveScheduledMessage
         self.willSendMessage = willSendMessage
     }
 }

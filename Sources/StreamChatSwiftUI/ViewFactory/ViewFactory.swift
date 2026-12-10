@@ -648,6 +648,63 @@ import SwiftUI
     /// - Returns: The view shown in the channel info actions slot.
     func makeChannelInfoActionsView(options: ChannelInfoActionsViewOptions) -> ChannelInfoActionsViewType
 
+    // MARK: - Scheduled Messages
+
+    associatedtype ScheduledMessageChannelAvatarViewType: View
+    /// Creates the avatar of the channel of a scheduled message, which only has a summary of its channel.
+    /// - Parameter options: the options for creating the avatar, with the channel and the size.
+    func makeScheduledMessageChannelAvatarView(
+        options: ScheduledMessageChannelAvatarViewOptions
+    ) -> ScheduledMessageChannelAvatarViewType
+
+    associatedtype ScheduledMessageListViewType: View
+    /// Creates the list of the current user's scheduled messages in a channel, opened from the channel info and the
+    /// scheduled messages banner.
+    /// - Parameter options: the options for creating the list, with the channel and the thread to list the scheduled
+    /// messages of.
+    func makeScheduledMessageListView(options: ScheduledMessageListViewOptions) -> ScheduledMessageListViewType
+
+    associatedtype ScheduledMessageListActionsViewType: View
+    /// Creates the view with the actions of a scheduled message, shown when the message is tapped in the list.
+    /// - Parameter options: the options for creating the view, with the scheduled message and what its actions do.
+    func makeScheduledMessageListActionsView(options: ScheduledMessageListActionsViewOptions) -> ScheduledMessageListActionsViewType
+
+    associatedtype EmptyScheduledMessagesViewType: View
+    /// Creates the view shown when the current user has no scheduled messages.
+    /// - Parameter options: the options for creating the empty scheduled messages view.
+    func makeEmptyScheduledMessagesView(options: EmptyScheduledMessagesViewOptions) -> EmptyScheduledMessagesViewType
+
+    associatedtype ScheduledMessageListDividerItemType: View
+    /// Creates the scheduled message list divider item.
+    /// - Parameter options: the options for creating the divider item.
+    func makeScheduledMessageListDividerItem(
+        options: ScheduledMessageListDividerItemOptions
+    ) -> ScheduledMessageListDividerItemType
+
+    associatedtype ScheduledMessageListErrorViewType: View
+    /// Creates the view shown when loading the scheduled messages failed and there are none to show.
+    /// - Parameter options: the options for creating the view, with the action of the retry button.
+    func makeScheduledMessageListErrorView(options: ScheduledMessageListErrorViewOptions) -> ScheduledMessageListErrorViewType
+
+    associatedtype ScheduledMessageListHeaderViewModifierType: ViewModifier
+    /// Creates the scheduled message list navigation header view modifier.
+    /// - Parameter options: the options for creating the scheduled message list header view modifier.
+    func makeScheduledMessageListHeaderViewModifier(
+        options: ScheduledMessageListHeaderViewModifierOptions
+    ) -> ScheduledMessageListHeaderViewModifierType
+
+    associatedtype ScheduledMessageListItemType: View
+    /// Creates a row of the scheduled message list.
+    /// - Parameter options: the options for creating the row, with the scheduled message.
+    func makeScheduledMessageListItem(options: ScheduledMessageListItemOptions) -> ScheduledMessageListItemType
+
+    associatedtype ScheduledMessageListLoadingViewType: View
+    /// Creates a loading view for the scheduled message list.
+    /// - Parameter options: the options for creating the loading view.
+    func makeScheduledMessageListLoadingView(
+        options: ScheduledMessageListLoadingViewOptions
+    ) -> ScheduledMessageListLoadingViewType
+
     associatedtype AttachmentTextViewType: View
     /// Creates a text caption view displayed below attachments inside ``MessageAttachmentsView``.
     /// - Parameter options: Configuration options for the attachment text view.
