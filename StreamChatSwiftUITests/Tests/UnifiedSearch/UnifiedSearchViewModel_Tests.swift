@@ -645,7 +645,7 @@ import XCTest
         XCTAssertTrue(viewModel.loadingMoreSections.isEmpty)
     }
 
-    func test_loadMore_whenPagesKeepAddingNoItems_stopsLoading() async {
+    func test_loadMore_whenPagesKeepAddingNoItems_stopsLoadingAndCanBeRequestedAgain() async {
         unifiedSearch.searchResult = .success(
             .mock(messages: .mock(items: [.mock(message: .mock(id: "m1"))], hasMoreItems: true))
         )
@@ -662,8 +662,17 @@ import XCTest
 
         XCTAssertEqual(unifiedSearch.loadMoreCalls.count, 4)
         XCTAssertTrue(viewModel.loadingMoreSections.isEmpty)
-        XCTAssertTrue(viewModel.failedLoadMoreSections.isEmpty)
+        XCTAssertEqual(viewModel.failedLoadMoreSections, [.messages])
         XCTAssertEqual(viewModel.messages?.items.map(\.id), ["m1"])
+
+        viewModel.loadMore(.messages)
+        XCTAssertTrue(viewModel.failedLoadMoreSections.isEmpty)
+        for _ in 0..<3 {
+            await viewModel.sectionTasks[.messages]?.value
+        }
+
+        XCTAssertEqual(unifiedSearch.loadMoreCalls.count, 5)
+        XCTAssertEqual(viewModel.failedLoadMoreSections, [.messages])
     }
 
     // MARK: - Selection
@@ -703,6 +712,13 @@ import XCTest
         let controller = viewModel.directMessageChannelController(for: .mock(id: currentUserId))
 
         XCTAssertNil(controller)
+    }
+
+    func test_canSelectUser_whenUserIsCurrentUser_returnsFalse() {
+        let currentUserId = chatClient.currentUserId!
+
+        XCTAssertFalse(viewModel.canSelect(.mock(id: currentUserId)))
+        XCTAssertTrue(viewModel.canSelect(.mock(id: .unique)))
     }
 
     // MARK: - Texts

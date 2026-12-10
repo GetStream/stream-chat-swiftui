@@ -23,8 +23,9 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
 
 /// The view model of the `UnifiedSearchView`.
 @MainActor open class UnifiedSearchViewModel: ObservableObject {
+    @Injected(\.chatClient) private var injectedChatClient
     /// The chat client used by the view model.
-    @Injected(\.chatClient) public var chatClient
+    public var chatClient: ChatClient { injectedChatClient }
     @Injected(\.utils) private var utils
 
     /// The object searching users, channels and messages.
@@ -146,11 +147,6 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
         }
     }
 
-    func canLoadMore(in section: UnifiedSearchEntity) -> Bool {
-        hasMoreItems(in: section)
-            && loadMoreWithoutNewItemsCount[section, default: 0] < Self.maximumLoadMoreWithoutNewItemsCount
-    }
-
     /// The title of the error shown when a section failed.
     open func errorTitle(for section: UnifiedSearchEntity) -> String {
         switch section {
@@ -210,6 +206,8 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
             query = ""
             taskStore.setSearchTask(
                 Task { [unifiedSearch] in
+                    // A newer search replaces the results itself. Clearing after it started would cancel it.
+                    guard !Task.isCancelled else { return }
                     await unifiedSearch.clearResults()
                 }
             )
@@ -235,7 +233,7 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     }
 
     /// Requests a failed section again, leaving the other sections as they are.
-    open func retry(_ section: UnifiedSearchEntity) {
+    public func retry(_ section: UnifiedSearchEntity) {
         guard !reloadingSections.contains(section) else { return }
         reloadingSections.insert(section)
         let requestId = searchRequestId
@@ -251,7 +249,7 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     /// Loads the next page of results of a section.
     ///
     /// Also repeats the request after loading the next page failed.
-    open func loadMore(_ section: UnifiedSearchEntity) {
+    public func loadMore(_ section: UnifiedSearchEntity) {
         guard hasMoreItems(in: section), !loadingMoreSections.contains(section) else { return }
         loadingMoreSections.insert(section)
         failedLoadMoreSections.remove(section)
@@ -307,6 +305,13 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
         }
         guard let channel = controller.channel else { return nil }
         return ChannelSelectionInfo(channel: channel, message: message, searchType: .messages)
+    }
+
+    /// A boolean indicating whether selecting a user result opens its destination.
+    ///
+    /// The current user can't be selected by default, since there is no direct message channel to open.
+    open func canSelect(_ user: ChatUser) -> Bool {
+        user.id != chatClient.currentUserId
     }
 
     /// The controller of the direct message channel to open when a user result is selected.
@@ -412,7 +417,11 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
             return
         }
         let count = loadMoreWithoutNewItemsCount[section, default: 0]
-        guard count < Self.maximumLoadMoreWithoutNewItemsCount else { return }
+        guard count < Self.maximumLoadMoreWithoutNewItemsCount else {
+            // The section still has more results, so the next page is left for the user to request.
+            failedLoadMoreSections.insert(section)
+            return
+        }
         loadMoreWithoutNewItemsCount[section] = count + 1
         loadMore(section)
     }

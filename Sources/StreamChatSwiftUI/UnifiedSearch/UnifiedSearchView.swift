@@ -17,6 +17,7 @@ public struct UnifiedSearchView<Factory: ViewFactory>: View {
     @State private var channelNavigation = UnifiedSearchNavigationState<ChannelSelectionInfo>()
     @State private var userNavigation = UnifiedSearchNavigationState<UnifiedSearchUserSelection>()
     @State private var sectionNavigation = UnifiedSearchNavigationState<UnifiedSearchEntity>()
+    @State private var messageSelectionTask: Task<Void, Never>?
 
     private let factory: Factory
     private let embedInNavigationView: Bool
@@ -113,6 +114,7 @@ public struct UnifiedSearchView<Factory: ViewFactory>: View {
             }
         }
         .modifier(UnifiedSearchKeyboardDismissModifier())
+        .onDisappear(perform: cancelMessageSelection)
         .accessibilityIdentifier("UnifiedSearchResultsView")
     }
 
@@ -148,10 +150,16 @@ public struct UnifiedSearchView<Factory: ViewFactory>: View {
                     section: section,
                     limit: viewModel.config.previewItemsCount,
                     channelNavigation: $channelNavigation,
-                    userNavigation: $userNavigation
+                    userNavigation: $userNavigation,
+                    messageSelectionTask: $messageSelectionTask
                 )
             }
         }
+    }
+
+    private func cancelMessageSelection() {
+        messageSelectionTask?.cancel()
+        messageSelectionTask = nil
     }
 
     private func titles(for sections: [UnifiedSearchEntity]) -> [UnifiedSearchEntity: String] {
@@ -167,6 +175,7 @@ struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
     @ObservedObject private var viewModel: UnifiedSearchViewModel
     @State private var channelNavigation = UnifiedSearchNavigationState<ChannelSelectionInfo>()
     @State private var userNavigation = UnifiedSearchNavigationState<UnifiedSearchUserSelection>()
+    @State private var messageSelectionTask: Task<Void, Never>?
 
     private let factory: Factory
     private let section: UnifiedSearchEntity
@@ -186,7 +195,8 @@ struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
                     section: section,
                     limit: nil,
                     channelNavigation: $channelNavigation,
-                    userNavigation: $userNavigation
+                    userNavigation: $userNavigation,
+                    messageSelectionTask: $messageSelectionTask
                 )
                 if viewModel.failedLoadMoreSections.contains(section) {
                     factory.makeUnifiedSearchSectionErrorView(
@@ -198,7 +208,7 @@ struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
                             onRetry: { viewModel.loadMore(section) }
                         )
                     )
-                } else if viewModel.canLoadMore(in: section) {
+                } else if viewModel.hasMoreItems(in: section) {
                     UnifiedSearchSkeletonRow(section: section)
                         .id(viewModel.itemsCount(of: section))
                         .onAppear {
@@ -209,6 +219,10 @@ struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
                         .accessibilityIdentifier("UnifiedSearchLoadingMoreView")
                 }
             }
+        }
+        .onDisappear {
+            messageSelectionTask?.cancel()
+            messageSelectionTask = nil
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(colors.backgroundCoreApp).ignoresSafeArea())
@@ -247,7 +261,7 @@ struct UnifiedSearchSectionRows<Factory: ViewFactory>: View {
     let limit: Int?
     @Binding var channelNavigation: UnifiedSearchNavigationState<ChannelSelectionInfo>
     @Binding var userNavigation: UnifiedSearchNavigationState<UnifiedSearchUserSelection>
-    @State private var messageSelectionTask: Task<Void, Never>?
+    @Binding var messageSelectionTask: Task<Void, Never>?
 
     var body: some View {
         Group {
@@ -255,6 +269,8 @@ struct UnifiedSearchSectionRows<Factory: ViewFactory>: View {
             case .users:
                 ForEach(limited(viewModel.users?.items ?? []), id: \.id) { user in
                     row(identifier: "UnifiedSearchUserItem") {
+                        guard viewModel.canSelect(user) else { return }
+                        messageSelectionTask?.cancel()
                         userNavigation.show(
                             UnifiedSearchUserSelection(
                                 user: user,
@@ -268,6 +284,7 @@ struct UnifiedSearchSectionRows<Factory: ViewFactory>: View {
             case .channels:
                 ForEach(limited(viewModel.channels?.items ?? []), id: \.cid) { channel in
                     row(identifier: "UnifiedSearchChannelItem") {
+                        messageSelectionTask?.cancel()
                         channelNavigation.show(viewModel.channelSelectionInfo(for: channel))
                     } content: {
                         factory.makeUnifiedSearchChannelItem(
@@ -298,10 +315,6 @@ struct UnifiedSearchSectionRows<Factory: ViewFactory>: View {
             default:
                 EmptyView()
             }
-        }
-        .onDisappear {
-            messageSelectionTask?.cancel()
-            messageSelectionTask = nil
         }
     }
 
