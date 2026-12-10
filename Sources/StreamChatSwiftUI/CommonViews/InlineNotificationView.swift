@@ -44,7 +44,7 @@ struct InlineNotificationView: View {
         }
         .padding(.vertical, tokens.spacingSm)
         .padding(.leading, tokens.spacingSm)
-        .padding(.trailing, tokens.spacingLg)
+        .padding(.trailing, tokens.spacingSm)
         .frame(minHeight: 46)
         .background(RoundedRectangle(cornerRadius: tokens.radiusMd).fill(Color(backgroundColor)))
         .accessibilityElement(children: .combine)
