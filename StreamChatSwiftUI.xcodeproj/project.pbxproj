@@ -242,6 +242,10 @@
 				Tests/ChatChannel/ReactionsOverlayView_Tests.swift,
 				Tests/ChatChannel/ReactionsOverlayViewModel_Tests.swift,
 				Tests/ChatChannel/ReactionsView_Tests.swift,
+				Tests/ChatChannel/ScheduledMessageComposerActionsView_Tests.swift,
+				Tests/ChatChannel/ScheduledMessageCustomTimeView_Tests.swift,
+				Tests/ChatChannel/ScheduledMessageDateFormatter_Tests.swift,
+				Tests/ChatChannel/ScheduledMessagesBannerView_Tests.swift,
 				Tests/ChatChannel/Suggestions/CommandsHandler_Tests.swift,
 				Tests/ChatChannel/Suggestions/CommandSuggestionsView_Tests.swift,
 				Tests/ChatChannel/Suggestions/InstantCommandsHandler_Tests.swift,
@@ -254,6 +258,8 @@
 				Tests/ChatChannel/Suggestions/UserSuggestionsView_Tests.swift,
 				Tests/ChatChannel/SystemMessageView_Tests.swift,
 				Tests/ChatChannel/TypingIndicatorView_Tests.swift,
+				Tests/ChatChannel/VoiceRecordingTranscriptView_Tests.swift,
+				Tests/ChatChannel/VoiceRecordingTranscriptViewModel_Tests.swift,
 				Tests/ChatChannel/WebView_Tests.swift,
 				Tests/ChatChannelList/ChatChannelListItemView_Tests.swift,
 				Tests/ChatChannelList/ChatChannelListItemViewModel_Tests.swift,
@@ -282,6 +288,9 @@
 				Tests/CommonViews/StreamAsyncImage_Tests.swift,
 				Tests/CommonViews/StreamButton_Tests.swift,
 				Tests/CommonViews/VideoPlayIndicatorView_Tests.swift,
+				Tests/ScheduledMessageList/ScheduledMessageListActionsView_Tests.swift,
+				Tests/ScheduledMessageList/ScheduledMessageListView_Tests.swift,
+				Tests/ScheduledMessageList/ScheduledMessageListViewModel_Tests.swift,
 				Tests/StreamChatTestCase.swift,
 				Tests/Utils/AudioSessionHandler_Tests.swift,
 				Tests/Utils/ChannelPlaceholderAvatarUsersCache_Tests.swift,
@@ -1551,7 +1560,7 @@
 			repositoryURL = "https://github.com/GetStream/stream-chat-swift.git";
 			requirement = {
 				kind = revision;
-				revision = 25636935ab1b2dda5addf6ac025207e50dd60116;
+				revision = 90c258f5b32945c95b81031501f12c45070019f9;
 			};
 		};
 		E3A1C01A282BAC66002D1E26 /* XCRemoteSwiftPackageReference "sentry-cocoa" */ = {

@@ -43,7 +43,8 @@ import SwiftUI
         videoAttachmentCachingPolicy: VideoAttachmentCachingPolicy? = nil,
         navigationBarDisplayMode: NavigationBarItem.TitleDisplayMode = .inline,
         supportedMessageActions: @escaping @MainActor (SupportedMessageActionsOptions) -> [MessageAction] = { MessageAction.defaultActions(for: $0) },
-        shouldMessagesStartAtTheTop: Bool = false
+        shouldMessagesStartAtTheTop: Bool = false,
+        voiceTranscriptOptions: VoiceTranscriptOptions = VoiceTranscriptOptions()
     ) {
         self.messageListType = messageListType
         self.typingIndicatorPlacement = typingIndicatorPlacement
@@ -80,6 +81,7 @@ import SwiftUI
         self.navigationBarDisplayMode = navigationBarDisplayMode
         self.supportedMessageActions = supportedMessageActions
         self.shouldMessagesStartAtTheTop = shouldMessagesStartAtTheTop
+        self.voiceTranscriptOptions = voiceTranscriptOptions
     }
 
     public let messageListType: MessageListType
@@ -156,11 +158,29 @@ import SwiftUI
     /// of the list when there are few messages. By default it is `false`.
     public let shouldMessagesStartAtTheTop: Bool
 
+    /// How the transcripts of voice recordings are shown in the message list.
+    public let voiceTranscriptOptions: VoiceTranscriptOptions
+
     func isEditedLabelShown(for message: ChatMessage) -> Bool {
         isMessageEditedLabelEnabled
             && !skipEditedMessageLabel(message)
             && message.textUpdatedAt != nil
             && !message.isDeleted
+    }
+}
+
+/// Options for showing the transcripts of voice recordings in the message list.
+public struct VoiceTranscriptOptions: Sendable {
+    /// The number of characters of a transcript shown in the message list. By default it is `400`.
+    ///
+    /// A longer transcript is cut at the last whole word within the limit, and the full transcript opens in a sheet.
+    public let characterLimit: Int
+    /// Whether the languages detected in a transcript are listed under its text. By default it is `false`.
+    public let showLanguages: Bool
+
+    public init(characterLimit: Int = 400, showLanguages: Bool = false) {
+        self.characterLimit = max(0, characterLimit)
+        self.showLanguages = showLanguages
     }
 }
 

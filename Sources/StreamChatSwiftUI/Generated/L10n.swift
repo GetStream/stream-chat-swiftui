@@ -322,6 +322,10 @@ internal enum L10n {
       /// Add a group name
       internal static var placeholder: String { L10n.tr("Localizable", "chat-info.rename.placeholder") }
     }
+    internal enum ScheduledMessages {
+      /// Scheduled Messages
+      internal static var title: String { L10n.tr("Localizable", "chat-info.scheduled-messages.title") }
+    }
     internal enum Users {
       /// %@ more
       internal static func loadMore(_ p1: Any) -> String {
@@ -333,6 +337,10 @@ internal enum L10n {
   }
 
   internal enum Composer {
+    internal enum Accessibility {
+      /// Send options
+      internal static var sendOptions: String { L10n.tr("Localizable", "composer.accessibility.send-options") }
+    }
     internal enum Attachment {
       internal enum Accessibility {
         /// Close attachments
@@ -563,6 +571,68 @@ internal enum L10n {
       /// Voice message deleted
       internal static var voiceMessageDeleted: String { L10n.tr("Localizable", "composer.recording.voiceMessageDeleted") }
     }
+    internal enum ScheduleMessage {
+      /// Custom time
+      internal static var customTime: String { L10n.tr("Localizable", "composer.schedule-message.custom-time") }
+      /// You've reached your limit of %d scheduled messages.
+      internal static func limitNotice(_ p1: Int) -> String {
+        return L10n.tr("Localizable", "composer.schedule-message.limit-notice", p1)
+      }
+      /// Limit reached (%d max)
+      internal static func limitReached(_ p1: Int) -> String {
+        return L10n.tr("Localizable", "composer.schedule-message.limit-reached", p1)
+      }
+      /// Schedule message
+      internal static var title: String { L10n.tr("Localizable", "composer.schedule-message.title") }
+      internal enum Accessibility {
+        /// Message scheduled for %@
+        internal static func scheduled(_ p1: Any) -> String {
+          return L10n.tr("Localizable", "composer.schedule-message.accessibility.scheduled", String(describing: p1))
+        }
+      }
+      internal enum Error {
+        /// This message was already sent
+        internal static var alreadySent: String { L10n.tr("Localizable", "composer.schedule-message.error.already-sent") }
+      }
+      internal enum Note {
+        /// %1$d of %2$d scheduled in this channel
+        internal static func count(_ p1: Int, _ p2: Int) -> String {
+          return L10n.tr("Localizable", "composer.schedule-message.note.count", p1, p2)
+        }
+        /// Sent in your time zone (%@)
+        internal static func timeZone(_ p1: Any) -> String {
+          return L10n.tr("Localizable", "composer.schedule-message.note.time-zone", String(describing: p1))
+        }
+      }
+      internal enum Preview {
+        /// Message to %@
+        internal static func messageTo(_ p1: Any) -> String {
+          return L10n.tr("Localizable", "composer.schedule-message.preview.message-to", String(describing: p1))
+        }
+      }
+    }
+    internal enum ScheduledMessagesBanner {
+      /// Plural format key: "%#@messages@"
+      internal static func count(_ p1: Int) -> String {
+        return L10n.tr("Localizable", "composer.scheduled-messages-banner.count", p1)
+      }
+      /// %d failed to send
+      internal static func failed(_ p1: Int) -> String {
+        return L10n.tr("Localizable", "composer.scheduled-messages-banner.failed", p1)
+      }
+      /// %1$d of %2$d scheduled messages
+      internal static func limit(_ p1: Int, _ p2: Int) -> String {
+        return L10n.tr("Localizable", "composer.scheduled-messages-banner.limit", p1, p2)
+      }
+      /// Scheduled for %@
+      internal static func scheduledFor(_ p1: Any) -> String {
+        return L10n.tr("Localizable", "composer.scheduled-messages-banner.scheduled-for", String(describing: p1))
+      }
+      /// View
+      internal static var view: String { L10n.tr("Localizable", "composer.scheduled-messages-banner.view") }
+      /// View all
+      internal static var viewAll: String { L10n.tr("Localizable", "composer.scheduled-messages-banner.view-all") }
+    }
     internal enum Suggestions {
       internal enum Commands {
         /// Instant Commands, %d options
@@ -620,6 +690,8 @@ internal enum L10n {
     internal enum Title {
       /// Edit Message
       internal static var edit: String { L10n.tr("Localizable", "composer.title.edit") }
+      /// Edit scheduled message
+      internal static var editScheduled: String { L10n.tr("Localizable", "composer.title.edit-scheduled") }
       /// Reply to Message
       internal static var reply: String { L10n.tr("Localizable", "composer.title.reply") }
       /// Save
@@ -1087,6 +1159,26 @@ internal enum L10n {
         return L10n.tr("Localizable", "message.unread.count", p1)
       }
     }
+    internal enum VoiceRecording {
+      internal enum Transcript {
+        /// Transcribed in %@
+        internal static func languages(_ p1: Any) -> String {
+          return L10n.tr("Localizable", "message.voice-recording.transcript.languages", String(describing: p1))
+        }
+        /// No speech detected
+        internal static var noSpeech: String { L10n.tr("Localizable", "message.voice-recording.transcript.no-speech") }
+        /// Transcript
+        internal static var title: String { L10n.tr("Localizable", "message.voice-recording.transcript.title") }
+        /// Transcribe
+        internal static var transcribe: String { L10n.tr("Localizable", "message.voice-recording.transcript.transcribe") }
+        /// Transcribing…
+        internal static var transcribing: String { L10n.tr("Localizable", "message.voice-recording.transcript.transcribing") }
+        /// Transcript unavailable
+        internal static var unavailable: String { L10n.tr("Localizable", "message.voice-recording.transcript.unavailable") }
+        /// View full transcript
+        internal static var viewFull: String { L10n.tr("Localizable", "message.voice-recording.transcript.view-full") }
+      }
+    }
   }
 
   internal enum MessageList {
@@ -1132,6 +1224,117 @@ internal enum L10n {
       internal static func name(_ p1: Int) -> String {
         return L10n.tr("Localizable", "recording.presentation.name", p1)
       }
+    }
+  }
+
+  internal enum ScheduledMessages {
+    /// Scheduled messages
+    internal static var title: String { L10n.tr("Localizable", "scheduled-messages.title") }
+    internal enum Actions {
+      /// Copy text
+      internal static var copyText: String { L10n.tr("Localizable", "scheduled-messages.actions.copy-text") }
+      /// Edit message
+      internal static var edit: String { L10n.tr("Localizable", "scheduled-messages.actions.edit") }
+      /// Reschedule
+      internal static var reschedule: String { L10n.tr("Localizable", "scheduled-messages.actions.reschedule") }
+      /// Send now
+      internal static var sendNow: String { L10n.tr("Localizable", "scheduled-messages.actions.send-now") }
+    }
+    internal enum Date {
+      /// %@ at %@
+      internal static func dayAtTime(_ p1: Any, _ p2: Any) -> String {
+        return L10n.tr("Localizable", "scheduled-messages.date.day-at-time", String(describing: p1), String(describing: p2))
+      }
+    }
+    internal enum DeleteConfirmation {
+      /// This message to %@ won't be sent. This can't be undone.
+      internal static func message(_ p1: Any) -> String {
+        return L10n.tr("Localizable", "scheduled-messages.delete-confirmation.message", String(describing: p1))
+      }
+      /// Delete scheduled message?
+      internal static var title: String { L10n.tr("Localizable", "scheduled-messages.delete-confirmation.title") }
+    }
+    internal enum Error {
+      /// Couldn't load scheduled messages
+      internal static var message: String { L10n.tr("Localizable", "scheduled-messages.error.message") }
+      /// Try again
+      internal static var retry: String { L10n.tr("Localizable", "scheduled-messages.error.retry") }
+    }
+    internal enum Failure {
+      /// Couldn't upload attachment
+      internal static var attachmentUploadFailed: String { L10n.tr("Localizable", "scheduled-messages.failure.attachment-upload-failed") }
+      /// You can't send messages in this channel.
+      internal static var banned: String { L10n.tr("Localizable", "scheduled-messages.failure.banned") }
+      /// This channel was deleted
+      internal static var channelDeleted: String { L10n.tr("Localizable", "scheduled-messages.failure.channel-deleted") }
+      /// This channel is frozen.
+      internal static var channelFrozen: String { L10n.tr("Localizable", "scheduled-messages.failure.channel-frozen") }
+      /// You've reached the limit of scheduled messages in this channel.
+      internal static var channelLimit: String { L10n.tr("Localizable", "scheduled-messages.failure.channel-limit") }
+      /// Commands can't be scheduled
+      internal static var command: String { L10n.tr("Localizable", "scheduled-messages.failure.command") }
+      /// Not sent: the service was delayed.
+      internal static var expired: String { L10n.tr("Localizable", "scheduled-messages.failure.expired") }
+      /// Something went wrong. Try again
+      internal static var generic: String { L10n.tr("Localizable", "scheduled-messages.failure.generic") }
+      /// Rejected by the app.
+      internal static var hookRejected: String { L10n.tr("Localizable", "scheduled-messages.failure.hook-rejected") }
+      /// The message no longer meets the app's limits. Edit it.
+      internal static var invalidMessage: String { L10n.tr("Localizable", "scheduled-messages.failure.invalid-message") }
+      /// Blocked by moderation.
+      internal static var moderationBlocked: String { L10n.tr("Localizable", "scheduled-messages.failure.moderation-blocked") }
+      /// You're no longer allowed to post here.
+      internal static var noPermission: String { L10n.tr("Localizable", "scheduled-messages.failure.no-permission") }
+      /// This channel now needs approval. Schedule it again.
+      internal static var pendingNotSupported: String { L10n.tr("Localizable", "scheduled-messages.failure.pending-not-supported") }
+      /// The quoted message was deleted
+      internal static var quoteDeleted: String { L10n.tr("Localizable", "scheduled-messages.failure.quote-deleted") }
+      /// Couldn't send. Try again
+      internal static var requestFailed: String { L10n.tr("Localizable", "scheduled-messages.failure.request-failed") }
+      /// That's further ahead than your app allows
+      internal static var tooFar: String { L10n.tr("Localizable", "scheduled-messages.failure.too-far") }
+      /// Pick a later time
+      internal static var tooSoon: String { L10n.tr("Localizable", "scheduled-messages.failure.too-soon") }
+      /// You've reached your limit of scheduled messages.
+      internal static var userLimit: String { L10n.tr("Localizable", "scheduled-messages.failure.user-limit") }
+    }
+    internal enum Item {
+      /// Reply to %1$@: %2$@
+      internal static func replyTo(_ p1: Any, _ p2: Any) -> String {
+        return L10n.tr("Localizable", "scheduled-messages.item.reply-to", String(describing: p1), String(describing: p2))
+      }
+      /// Send %@
+      internal static func sendAt(_ p1: Any) -> String {
+        return L10n.tr("Localizable", "scheduled-messages.item.send-at", String(describing: p1))
+      }
+      /// Sending…
+      internal static var sending: String { L10n.tr("Localizable", "scheduled-messages.item.sending") }
+      /// Thread reply: %@
+      internal static func threadReply(_ p1: Any) -> String {
+        return L10n.tr("Localizable", "scheduled-messages.item.thread-reply", String(describing: p1))
+      }
+      /// Uploading…
+      internal static var uploading: String { L10n.tr("Localizable", "scheduled-messages.item.uploading") }
+    }
+    internal enum NoContent {
+      /// Long press the send button in a channel to schedule a message.
+      internal static var message: String { L10n.tr("Localizable", "scheduled-messages.no-content.message") }
+      /// No scheduled messages
+      internal static var title: String { L10n.tr("Localizable", "scheduled-messages.no-content.title") }
+    }
+    internal enum Reschedule {
+      /// Reschedule message
+      internal static var title: String { L10n.tr("Localizable", "scheduled-messages.reschedule.title") }
+    }
+    internal enum Snackbar {
+      /// Can't send now. The quote was deleted.
+      internal static var quoteDeleted: String { L10n.tr("Localizable", "scheduled-messages.snackbar.quote-deleted") }
+      /// Scheduled message saved
+      internal static var saved: String { L10n.tr("Localizable", "scheduled-messages.snackbar.saved") }
+      /// Scheduled message sent
+      internal static var sent: String { L10n.tr("Localizable", "scheduled-messages.snackbar.sent") }
+      /// Still sending. Try again in a moment.
+      internal static var stillSending: String { L10n.tr("Localizable", "scheduled-messages.snackbar.still-sending") }
     }
   }
 

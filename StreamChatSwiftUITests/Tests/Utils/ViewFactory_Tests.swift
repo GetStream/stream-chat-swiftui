@@ -196,6 +196,32 @@ import XCTest
         XCTAssert(modifier is DefaultMessageAttachmentItemViewModifier)
     }
 
+    func test_styles_makeScheduledMessageComposerContainerModifier() {
+        // Given
+        let styles = RegularStyles()
+
+        // When
+        let modifier = styles.makeScheduledMessageComposerContainerModifier(
+            options: ScheduledMessageComposerContainerModifierOptions()
+        )
+
+        // Then
+        XCTAssert(modifier is DefaultScheduledMessageComposerContainerModifier)
+    }
+
+    func test_styles_makeScheduledMessageListActionsContainerModifier() {
+        // Given
+        let styles = RegularStyles()
+
+        // When
+        let modifier = styles.makeScheduledMessageListActionsContainerModifier(
+            options: ScheduledMessageListActionsContainerModifierOptions()
+        )
+
+        // Then
+        XCTAssert(modifier is DefaultScheduledMessageListActionsContainerModifier)
+    }
+
     func test_viewFactory_makeImageAttachmentView() {
         // Given
         let viewFactory = DefaultViewFactory.shared
@@ -939,6 +965,136 @@ import XCTest
         XCTAssert(view is NewMessagesDivider)
     }
 
+    func test_viewFactory_makeScheduledMessageChannelAvatarView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeScheduledMessageChannelAvatarView(
+            options: ScheduledMessageChannelAvatarViewOptions(
+                channel: ScheduledMessage.mock().channel,
+                size: AvatarSize.extraLarge
+            )
+        )
+
+        // Then
+        XCTAssert(view is ChannelAvatar)
+    }
+
+    func test_viewFactory_makeScheduledMessageListView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeScheduledMessageListView(
+            options: ScheduledMessageListViewOptions(channelController: chatClient.channelController(for: .unique))
+        )
+
+        // Then
+        XCTAssert(String(describing: type(of: view)).contains("ScheduledMessageListView"))
+    }
+
+    func test_viewFactory_makeScheduledMessageListActionsView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeScheduledMessageListActionsView(
+            options: ScheduledMessageListActionsViewOptions(scheduledMessage: .mock(id: "scheduled"), actions: [])
+        )
+
+        // Then
+        XCTAssert(String(describing: type(of: view)).contains("ScheduledMessageListActionsView"))
+    }
+
+    func test_viewFactory_makeScheduledMessagesBannerView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeScheduledMessagesBannerView(
+            options: ScheduledMessagesBannerViewOptions(
+                scheduledMessages: [.mock(status: .scheduled), .mock(status: .scheduled)],
+                channelCount: 2,
+                channelLimit: nil,
+                onTap: {}
+            )
+        )
+
+        // Then
+        XCTAssert(view is ScheduledMessagesBannerView)
+    }
+
+    func test_viewFactory_makeEmptyScheduledMessagesView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeEmptyScheduledMessagesView(options: EmptyScheduledMessagesViewOptions())
+
+        // Then
+        XCTAssert(view is ModifiedContent<EmptyContentView, AccessibilityAttachmentModifier>)
+    }
+
+    func test_viewFactory_makeScheduledMessageListDividerItem() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeScheduledMessageListDividerItem(options: ScheduledMessageListDividerItemOptions())
+
+        // Then
+        XCTAssert(String(describing: type(of: view)).contains("Divider"))
+    }
+
+    func test_viewFactory_makeScheduledMessageListErrorView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeScheduledMessageListErrorView(options: ScheduledMessageListErrorViewOptions(onRetry: {}))
+
+        // Then
+        XCTAssert(view is ModifiedContent<EmptyContentView, AccessibilityAttachmentModifier>)
+    }
+
+    func test_viewFactory_makeScheduledMessageListHeaderViewModifier() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let modifier = viewFactory.makeScheduledMessageListHeaderViewModifier(
+            options: ScheduledMessageListHeaderViewModifierOptions(title: "Scheduled")
+        )
+
+        // Then
+        XCTAssert(modifier is ChatThreadListHeaderViewModifier)
+    }
+
+    func test_viewFactory_makeScheduledMessageListItem() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeScheduledMessageListItem(
+            options: ScheduledMessageListItemOptions(scheduledMessage: .mock(), failureText: "")
+        )
+
+        // Then
+        XCTAssert(view is ScheduledMessageListItem<DefaultViewFactory>)
+    }
+
+    func test_viewFactory_makeScheduledMessageListLoadingView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeScheduledMessageListLoadingView(options: ScheduledMessageListLoadingViewOptions())
+
+        // Then
+        XCTAssert(view is ScheduledMessageListLoadingView)
+    }
+
     func test_viewFactory_makeThreadRepliesDividerView() {
         // Given
         let viewFactory = DefaultViewFactory.shared
@@ -1205,6 +1361,43 @@ import XCTest
 
         // Then
         XCTAssert(view is AttachmentTextView<DefaultViewFactory>)
+    }
+
+    func test_viewFactory_makeScheduledMessageComposerActionsView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeScheduledMessageComposerActionsView(
+            options: ScheduledMessageComposerActionsViewOptions(
+                channel: .mockDMChannel(),
+                usage: nil,
+                actions: [],
+                onDismiss: {}
+            )
+        )
+
+        // Then
+        XCTAssert(String(describing: type(of: view)).contains("ScheduledMessageComposerActionsView"))
+    }
+
+    func test_viewFactory_makeScheduledMessageCustomTimeView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeScheduledMessageCustomTimeView(
+            options: ScheduledMessageCustomTimeViewOptions(
+                channelController: chatClient.channelController(for: .unique),
+                usage: nil,
+                preview: ScheduledMessagePreview(title: "Message to General", subtitle: "Hello"),
+                onSchedule: { _ in },
+                onDismiss: {}
+            )
+        )
+
+        // Then
+        XCTAssert(String(describing: type(of: view)).contains("ScheduledMessageCustomTimeView"))
     }
 
     func test_viewFactory_makeReactionsDetailView() {

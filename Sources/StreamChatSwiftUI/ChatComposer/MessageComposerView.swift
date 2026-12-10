@@ -19,11 +19,13 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
     @State private var composerHeight: CGFloat = 0
     @State private var keyboardShown = false
     @State private var editedMessageWillShow = false
+    @State private var scheduledMessagesBannerOpacity = 0.0
 
     private var factory: Factory
     private var channelConfig: ChannelConfig?
     @Binding var quotedMessage: ChatMessage?
     @Binding var editedMessage: ChatMessage?
+    @Binding private var editedScheduledMessage: ScheduledMessage?
 
     /// Height when recording is locked (shows full LockedView with controls).
     private let recordingViewHeight: CGFloat = 112
@@ -41,6 +43,8 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
         messageController: ChatMessageController? = nil,
         quotedMessage: Binding<ChatMessage?>,
         editedMessage: Binding<ChatMessage?>,
+        editedScheduledMessage: Binding<ScheduledMessage?> = .constant(nil),
+        didSaveScheduledMessage: (@MainActor () -> Void)? = nil,
         willSendMessage: @escaping () -> Void
     ) {
         factory = viewFactory
@@ -51,11 +55,13 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
                 messageController: messageController,
                 quotedMessage: quotedMessage,
                 editedMessage: editedMessage,
+                didSaveScheduledMessage: didSaveScheduledMessage,
                 willSendMessage: willSendMessage
             )
         )
         _quotedMessage = quotedMessage
         _editedMessage = editedMessage
+        _editedScheduledMessage = editedScheduledMessage
     }
 
     @StateObject var viewModel: MessageComposerViewModel
@@ -100,10 +106,10 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
                         addedCustomAttachments: viewModel.addedCustomAttachments,
                         addedVoiceRecordings: viewModel.addedVoiceRecordings,
                         quotedMessage: $quotedMessage,
-                        editedMessage: $editedMessage,
+                        editedMessage: viewModel.editedScheduledMessageAsMessage ?? $editedMessage,
                         maxMessageLength: channelConfig?.maxMessageLength,
                         cooldownDuration: viewModel.cooldownDuration,
-                        hasContent: viewModel.hasContent,
+                        hasContent: viewModel.hasSubmittableContent,
                         canSendMessage: viewModel.canSendMessage,
                         audioRecordingInfo: viewModel.audioRecordingInfo,
                         pendingAudioRecordingURL: viewModel.pendingAudioRecording?.url,
@@ -118,7 +124,9 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
                         previewRecording: viewModel.previewRecording,
                         showRecordingTip: viewModel.showRecordingTip,
                         sendInChannelShown: viewModel.sendInChannelShown,
-                        showReplyInChannel: $viewModel.showReplyInChannel
+                        showReplyInChannel: $viewModel.showReplyInChannel,
+                        onSendMessageLongPress: onSendMessageLongPress,
+                        editingScheduledMessage: viewModel.isEditingScheduledMessage
                     )
                 )
                 .alert(isPresented: $viewModel.attachmentSizeExceeded) {
@@ -131,7 +139,7 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
 
                 factory.makeTrailingComposerView(
                     options: TrailingComposerViewOptions(
-                        enabled: viewModel.hasContent,
+                        enabled: viewModel.hasSubmittableContent,
                         cooldownDuration: viewModel.cooldownDuration,
                         onTap: { viewModel.sendMessage() }
                     )
@@ -300,10 +308,27 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
             .offset(y: -composerHeight),
             alignment: .bottom
         )
-        .snackBar(
-            text: $viewModel.snackBarText,
-            bottomOffset: composerHeight + tokens.spacingMd
+        // The snack bar sits above the banner. Both hang from the top edge, because an offset by the measured
+        // composer height lags behind the composer's animations.
+        .overlay(
+            VStack(spacing: 0) {
+                Color.clear
+                    .frame(height: 0)
+                    .snackBar(
+                        text: $viewModel.snackBarText,
+                        icon: viewModel.snackBarIcon,
+                        action: viewModel.snackBarAction,
+                        bottomOffset: tokens.spacingMd
+                    )
+                scheduledMessagesBanner
+            }
+            .alignmentGuide(.top) { $0[.bottom] },
+            alignment: .top
         )
+        .background(scheduledMessageListNavigationLink)
+        .sheet(item: $viewModel.scheduledMessageSheet) { sheet in
+            scheduledMessageSheet(sheet)
+        }
         .overlay(
             factory.styles.composerPlacement == .docked ? composerDivider : nil,
             alignment: .top
@@ -316,7 +341,15 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
             }
         }
         .onAppear(perform: {
-            viewModel.fillDraftMessage()
+            if editedScheduledMessage != nil, viewModel.editedScheduledMessage == nil {
+                viewModel.editedScheduledMessage = $editedScheduledMessage
+                viewModel.fillEditedScheduledMessage()
+            }
+            if viewModel.isEditingScheduledMessage {
+                becomeFirstResponder()
+            } else {
+                viewModel.fillDraftMessage()
+            }
         })
         .onDisappear(perform: {
             if editedMessage == nil {
@@ -365,6 +398,121 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
         return lockCenterY - overlayCenterY
     }
     
+    private var onSendMessageLongPress: (@MainActor () -> Void)? {
+        guard viewModel.canScheduleMessage else { return nil }
+        return { viewModel.showScheduledMessageComposerActions() }
+    }
+
+    @ViewBuilder private func scheduledMessageSheet(_ sheet: ScheduledMessageSheet) -> some View {
+        switch sheet {
+        case let .actions(usage, _):
+            scheduledMessageComposerActionsSheet(usage: usage)
+        case let .reschedule(message, time):
+            scheduledMessageTimeSheet(
+                time,
+                scheduledMessage: message,
+                onSchedule: { viewModel.saveEditedScheduledMessage(scheduledAt: $0) },
+                onDismiss: { viewModel.scheduledMessageSheet = nil }
+            )
+        }
+    }
+
+    @ViewBuilder private func scheduledMessageComposerActionsSheet(usage: ScheduledMessagesUsage?) -> some View {
+        if let channel = viewModel.channelController.channel {
+            factory.makeScheduledMessageComposerActionsView(
+                options: ScheduledMessageComposerActionsViewOptions(
+                    channel: channel,
+                    usage: usage,
+                    actions: viewModel.scheduledMessageComposerActions(),
+                    onDismiss: { viewModel.scheduledMessageSheet = nil }
+                )
+            )
+            .sheet(item: $viewModel.scheduledMessageCustomTimeSheet) { time in
+                scheduledMessageTimeSheet(
+                    time,
+                    onSchedule: { viewModel.scheduleMessage(at: $0) },
+                    onDismiss: { viewModel.scheduledMessageCustomTimeSheet = nil }
+                )
+            }
+        }
+    }
+
+    private func scheduledMessageTimeSheet(
+        _ time: ScheduledMessageTimeSheet,
+        scheduledMessage: ScheduledMessage? = nil,
+        onSchedule: @escaping @MainActor (Date) -> Void,
+        onDismiss: @escaping @MainActor () -> Void
+    ) -> some View {
+        factory.makeScheduledMessageCustomTimeView(
+            options: ScheduledMessageCustomTimeViewOptions(
+                channelController: viewModel.channelController,
+                usage: time.usage,
+                preview: time.preview,
+                scheduledMessage: scheduledMessage,
+                onSchedule: onSchedule,
+                onDismiss: onDismiss
+            )
+        )
+    }
+
+    private var scheduledMessagesBanner: some View {
+        let messages = viewModel.channelScheduledMessages
+        let failedCount = messages.failedCount
+        return VStack(spacing: 0) {
+            if viewModel.canShowScheduledMessagesBanner {
+                factory.makeScheduledMessagesBannerView(
+                    options: ScheduledMessagesBannerViewOptions(
+                        scheduledMessages: messages.scheduledMessages,
+                        channelCount: messages.channelCount,
+                        channelLimit: messages.channelLimit,
+                        onTap: { viewModel.showScheduledMessageList() }
+                    )
+                )
+                // VoiceOver reads overlays last, but the banner is above the input.
+                .accessibilitySortPriority(1)
+                .padding(.horizontal, tokens.spacingMd)
+                .padding(.top, tokens.spacingXs)
+                // The floating composer has the same padding above its input.
+                .padding(.bottom, factory.styles.composerPlacement == .docked ? tokens.spacingMd : 0)
+                .background(
+                    GeometryReader { proxy in
+                        Color.clear.preference(key: ComposerBannerHeightPreferenceKey.self, value: proxy.size.height)
+                    }
+                )
+                .opacity(scheduledMessagesBannerOpacity)
+                .onAppear {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        scheduledMessagesBannerOpacity = 1
+                    }
+                }
+                .onDisappear {
+                    scheduledMessagesBannerOpacity = 0
+                }
+            }
+        }
+        .onChange(of: failedCount) { [failedCount] newCount in
+            guard !viewModel.isEditingScheduledMessage, newCount > failedCount else { return }
+            ComposerAccessibilityAnnouncer.announce(
+                L10n.Composer.ScheduledMessagesBanner.failed(newCount)
+            )
+        }
+    }
+
+    private var scheduledMessageListNavigationLink: some View {
+        NavigationLink(isActive: $viewModel.scheduledMessageListShown) {
+            factory.makeScheduledMessageListView(
+                options: ScheduledMessageListViewOptions(
+                    channelController: viewModel.channelController,
+                    parentMessageId: viewModel.scheduledMessageListParentMessageId
+                )
+            )
+        } label: {
+            EmptyView()
+        }
+        .opacity(0)
+        .accessibilityHidden(true)
+    }
+
     private var composerDivider: some View {
         Rectangle()
             .frame(width: nil, height: 1, alignment: .top)
@@ -410,6 +558,8 @@ public struct ComposerInputView<Factory: ViewFactory>: View, KeyboardReadable {
     var showRecordingTip: @MainActor () -> Void
     var sendInChannelShown: Bool
     @Binding var showReplyInChannel: Bool
+    var onSendMessageLongPress: (@MainActor () -> Void)?
+    var editingScheduledMessage: Bool
 
     @State var textHeight: CGFloat = TextSizeConstants.defaultInputViewHeight
     @State var keyboardShown = false
@@ -444,7 +594,9 @@ public struct ComposerInputView<Factory: ViewFactory>: View, KeyboardReadable {
         previewRecording: @escaping @MainActor () -> Void,
         showRecordingTip: @escaping @MainActor () -> Void,
         sendInChannelShown: Bool,
-        showReplyInChannel: Binding<Bool>
+        showReplyInChannel: Binding<Bool>,
+        onSendMessageLongPress: (@MainActor () -> Void)? = nil,
+        editingScheduledMessage: Bool = false
     ) {
         self.factory = factory
         self.channelController = channelController
@@ -476,6 +628,8 @@ public struct ComposerInputView<Factory: ViewFactory>: View, KeyboardReadable {
         self.showRecordingTip = showRecordingTip
         self.sendInChannelShown = sendInChannelShown
         _showReplyInChannel = showReplyInChannel
+        self.onSendMessageLongPress = onSendMessageLongPress
+        self.editingScheduledMessage = editingScheduledMessage
     }
 
     var textFieldHeight: CGFloat {
@@ -601,7 +755,8 @@ public struct ComposerInputView<Factory: ViewFactory>: View, KeyboardReadable {
                     startRecording: startRecording,
                     stopRecording: stopRecording,
                     showRecordingTip: showRecordingTip,
-                    sendMessage: sendMessage
+                    sendMessage: sendMessage,
+                    onSendMessageLongPress: onSendMessageLongPress
                 )
             )
             .padding(.trailing, tokens.spacingXs)
@@ -615,6 +770,7 @@ public struct ComposerInputView<Factory: ViewFactory>: View, KeyboardReadable {
                 factory.makeComposerEditedMessageView(
                     options: .init(
                         editedMessage: editedMessage,
+                        scheduled: editingScheduledMessage,
                         onDismiss: {
                             withAnimation {
                                 self.editedMessage.wrappedValue = nil

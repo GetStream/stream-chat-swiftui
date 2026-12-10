@@ -69,6 +69,7 @@ import SwiftUI
     ///  - messageController: optional message controller (used in threads).
     ///  - quotedMessage: the quoted message.
     ///  - editedMessage: the edited message.
+    ///  - didSaveScheduledMessage: callback called after a scheduled message is saved on the device.
     ///  - willSendMessage: callback called before a message is sent.
     /// - Returns: `MessageComposerViewModel`.
     public static func makeMessageComposerViewModel(
@@ -76,6 +77,7 @@ import SwiftUI
         messageController: ChatMessageController?,
         quotedMessage: Binding<ChatMessage?>?,
         editedMessage: Binding<ChatMessage?>?,
+        didSaveScheduledMessage: (@MainActor () -> Void)? = nil,
         willSendMessage: (() -> Void)?
     ) -> MessageComposerViewModel {
         MessageComposerViewModel(
@@ -83,6 +85,7 @@ import SwiftUI
             messageController: messageController,
             quotedMessage: quotedMessage,
             editedMessage: editedMessage,
+            didSaveScheduledMessage: didSaveScheduledMessage,
             willSendMessage: willSendMessage
         )
     }
@@ -115,6 +118,23 @@ import SwiftUI
     ) -> ChatThreadListViewModel {
         ChatThreadListViewModel(
             threadListController: threadListController
+        )
+    }
+
+    /// Creates the `ScheduledMessageListViewModel`.
+    ///
+    /// - Parameters:
+    ///    - scheduledMessageListController: The controller that manages the scheduled messages. A controller listing
+    ///    all the scheduled messages of the current user is created when `nil`.
+    ///    - parentMessageId: The thread whose scheduled replies are listed, `nil` for all the scheduled messages.
+    /// - Returns: `ScheduledMessageListViewModel`.
+    public static func makeScheduledMessageListViewModel(
+        scheduledMessageListController: ScheduledMessageListController? = nil,
+        parentMessageId: MessageId? = nil
+    ) -> ScheduledMessageListViewModel {
+        ScheduledMessageListViewModel(
+            scheduledMessageListController: scheduledMessageListController,
+            parentMessageId: parentMessageId
         )
     }
 }

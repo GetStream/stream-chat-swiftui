@@ -308,7 +308,8 @@ extension ViewFactory {
             width: min(options.availableWidth, utils.messageListConfig.attachmentPreviewWidth),
             isFirst: options.isFirst,
             scrolledId: options.scrolledId,
-            translationLanguage: options.translationLanguage
+            translationLanguage: options.translationLanguage,
+            channel: options.channel
         )
     }
 
@@ -498,6 +499,8 @@ extension ViewFactory {
             messageController: options.messageController,
             quotedMessage: options.quotedMessage,
             editedMessage: options.editedMessage,
+            editedScheduledMessage: options.editedScheduledMessage,
+            didSaveScheduledMessage: options.didSaveScheduledMessage,
             willSendMessage: options.willSendMessage
         )
     }
@@ -547,7 +550,9 @@ extension ViewFactory {
             previewRecording: options.previewRecording,
             showRecordingTip: options.showRecordingTip,
             sendInChannelShown: options.sendInChannelShown,
-            showReplyInChannel: options.showReplyInChannel
+            showReplyInChannel: options.showReplyInChannel,
+            onSendMessageLongPress: options.onSendMessageLongPress,
+            editingScheduledMessage: options.editingScheduledMessage
         )
     }
     
@@ -578,7 +583,8 @@ extension ViewFactory {
             startRecording: options.startRecording,
             stopRecording: options.stopRecording,
             showRecordingTip: options.showRecordingTip,
-            sendMessage: options.sendMessage
+            sendMessage: options.sendMessage,
+            onSendMessageLongPress: options.onSendMessageLongPress
         )
     }
     
@@ -595,7 +601,8 @@ extension ViewFactory {
     ) -> some View {
         SendMessageButton(
             enabled: options.enabled,
-            onTap: options.onTap
+            onTap: options.onTap,
+            onLongPress: options.onLongPress
         )
     }
 
@@ -609,6 +616,48 @@ extension ViewFactory {
         )
     }
     
+    public func makeScheduledMessageComposerActionsView(
+        options: ScheduledMessageComposerActionsViewOptions
+    ) -> some View {
+        ScheduledMessageComposerActionsView(
+            factory: self,
+            actions: options.actions,
+            usage: options.usage,
+            onDismiss: options.onDismiss
+        )
+    }
+
+    public func makeScheduledMessageCustomTimeView(
+        options: ScheduledMessageCustomTimeViewOptions
+    ) -> some View {
+        ScheduledMessageCustomTimeView(
+            factory: self,
+            viewModel: ScheduledMessageCustomTimeViewModel(
+                channelController: options.channelController,
+                usage: options.usage,
+                scheduledMessage: options.scheduledMessage,
+                onSchedule: options.onSchedule
+            ),
+            preview: options.preview,
+            onDismiss: options.onDismiss
+        )
+    }
+
+    public func makeScheduledMessagesBannerView(
+        options: ScheduledMessagesBannerViewOptions
+    ) -> some View {
+        ScheduledMessagesBannerView(
+            viewModel: ScheduledMessagesBannerViewModel(
+                channelScheduledMessages: .init(
+                    scheduledMessages: options.scheduledMessages,
+                    channelCount: options.channelCount,
+                    channelLimit: options.channelLimit
+                )
+            ),
+            onTap: options.onTap
+        )
+    }
+
     public func makeComposerVoiceRecordingInputView(
         options: ComposerVoiceRecordingInputViewOptions
     ) -> some View {
@@ -671,8 +720,15 @@ extension ViewFactory {
             message: options.message,
             width: min(options.availableWidth, utils.messageListConfig.attachmentPreviewWidth),
             isFirst: options.isFirst,
-            scrolledId: options.scrolledId
+            scrolledId: options.scrolledId,
+            channel: options.channel
         )
+    }
+
+    public func makeVoiceRecordingTranscriptView(
+        options: VoiceRecordingTranscriptViewOptions
+    ) -> some View {
+        VoiceRecordingTranscriptView(viewModel: VoiceRecordingTranscriptViewModel(options: options))
     }
 
     public func makeAudioAttachmentView(
@@ -858,9 +914,7 @@ extension ViewFactory {
     ) -> some View {
         EditedMessageView(
             factory: self,
-            viewModel: EditedMessageViewModel(
-                message: options.editedMessage
-            ),
+            viewModel: EditedMessageViewModel(message: options.editedMessage, scheduled: options.scheduled),
             onDismiss: options.onDismiss
         )
     }
@@ -1048,6 +1102,79 @@ extension ViewFactory {
             message: options.message,
             translationLanguage: options.translationLanguage
         )
+    }
+
+    // MARK: Scheduled Messages
+
+    public func makeScheduledMessageChannelAvatarView(options: ScheduledMessageChannelAvatarViewOptions) -> some View {
+        let channel = options.channel
+        // The current user is last, like in the avatar of a channel.
+        let members = channel.members.filter { $0.id != chatClient.currentUserId }
+            + channel.members.filter { $0.id == chatClient.currentUserId }
+        return ChannelAvatar(
+            url: channel.imageURL,
+            size: options.size,
+            stackedPlaceholders: members.map { ($0.imageURL, UserAvatar.initials(from: $0.name ?? "")) },
+            memberCount: channel.memberCount,
+            directMessageChannel: channel.isDirectMessageChannel
+        )
+    }
+
+    public func makeScheduledMessageListView(options: ScheduledMessageListViewOptions) -> some View {
+        ScheduledMessageListView(
+            viewFactory: self,
+            viewModel: options.channelController.cid.map { cid in
+                ViewModelsFactory.makeScheduledMessageListViewModel(
+                    scheduledMessageListController: options.channelController.client.scheduledMessageListController(
+                        query: .init(filter: .equal(.cid, to: cid))
+                    ),
+                    parentMessageId: options.parentMessageId
+                )
+            },
+            title: options.title,
+            embedInNavigationView: false
+        )
+    }
+
+    public func makeScheduledMessageListActionsView(options: ScheduledMessageListActionsViewOptions) -> some View {
+        ScheduledMessageListActionsView(factory: self, actions: options.actions)
+    }
+
+    public func makeEmptyScheduledMessagesView(options: EmptyScheduledMessagesViewOptions) -> some View {
+        EmptyContentView(
+            image: InjectedValues[\.images].noScheduledMessages,
+            title: L10n.ScheduledMessages.NoContent.title,
+            description: L10n.ScheduledMessages.NoContent.message
+        )
+        .accessibilityIdentifier("EmptyScheduledMessagesView")
+    }
+
+    public func makeScheduledMessageListDividerItem(options: ScheduledMessageListDividerItemOptions) -> some View {
+        Divider()
+            .overlay(Color(InjectedValues[\.colors].borderCoreSubtle))
+    }
+
+    public func makeScheduledMessageListErrorView(options: ScheduledMessageListErrorViewOptions) -> some View {
+        EmptyContentView(
+            image: InjectedValues[\.images].scheduledMessagesLoadError,
+            description: L10n.ScheduledMessages.Error.message,
+            action: .init(title: L10n.ScheduledMessages.Error.retry, action: options.onRetry)
+        )
+        .accessibilityIdentifier("ScheduledMessageListErrorView")
+    }
+
+    public func makeScheduledMessageListHeaderViewModifier(
+        options: ScheduledMessageListHeaderViewModifierOptions
+    ) -> some ViewModifier {
+        ChatThreadListHeaderViewModifier(title: options.title)
+    }
+
+    public func makeScheduledMessageListItem(options: ScheduledMessageListItemOptions) -> some View {
+        ScheduledMessageListItem(viewFactory: self, scheduledMessage: options.scheduledMessage, failureText: options.failureText)
+    }
+
+    public func makeScheduledMessageListLoadingView(options: ScheduledMessageListLoadingViewOptions) -> some View {
+        ScheduledMessageListLoadingView()
     }
 
     // MARK: - Deprecated
