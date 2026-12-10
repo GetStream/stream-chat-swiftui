@@ -3,7 +3,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 # Upcoming
 
-### 🔄 Changed
+### ✅ Added
+- Add voice message transcription support [#1688](https://github.com/GetStream/stream-chat-swiftui/pull/1688)
+- Add scheduled messages UI components: schedule a message from the composer, and see, edit, reschedule, send or delete scheduled messages [#1690](https://github.com/GetStream/stream-chat-swiftui/pull/1690) [#1691](https://github.com/GetStream/stream-chat-swiftui/pull/1691) [#1692](https://github.com/GetStream/stream-chat-swiftui/pull/1692) [#1693](https://github.com/GetStream/stream-chat-swiftui/pull/1693) [#1694](https://github.com/GetStream/stream-chat-swiftui/pull/1694)
+
+### 🐞 Fixed
+- Fix the keyboard covering the composer after returning from channel info [#1706](https://github.com/GetStream/stream-chat-swiftui/pull/1706)
+
+### 🎭 New Localizations
+- Add `message.voice-recording.transcript.*` keys [#1688](https://github.com/GetStream/stream-chat-swiftui/pull/1688)
+
+Add localizable keys for scheduled messages:
+- `chat-info.scheduled-messages.title`
+- `composer.schedule-message.*`
+- `composer.scheduled-messages-banner.*`
+- `composer.title.edit-scheduled`
+- `scheduled-messages.*`
 
 # [5.18.0](https://github.com/GetStream/stream-chat-swiftui/releases/tag/5.18.0)
 _November 25, 2026_

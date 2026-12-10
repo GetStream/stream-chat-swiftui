@@ -297,7 +297,10 @@ class ChatChannelTestHelpers {
         return fileAttachments
     }
 
-    static func voiceRecordingAttachments(count: Int) -> [AnyChatMessageAttachment] {
+    static func voiceRecordingAttachments(
+        count: Int,
+        voiceTranscript: VoiceTranscript? = nil
+    ) -> [AnyChatMessageAttachment] {
         (0..<count).map { index in
             let title = index == 0 ? "Recording" : "Recording-\(index)"
             let payload = VoiceRecordingAttachmentPayload(
@@ -306,7 +309,8 @@ class ChatChannelTestHelpers {
                 file: try! .init(url: testFileURL),
                 duration: Double(index) + 5.0,
                 waveformData: [0, 0.1, 0.5, 1],
-                extraData: nil
+                extraData: nil,
+                voiceTranscript: voiceTranscript
             )
             return ChatMessageVoiceRecordingAttachment(
                 id: .unique,

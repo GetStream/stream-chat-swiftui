@@ -18,6 +18,13 @@ public final class MessageComposerViewTypeOptions: Sendable {
     public let quotedMessage: Binding<ChatMessage?>
     /// Binding to the edited message.
     public let editedMessage: Binding<ChatMessage?>
+    /// Binding to the edited scheduled message. The composer clears it when the edit ends.
+    ///
+    /// A custom composer has to pass it to `MessageComposerView`. Otherwise editing from the scheduled message list
+    /// opens a composer which sends the message right away.
+    public let editedScheduledMessage: Binding<ScheduledMessage?>
+    /// Callback invoked after a scheduled message is saved on the device, when it is scheduled or its edit is saved.
+    public let didSaveScheduledMessage: (@MainActor () -> Void)?
     /// Callback invoked before a message is sent.
     public let willSendMessage: @MainActor () -> Void
     
@@ -26,12 +33,16 @@ public final class MessageComposerViewTypeOptions: Sendable {
         messageController: ChatMessageController?,
         quotedMessage: Binding<ChatMessage?>,
         editedMessage: Binding<ChatMessage?>,
+        editedScheduledMessage: Binding<ScheduledMessage?> = .constant(nil),
+        didSaveScheduledMessage: (@MainActor () -> Void)? = nil,
         willSendMessage: @escaping @MainActor () -> Void
     ) {
         self.channelController = channelController
         self.messageController = messageController
         self.quotedMessage = quotedMessage
         self.editedMessage = editedMessage
+        self.editedScheduledMessage = editedScheduledMessage
+        self.didSaveScheduledMessage = didSaveScheduledMessage
         self.willSendMessage = willSendMessage
     }
 }
@@ -82,6 +93,8 @@ public final class ComposerInputViewOptions: @unchecked Sendable {
     public let quotedMessage: Binding<ChatMessage?>
     /// Binding to the edited message.
     public let editedMessage: Binding<ChatMessage?>
+    /// A Boolean value indicating whether the edited message is a scheduled message.
+    public let editingScheduledMessage: Bool
     /// The maximum message length.
     public let maxMessageLength: Int?
     /// The cooldown duration in seconds.
@@ -118,6 +131,8 @@ public final class ComposerInputViewOptions: @unchecked Sendable {
     public let sendInChannelShown: Bool
     /// Binding to whether to show reply in channel.
     public let showReplyInChannel: Binding<Bool>
+    /// Called when the send message button is long pressed. When `nil`, the button has no long press.
+    public let onSendMessageLongPress: (@MainActor () -> Void)?
     
     public init(
         channelController: ChatChannelController,
@@ -148,7 +163,9 @@ public final class ComposerInputViewOptions: @unchecked Sendable {
         previewRecording: @escaping @MainActor () -> Void,
         showRecordingTip: @escaping @MainActor () -> Void,
         sendInChannelShown: Bool,
-        showReplyInChannel: Binding<Bool>
+        showReplyInChannel: Binding<Bool>,
+        onSendMessageLongPress: (@MainActor () -> Void)? = nil,
+        editingScheduledMessage: Bool = false
     ) {
         self.channelController = channelController
         self.text = text
@@ -179,6 +196,8 @@ public final class ComposerInputViewOptions: @unchecked Sendable {
         self.showRecordingTip = showRecordingTip
         self.sendInChannelShown = sendInChannelShown
         self.showReplyInChannel = showReplyInChannel
+        self.onSendMessageLongPress = onSendMessageLongPress
+        self.editingScheduledMessage = editingScheduledMessage
     }
 }
 
@@ -240,6 +259,8 @@ public final class ComposerInputTrailingViewOptions: @unchecked Sendable {
     public let showRecordingTip: @MainActor () -> Void
     /// The closure for sending a message.
     public let sendMessage: @MainActor () -> Void
+    /// Called when the send message button is long pressed. When `nil`, the button has no long press.
+    public let onSendMessageLongPress: (@MainActor () -> Void)?
 
     public init(
         text: Binding<String>,
@@ -249,7 +270,8 @@ public final class ComposerInputTrailingViewOptions: @unchecked Sendable {
         startRecording: @escaping @MainActor () -> Void,
         stopRecording: @escaping @MainActor () -> Void,
         showRecordingTip: @escaping @MainActor () -> Void,
-        sendMessage: @escaping @MainActor () -> Void
+        sendMessage: @escaping @MainActor () -> Void,
+        onSendMessageLongPress: (@MainActor () -> Void)? = nil
     ) {
         _text = text
         _recordingState = recordingState
@@ -259,6 +281,7 @@ public final class ComposerInputTrailingViewOptions: @unchecked Sendable {
         self.stopRecording = stopRecording
         self.showRecordingTip = showRecordingTip
         self.sendMessage = sendMessage
+        self.onSendMessageLongPress = onSendMessageLongPress
     }
 }
 
@@ -283,12 +306,123 @@ public final class SendMessageButtonOptions: Sendable {
     public let enabled: Bool
     /// Callback when the button is tapped.
     public let onTap: @MainActor @Sendable () -> Void
+    /// Callback when the button is long pressed. When `nil`, the button has no long press.
+    public let onLongPress: (@MainActor @Sendable () -> Void)?
 
     public init(
         enabled: Bool,
-        onTap: @escaping @MainActor @Sendable () -> Void
+        onTap: @escaping @MainActor @Sendable () -> Void,
+        onLongPress: (@MainActor @Sendable () -> Void)? = nil
     ) {
         self.enabled = enabled
+        self.onTap = onTap
+        self.onLongPress = onLongPress
+    }
+}
+
+// MARK: - Schedule Message Options
+
+/// Options for creating the scheduled message composer actions view.
+public final class ScheduledMessageComposerActionsViewOptions: Sendable {
+    /// The channel the message is scheduled in.
+    public let channel: ChatChannel
+    /// The scheduled message usage, when available.
+    public let usage: ScheduledMessagesUsage?
+    /// The actions to pick from.
+    public let actions: [ScheduledMessageComposerAction]
+    /// Dismisses the view.
+    public let onDismiss: @MainActor () -> Void
+
+    public init(
+        channel: ChatChannel,
+        usage: ScheduledMessagesUsage?,
+        actions: [ScheduledMessageComposerAction],
+        onDismiss: @escaping @MainActor () -> Void
+    ) {
+        self.channel = channel
+        self.usage = usage
+        self.actions = actions
+        self.onDismiss = onDismiss
+    }
+}
+
+/// The preview of the message shown in the scheduled message custom time view.
+public struct ScheduledMessagePreview: Sendable {
+    /// The title, for example "Message to General".
+    public let title: String
+    /// The text of the message, or a description of its attachments.
+    public let subtitle: String
+    /// The icon in front of the subtitle, which tells the type of the attachments.
+    public let icon: MessageAttachmentPreviewIcon?
+    /// The thumbnail of the attachment.
+    public let thumbnail: MessageAttachmentPreviewThumbnail?
+
+    public init(
+        title: String,
+        subtitle: String,
+        icon: MessageAttachmentPreviewIcon? = nil,
+        thumbnail: MessageAttachmentPreviewThumbnail? = nil
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        self.icon = icon
+        self.thumbnail = thumbnail
+    }
+}
+
+/// Options for creating the scheduled message custom time view.
+public final class ScheduledMessageCustomTimeViewOptions: Sendable {
+    /// The controller of the channel the message is scheduled in. The config of its channel has the earliest and the
+    /// latest time.
+    public let channelController: ChatChannelController
+    /// How many scheduled messages the current user has, and the limits of the app.
+    public let usage: ScheduledMessagesUsage?
+    /// The preview of the message.
+    public let preview: ScheduledMessagePreview
+    /// The scheduled message to reschedule. When `nil`, a new message is scheduled.
+    public let scheduledMessage: ScheduledMessage?
+    /// Schedules the message at the given date and dismisses the view, without waiting for the server.
+    public let onSchedule: @MainActor (Date) -> Void
+    /// Dismisses the view.
+    public let onDismiss: @MainActor () -> Void
+
+    public init(
+        channelController: ChatChannelController,
+        usage: ScheduledMessagesUsage?,
+        preview: ScheduledMessagePreview,
+        scheduledMessage: ScheduledMessage? = nil,
+        onSchedule: @escaping @MainActor (Date) -> Void,
+        onDismiss: @escaping @MainActor () -> Void
+    ) {
+        self.channelController = channelController
+        self.usage = usage
+        self.preview = preview
+        self.scheduledMessage = scheduledMessage
+        self.onSchedule = onSchedule
+        self.onDismiss = onDismiss
+    }
+}
+
+/// Options for creating the scheduled messages banner above the composer.
+public final class ScheduledMessagesBannerViewOptions: Sendable {
+    /// The scheduled messages of the channel, or of the thread when the composer is in a thread.
+    public let scheduledMessages: [ScheduledMessage]
+    /// The number of pending scheduled messages of the current user in the whole channel.
+    public let channelCount: Int
+    /// The number of pending scheduled messages the app allows in a channel, `nil` without a limit.
+    public let channelLimit: Int?
+    /// Opens the scheduled message list.
+    public let onTap: @MainActor () -> Void
+
+    public init(
+        scheduledMessages: [ScheduledMessage],
+        channelCount: Int,
+        channelLimit: Int?,
+        onTap: @escaping @MainActor () -> Void
+    ) {
+        self.scheduledMessages = scheduledMessages
+        self.channelCount = channelCount
+        self.channelLimit = channelLimit
         self.onTap = onTap
     }
 }
@@ -451,14 +585,18 @@ public final class EditedMessageHeaderViewOptions: Sendable {
 public final class ComposerEditedMessageViewOptions: Sendable {
     /// The edited message to display.
     public let editedMessage: ChatMessage
+    /// A Boolean value indicating whether the edited message is a scheduled message.
+    public let scheduled: Bool
     /// The callback when the edited message view is dismissed.
     public let onDismiss: @MainActor () -> Void
 
     public init(
         editedMessage: ChatMessage,
+        scheduled: Bool = false,
         onDismiss: @escaping @MainActor () -> Void
     ) {
         self.editedMessage = editedMessage
+        self.scheduled = scheduled
         self.onDismiss = onDismiss
     }
 }

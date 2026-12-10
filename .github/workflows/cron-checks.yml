@@ -61,7 +61,7 @@ jobs:
         version: ${{ matrix.ios }}
         device: ${{ matrix.device }}
     - name: Build
-      run: bundle exec fastlane build_test_app_and_frameworks
+      run: bundle exec fastlane build_test_app_and_frameworks device:"${{ env.IOS_SIMULATOR_DEVICE }}"
       timeout-minutes: 60
     - name: Launch Allure TestOps
       run: bundle exec fastlane allure_launch cron:true

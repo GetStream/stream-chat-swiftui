@@ -218,6 +218,40 @@ class MessageAttachmentsConverter_Tests: StreamChatTestCase {
         XCTAssertNotNil(result?.fileAssets.first?.payload?.payload as? AudioAttachmentPayload)
     }
 
+    func test_attachmentsToAssets_withAnAttachmentTheComposerDoesNotShow_completes() {
+        let linkPreview = ChatMessageLinkAttachment(
+            id: .unique,
+            type: .linkPreview,
+            payload: LinkAttachmentPayload(
+                originalURL: URL(string: "https://example.com")!,
+                title: nil,
+                text: nil,
+                author: nil,
+                titleLink: nil,
+                assetURL: nil,
+                previewURL: nil
+            ),
+            downloadingState: nil,
+            uploadingState: nil
+        ).asAnyAttachment
+        let expectation = XCTestExpectation(description: "Conversion completion")
+        nonisolated(unsafe) var result: TotalAddedAssets?
+
+        converter.attachmentsToAssets([linkPreview, createFileAttachmentWithoutLocalURL()]) { totalAddedAssets in
+            result = totalAddedAssets
+            expectation.fulfill()
+        }
+
+        let options = XCTExpectedFailure.Options()
+        options.issueMatcher = { $0.compactDescription.contains("unfulfilled expectations: \"Conversion completion\"") }
+        XCTExpectFailure("An ignored attachment leaves the SDK converter's dispatch group open.", options: options) {
+            wait(for: [expectation], timeout: defaultTimeout)
+        }
+        if let result {
+            XCTAssertEqual(result.fileAssets.count, 1)
+        }
+    }
+
     func test_assetsToPayloads_audioFileURL_createsAudioAttachment() throws {
         let audioURL = createTemporaryFileURL(extension: "mp3")
         defer { try? FileManager.default.removeItem(at: audioURL) }

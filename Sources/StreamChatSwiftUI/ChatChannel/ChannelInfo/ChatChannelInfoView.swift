@@ -12,6 +12,7 @@ public struct ChatChannelInfoView<Factory: ViewFactory>: View, KeyboardReadable 
     @Injected(\.fonts) private var fonts
     @Injected(\.tokens) private var tokens
     @Injected(\.chatClient) private var chatClient
+    @Injected(\.utils) private var utils
 
     let factory: Factory
 
@@ -129,6 +130,20 @@ public struct ChatChannelInfoView<Factory: ViewFactory>: View, KeyboardReadable 
                     channel: viewModel.channel,
                     channelController: viewModel.channelController
                 )
+            }
+
+            if viewModel.shouldShowScheduledMessagesButton {
+                NavigatableChatInfoItemView(
+                    icon: images.channelInfoScheduledMessages,
+                    title: L10n.ChatInfo.ScheduledMessages.title
+                ) {
+                    factory.makeScheduledMessageListView(
+                        options: ScheduledMessageListViewOptions(
+                            channelController: viewModel.channelController,
+                            title: L10n.ChatInfo.ScheduledMessages.title
+                        )
+                    )
+                }
             }
 
             NavigatableChatInfoItemView(

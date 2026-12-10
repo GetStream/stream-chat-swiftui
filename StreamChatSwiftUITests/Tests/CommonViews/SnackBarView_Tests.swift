@@ -9,6 +9,8 @@ import XCTest
 
 @MainActor
 final class SnackBarView_Tests: StreamChatTestCase {
+    @Injected(\.images) private var images
+
     func test_snackBarView_default() {
         let view = SnackBarView(text: "Muted Elena Barros")
             .frame(width: 375)
@@ -35,5 +37,17 @@ final class SnackBarView_Tests: StreamChatTestCase {
             .frame(width: 375)
 
         AssertSnapshot(view, variants: [.extraExtraExtraLargeLight])
+    }
+
+    func test_snackBarView_actionIconAndSpinner() {
+        let view = VStack(spacing: 16) {
+            SnackBarView(text: "Scheduled message sent", action: .init(title: "View") {})
+            SnackBarView(text: "Commands can't be scheduled", icon: images.snackBarError)
+            SnackBarView(text: "Still sending. Try again in a moment.", icon: images.snackBarError, showsSpinner: true)
+        }
+        .padding()
+        .frame(width: 375)
+
+        AssertSnapshot(view)
     }
 }

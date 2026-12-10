@@ -162,17 +162,47 @@ public final class VoiceRecordingViewOptions: Sendable {
     public let availableWidth: CGFloat
     /// Binding to the currently scrolled message ID.
     public let scrolledId: Binding<String?>
+    /// The channel of the message, used to check if the current user can request transcripts.
+    ///
+    /// Transcripts can't be requested when it is `nil`.
+    public let channel: ChatChannel?
     
     public init(
         message: ChatMessage,
         isFirst: Bool,
         availableWidth: CGFloat,
-        scrolledId: Binding<String?>
+        scrolledId: Binding<String?>,
+        channel: ChatChannel? = nil
     ) {
         self.message = message
         self.isFirst = isFirst
         self.availableWidth = availableWidth
         self.scrolledId = scrolledId
+        self.channel = channel
+    }
+}
+
+// MARK: - Voice Recording Transcript Options
+
+/// Options for creating the voice recording transcript view.
+public final class VoiceRecordingTranscriptViewOptions: Sendable {
+    /// The message containing the voice recording.
+    public let message: ChatMessage
+    /// The voice recording the transcript belongs to.
+    ///
+    /// Its transcript is `attachment.payload.voiceTranscript`, `nil` when it has none yet and one can be requested.
+    public let attachment: ChatMessageVoiceRecordingAttachment
+    /// The channel of the message.
+    public let channel: ChatChannel?
+
+    public init(
+        message: ChatMessage,
+        attachment: ChatMessageVoiceRecordingAttachment,
+        channel: ChatChannel? = nil
+    ) {
+        self.message = message
+        self.attachment = attachment
+        self.channel = channel
     }
 }
 
@@ -216,19 +246,23 @@ public final class MessageAttachmentsViewOptions: Sendable {
     public let scrolledId: Binding<String?>
     /// The translation language to apply, or `nil` to show the original text.
     public let translationLanguage: TranslationLanguage?
+    /// The channel of the message, used by attachments that depend on the current user's capabilities.
+    public let channel: ChatChannel?
 
     public init(
         message: ChatMessage,
         isFirst: Bool,
         availableWidth: CGFloat,
         scrolledId: Binding<String?>,
-        translationLanguage: TranslationLanguage?
+        translationLanguage: TranslationLanguage?,
+        channel: ChatChannel? = nil
     ) {
         self.message = message
         self.isFirst = isFirst
         self.availableWidth = availableWidth
         self.scrolledId = scrolledId
         self.translationLanguage = translationLanguage
+        self.channel = channel
     }
 }
 
