@@ -48,6 +48,16 @@ import XCTest
         XCTAssertEqual(markRequestCount(for: message.id), 1)
     }
 
+    func test_whenCurrentUserChanges_marksPlayedAgain() {
+        let message = makeMessage()
+
+        marker.messageDidPlay(message)
+        chatClient.mockAuthenticationRepository.mockedCurrentUserId = .unique
+        marker.messageDidPlay(message)
+
+        XCTAssertEqual(markRequestCount(for: message.id), 2)
+    }
+
     func test_whenMarkFails_marksPlayedAgainOnNextPlay() {
         let message = makeMessage()
         marker.messageDidPlay(message)

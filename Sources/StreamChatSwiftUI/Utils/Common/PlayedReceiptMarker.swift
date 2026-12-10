@@ -8,12 +8,13 @@ import StreamChat
 //
 // Held on `Utils` rather than `ChatMessageController` (which is created per call) so `markedMessageIds`
 // can deduplicate in-flight requests and replays across screens — including gallery videos whose message
-// is not cached locally — while still resetting when `StreamChat`/`Utils` is recreated.
+// is not cached locally — and resets when `chatClient.currentUserId` changes or `Utils` is recreated.
 @MainActor final class PlayedReceiptMarker {
     @Injected(\.chatClient) private var chatClient
 
     private let channelProvider: (@MainActor (ChannelId) -> ChatChannel?)?
     private let messageProvider: (@MainActor (ChannelId, MessageId) -> ChatMessage?)?
+    private var markedUserId: UserId?
     private var markedMessageIds = Set<MessageId>()
 
     init(
@@ -52,6 +53,11 @@ import StreamChat
     }
 
     private func markPlayed(messageId: MessageId, cid: ChannelId) {
+        let currentUserId = chatClient.currentUserId
+        if markedUserId != currentUserId {
+            markedMessageIds.removeAll()
+            markedUserId = currentUserId
+        }
         guard !markedMessageIds.contains(messageId) else { return }
         // Without the channel there is nothing to check, so the server decides.
         if let channel = channel(for: cid) {
@@ -63,7 +69,7 @@ import StreamChat
 
         markedMessageIds.insert(messageId)
         chatClient.messageController(cid: cid, messageId: messageId).addMark(.played) { [weak self] error in
-            if error != nil {
+            if error != nil, self?.markedUserId == currentUserId {
                 self?.markedMessageIds.remove(messageId)
             }
         }
