@@ -7,20 +7,16 @@ import StreamChat
 @MainActor final class PlayedReceiptMarker {
     @Injected(\.chatClient) private var chatClient
 
-    private let channel: @MainActor (ChannelId) -> ChatChannel?
-    private let message: @MainActor (ChannelId, MessageId) -> ChatMessage?
+    private let channelProvider: (@MainActor (ChannelId) -> ChatChannel?)?
+    private let messageProvider: (@MainActor (ChannelId, MessageId) -> ChatMessage?)?
     private var markedMessageIds = Set<MessageId>()
 
     init(
         channel: (@MainActor (ChannelId) -> ChatChannel?)? = nil,
         message: (@MainActor (ChannelId, MessageId) -> ChatMessage?)? = nil
     ) {
-        self.channel = channel ?? { cid in
-            InjectedValues[\.chatClient].channelController(for: cid).channel
-        }
-        self.message = message ?? { cid, messageId in
-            InjectedValues[\.chatClient].messageController(cid: cid, messageId: messageId).message
-        }
+        channelProvider = channel
+        messageProvider = message
     }
 
     func messageDidPlay(_ message: ChatMessage) {
@@ -33,7 +29,7 @@ import StreamChat
     }
 
     func messageDidPlay(messageId: MessageId, cid: ChannelId) {
-        if let message = message(cid, messageId) {
+        if let message = message(cid: cid, messageId: messageId) {
             messageDidPlay(message)
         } else {
             markPlayed(messageId: messageId, cid: cid)
@@ -53,7 +49,7 @@ import StreamChat
     private func markPlayed(messageId: MessageId, cid: ChannelId) {
         guard !markedMessageIds.contains(messageId) else { return }
         // Without the channel there is nothing to check, so the server decides.
-        if let channel = channel(cid) {
+        if let channel = channel(for: cid) {
             guard
                 channel.config.markTypes.contains(.played),
                 channel.ownCapabilities.contains(.sendMessageMark)
@@ -66,5 +62,19 @@ import StreamChat
                 self?.markedMessageIds.remove(messageId)
             }
         }
+    }
+
+    private func channel(for cid: ChannelId) -> ChatChannel? {
+        if let channelProvider {
+            return channelProvider(cid)
+        }
+        return chatClient.channelController(for: cid).channel
+    }
+
+    private func message(cid: ChannelId, messageId: MessageId) -> ChatMessage? {
+        if let messageProvider {
+            return messageProvider(cid, messageId)
+        }
+        return chatClient.messageController(cid: cid, messageId: messageId).message
     }
 }
