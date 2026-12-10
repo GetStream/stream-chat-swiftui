@@ -16,6 +16,7 @@ struct EmptyContentView: View {
     var shouldRotateImage: Bool = false
     var size: CGSize = CGSize(width: 32, height: 32)
     var action: EmptyContentAction?
+    var descriptionMaxWidth: CGFloat?
 
     public var body: some View {
         VStack(spacing: 8) {
@@ -38,6 +39,7 @@ struct EmptyContentView: View {
                     .font(fonts.body)
                     .multilineTextAlignment(.center)
                     .foregroundColor(Color(colors.textSecondary))
+                    .frame(maxWidth: descriptionMaxWidth)
                 if let action {
                     StreamTextButton(role: .secondary, style: .outline, size: .medium) {
                         action.action()
@@ -46,6 +48,7 @@ struct EmptyContentView: View {
                             .font(fonts.bodyBold)
                     }
                     .padding(.top, tokens.spacingXs)
+                    .modifier(EmptyContentActionIdentifierModifier(identifier: action.accessibilityIdentifier))
                 }
             }
             .padding(.horizontal, 32)
@@ -64,4 +67,17 @@ struct EmptyContentView: View {
 struct EmptyContentAction {
     let title: String
     let action: @MainActor () -> Void
+    var accessibilityIdentifier: String?
+}
+
+private struct EmptyContentActionIdentifierModifier: ViewModifier {
+    let identifier: String?
+
+    func body(content: Content) -> some View {
+        if let identifier {
+            content.accessibilityIdentifier(identifier)
+        } else {
+            content
+        }
+    }
 }

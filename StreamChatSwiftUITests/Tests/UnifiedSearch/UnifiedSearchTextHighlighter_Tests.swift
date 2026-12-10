@@ -1,0 +1,76 @@
+//
+// Copyright © 2026 Stream.io Inc. All rights reserved.
+//
+
+@testable import StreamChatSwiftUI
+import XCTest
+
+final class UnifiedSearchTextHighlighter_Tests: XCTestCase {
+    func test_segments_matchIgnoringCaseAndDiacritics() {
+        let segments = UnifiedSearchTextHighlighter.segments(of: "Ask Matéo about it", matching: "mateo")
+
+        XCTAssertEqual(
+            segments,
+            [.init(text: "Ask ", isMatch: false), .init(text: "Matéo", isMatch: true), .init(text: " about it", isMatch: false)]
+        )
+    }
+
+    func test_segments_matchEveryOccurrence() {
+        let segments = UnifiedSearchTextHighlighter.segments(of: "Mateo, ask Mateo", matching: "Mateo")
+
+        XCTAssertEqual(
+            segments,
+            [.init(text: "Mateo", isMatch: true), .init(text: ", ask ", isMatch: false), .init(text: "Mateo", isMatch: true)]
+        )
+    }
+
+    func test_segments_matchTheWordsOfTheQuery() {
+        let segments = UnifiedSearchTextHighlighter.segments(of: "The launch has a new date", matching: "launch date")
+
+        XCTAssertEqual(
+            segments,
+            [
+                .init(text: "The ", isMatch: false),
+                .init(text: "launch", isMatch: true),
+                .init(text: " has a new ", isMatch: false),
+                .init(text: "date", isMatch: true)
+            ]
+        )
+    }
+
+    func test_segments_mergeOverlappingMatches() {
+        let segments = UnifiedSearchTextHighlighter.segments(of: "launch date today", matching: "launch date")
+
+        XCTAssertEqual(segments, [.init(text: "launch date", isMatch: true), .init(text: " today", isMatch: false)])
+    }
+
+    func test_segments_doNotMatchInTheMiddleOfAWord() {
+        let segments = UnifiedSearchTextHighlighter.segments(of: "Pairing in the main room", matching: "in")
+
+        XCTAssertEqual(
+            segments,
+            [.init(text: "Pairing ", isMatch: false), .init(text: "in", isMatch: true), .init(text: " the main room", isMatch: false)]
+        )
+    }
+
+    func test_segments_matchTheStartOfAWord() {
+        let segments = UnifiedSearchTextHighlighter.segments(of: "(Mateos) remate", matching: "mate")
+
+        XCTAssertEqual(
+            segments,
+            [.init(text: "(", isMatch: false), .init(text: "Mate", isMatch: true), .init(text: "os) remate", isMatch: false)]
+        )
+    }
+
+    func test_segments_withoutAMatch_returnTheWholeText() {
+        let segments = UnifiedSearchTextHighlighter.segments(of: "Nothing here", matching: "Mateo")
+
+        XCTAssertEqual(segments, [.init(text: "Nothing here", isMatch: false)])
+    }
+
+    func test_segments_joinTheLinesOfTheText() {
+        let segments = UnifiedSearchTextHighlighter.segments(of: "Hello\n\nMateo", matching: "Mateo")
+
+        XCTAssertEqual(segments, [.init(text: "Hello ", isMatch: false), .init(text: "Mateo", isMatch: true)])
+    }
+}

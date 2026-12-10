@@ -32,6 +32,8 @@ import StreamChatCommonUI
     public var messageListConfig: MessageListConfig
     public var composerConfig: ComposerConfig
     public var pollsConfig: PollsConfig
+    /// The configuration of the unified search.
+    public var unifiedSearchConfig: UnifiedSearchConfig
     public var shouldSyncChannelControllerOnAppear: (ChatChannelController) -> Bool
     public var snapshotCreator: SnapshotCreator
     public var messageIdBuilder: MessageIdBuilder
@@ -108,6 +110,7 @@ import StreamChatCommonUI
         messageListConfig: MessageListConfig = MessageListConfig(),
         composerConfig: ComposerConfig = ComposerConfig(),
         pollsConfig: PollsConfig = PollsConfig(),
+        unifiedSearchConfig: UnifiedSearchConfig = UnifiedSearchConfig(),
         channelNameFormatter: ChannelNameFormatter = DefaultChannelNameFormatter(),
         chatUserNamer: ChatUserNamer = DefaultChatUserNamer(),
         snapshotCreator: SnapshotCreator = DefaultSnapshotCreator(),
@@ -152,6 +155,7 @@ import StreamChatCommonUI
         self.audioRecordingNameFormatter = audioRecordingNameFormatter
         self.messageRemindersFormatter = messageRemindersFormatter
         self.pollsConfig = pollsConfig
+        self.unifiedSearchConfig = unifiedSearchConfig
         messageListDateUtils = MessageListDateUtils(messageListConfig: messageListConfig)
     }
     

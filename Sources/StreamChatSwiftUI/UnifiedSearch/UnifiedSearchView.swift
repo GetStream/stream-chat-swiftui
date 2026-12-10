@@ -1,0 +1,440 @@
+//
+// Copyright © 2026 Stream.io Inc. All rights reserved.
+//
+
+import StreamChat
+import SwiftUI
+
+/// A full screen view searching users, channels and messages with one search field.
+///
+/// The results are grouped in sections, in the order People, Channels and Messages. Each section shows its first
+/// results and opens its full list with "See all". People are only searched when enabled in `UnifiedSearchConfig`.
+public struct UnifiedSearchView<Factory: ViewFactory>: View {
+    @Injected(\.colors) private var colors
+    @Injected(\.tokens) private var tokens
+
+    @StateObject private var viewModel: UnifiedSearchViewModel
+    @State private var channelNavigation = UnifiedSearchNavigationState<ChannelSelectionInfo>()
+    @State private var userNavigation = UnifiedSearchNavigationState<UnifiedSearchUserSelection>()
+    @State private var sectionNavigation = UnifiedSearchNavigationState<UnifiedSearchEntity>()
+
+    private let factory: Factory
+    private let embedInNavigationView: Bool
+    private let onCancel: @MainActor () -> Void
+
+    /// Creates a unified search view.
+    ///
+    /// - Parameters:
+    ///   - viewFactory: The view factory used for creating the views used by the search.
+    ///   - viewModel: The view model providing the data. It is created once, when the view first appears. A view model
+    ///   using the configuration of `Utils` is created when `nil`.
+    ///   - embedInNavigationView: True, if the view should be embedded in a navigation stack. The results are pushed,
+    ///   so pass false only when the view is already in a navigation stack.
+    ///   - onCancel: Called when the cancel button of the search field is tapped, for example for dismissing the view.
+    public init(
+        viewFactory: Factory = DefaultViewFactory.shared,
+        viewModel: @autoclosure @escaping () -> UnifiedSearchViewModel? = nil,
+        embedInNavigationView: Bool = true,
+        onCancel: @escaping @MainActor () -> Void
+    ) {
+        _viewModel = StateObject(wrappedValue: viewModel() ?? ViewModelsFactory.makeUnifiedSearchViewModel())
+        factory = viewFactory
+        self.embedInNavigationView = embedInNavigationView
+        self.onCancel = onCancel
+    }
+
+    public var body: some View {
+        NavigationContainerView(embedInNavigationView: embedInNavigationView) {
+            VStack(spacing: 0) {
+                SearchBar(text: $viewModel.searchText, focusesOnAppear: true, onCancel: onCancel)
+                if viewModel.isSearchTextAtLimit {
+                    InlineNotificationView(
+                        style: .warning,
+                        title: L10n.UnifiedSearch.LimitNotice.title(UnifiedSearchQuery.maximumTextLength)
+                    )
+                    .padding(.horizontal, tokens.spacingMd)
+                    .padding(.bottom, tokens.spacingSm)
+                    .accessibilityIdentifier("UnifiedSearchLimitNotice")
+                }
+                content
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .background(Color(colors.backgroundCoreApp).ignoresSafeArea())
+            .background(
+                UnifiedSearchNavigationLink(state: $sectionNavigation) { section in
+                    UnifiedSearchSectionListView(factory: factory, viewModel: viewModel, section: section)
+                }
+            )
+            .modifier(
+                UnifiedSearchDestinationsModifier(
+                    factory: factory,
+                    channelNavigation: $channelNavigation,
+                    userNavigation: $userNavigation
+                )
+            )
+            .navigationBarTitle("")
+            .navigationBarHidden(true)
+        }
+        .navigationViewStyle(.stack)
+        .accessibilityIdentifier("UnifiedSearchView")
+    }
+
+    @ViewBuilder private var content: some View {
+        switch viewModel.viewState {
+        case .emptyQuery:
+            factory.makeUnifiedSearchEmptyQueryView(
+                options: UnifiedSearchEmptyQueryViewOptions(sections: viewModel.requestedSections)
+            )
+        case .loading:
+            factory.makeUnifiedSearchLoadingView(
+                options: UnifiedSearchLoadingViewOptions(
+                    sections: viewModel.requestedSections,
+                    titles: titles(for: viewModel.requestedSections),
+                    itemsCount: viewModel.config.previewItemsCount
+                )
+            )
+        case .results:
+            results
+        case .noResults:
+            factory.makeUnifiedSearchNoResultsView(options: UnifiedSearchNoResultsViewOptions(query: viewModel.query))
+        case .failed:
+            factory.makeUnifiedSearchErrorView(
+                options: UnifiedSearchErrorViewOptions(onRetry: { viewModel.retrySearch() })
+            )
+        }
+    }
+
+    private var results: some View {
+        ScrollView {
+            LazyVStack(spacing: 0) {
+                ForEach(viewModel.sections, id: \.self) { section in
+                    sectionView(section)
+                }
+            }
+        }
+        .modifier(UnifiedSearchKeyboardDismissModifier())
+        .accessibilityIdentifier("UnifiedSearchResultsView")
+    }
+
+    private func sectionView(_ section: UnifiedSearchEntity) -> some View {
+        let hasError = viewModel.error(for: section) != nil
+        var onSeeAll: (@MainActor () -> Void)?
+        if !hasError {
+            onSeeAll = { sectionNavigation.show(section) }
+        }
+        return Group {
+            factory.makeUnifiedSearchSectionHeader(
+                options: UnifiedSearchSectionHeaderOptions(
+                    section: section,
+                    title: viewModel.title(for: section),
+                    onSeeAll: onSeeAll
+                )
+            )
+            if viewModel.reloadingSections.contains(section) {
+                UnifiedSearchSkeletonRows(section: section, count: viewModel.config.previewItemsCount)
+            } else if hasError {
+                factory.makeUnifiedSearchSectionErrorView(
+                    options: UnifiedSearchSectionErrorViewOptions(
+                        section: section,
+                        title: viewModel.errorTitle(for: section),
+                        message: viewModel.errorMessage(for: section),
+                        onRetry: { viewModel.retry(section) }
+                    )
+                )
+            } else {
+                UnifiedSearchSectionRows(
+                    factory: factory,
+                    viewModel: viewModel,
+                    section: section,
+                    limit: viewModel.config.previewItemsCount,
+                    channelNavigation: $channelNavigation,
+                    userNavigation: $userNavigation
+                )
+            }
+        }
+    }
+
+    private func titles(for sections: [UnifiedSearchEntity]) -> [UnifiedSearchEntity: String] {
+        Dictionary(uniqueKeysWithValues: sections.map { ($0, viewModel.title(for: $0)) })
+    }
+}
+
+struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
+    @Injected(\.colors) private var colors
+    @Injected(\.fonts) private var fonts
+    @Injected(\.tokens) private var tokens
+
+    @ObservedObject private var viewModel: UnifiedSearchViewModel
+    @State private var channelNavigation = UnifiedSearchNavigationState<ChannelSelectionInfo>()
+    @State private var userNavigation = UnifiedSearchNavigationState<UnifiedSearchUserSelection>()
+
+    private let factory: Factory
+    private let section: UnifiedSearchEntity
+
+    init(factory: Factory, viewModel: UnifiedSearchViewModel, section: UnifiedSearchEntity) {
+        self.factory = factory
+        self.viewModel = viewModel
+        self.section = section
+    }
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(spacing: 0) {
+                UnifiedSearchSectionRows(
+                    factory: factory,
+                    viewModel: viewModel,
+                    section: section,
+                    limit: nil,
+                    channelNavigation: $channelNavigation,
+                    userNavigation: $userNavigation
+                )
+                if viewModel.failedLoadMoreSections.contains(section) {
+                    UnifiedSearchSectionErrorView(
+                        title: L10n.UnifiedSearch.LoadMore.Error.title,
+                        message: nil,
+                        retryAccessibilityIdentifier: "UnifiedSearchLoadMoreRetryButton",
+                        onRetry: { viewModel.loadMore(section) }
+                    )
+                } else if viewModel.hasMoreItems(in: section) {
+                    UnifiedSearchSkeletonRow(section: section)
+                        .id(viewModel.itemsCount(of: section))
+                        .onAppear {
+                            viewModel.loadMore(section)
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text(L10n.UnifiedSearch.LoadMore.loading))
+                        .accessibilityIdentifier("UnifiedSearchLoadingMoreView")
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(colors.backgroundCoreApp).ignoresSafeArea())
+        .modifier(
+            UnifiedSearchDestinationsModifier(
+                factory: factory,
+                channelNavigation: $channelNavigation,
+                userNavigation: $userNavigation
+            )
+        )
+        .background(UnifiedSearchInertNavigationLink())
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarThemed {
+            ToolbarItem(placement: .principal) {
+                VStack(spacing: tokens.spacingXxs) {
+                    Text(viewModel.title(for: section))
+                        .font(fonts.headline)
+                        .foregroundColor(Color(colors.navigationBarTitle))
+                    Text(L10n.UnifiedSearch.SeeAll.subtitle(viewModel.query))
+                        .font(fonts.subheadline)
+                        .foregroundColor(Color(colors.textSecondary))
+                }
+                .lineLimit(1)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+            }
+        }
+        .accessibilityIdentifier("UnifiedSearchSectionListView")
+    }
+}
+
+struct UnifiedSearchSectionRows<Factory: ViewFactory>: View {
+    let factory: Factory
+    @ObservedObject var viewModel: UnifiedSearchViewModel
+    let section: UnifiedSearchEntity
+    let limit: Int?
+    @Binding var channelNavigation: UnifiedSearchNavigationState<ChannelSelectionInfo>
+    @Binding var userNavigation: UnifiedSearchNavigationState<UnifiedSearchUserSelection>
+
+    var body: some View {
+        switch section {
+        case .users:
+            ForEach(limited(viewModel.users?.items ?? []), id: \.id) { user in
+                row(identifier: "UnifiedSearchUserItem") {
+                    userNavigation.show(
+                        UnifiedSearchUserSelection(
+                            user: user,
+                            channelController: viewModel.directMessageChannelController(for: user)
+                        )
+                    )
+                } content: {
+                    factory.makeUnifiedSearchUserItem(options: UnifiedSearchUserItemOptions(user: user))
+                }
+            }
+        case .channels:
+            ForEach(limited(viewModel.channels?.items ?? []), id: \.cid) { channel in
+                row(identifier: "UnifiedSearchChannelItem") {
+                    channelNavigation.show(viewModel.channelSelectionInfo(for: channel))
+                } content: {
+                    factory.makeUnifiedSearchChannelItem(
+                        options: UnifiedSearchChannelItemOptions(
+                            channel: channel,
+                            channelName: viewModel.name(for: channel)
+                        )
+                    )
+                    .overlay(UnifiedSearchDivider(), alignment: .bottom)
+                }
+            }
+        case .messages:
+            ForEach(limited(viewModel.messages?.items ?? [])) { messageResult in
+                row(identifier: "UnifiedSearchMessageItem") {
+                    Task {
+                        guard let info = await viewModel.channelSelectionInfo(for: messageResult) else { return }
+                        channelNavigation.show(info)
+                    }
+                } content: {
+                    factory.makeUnifiedSearchMessageItem(
+                        options: UnifiedSearchMessageItemOptions(messageResult: messageResult, query: viewModel.query)
+                    )
+                    .overlay(UnifiedSearchDivider(), alignment: .bottom)
+                }
+            }
+        default:
+            EmptyView()
+        }
+    }
+
+    private func limited<Item>(_ items: [Item]) -> [Item] {
+        guard let limit else { return items }
+        return Array(items.prefix(max(limit, 0)))
+    }
+
+    private func row<Content: View>(
+        identifier: String,
+        action: @escaping @MainActor () -> Void,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        Button(action: action) {
+            content()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(identifier)
+    }
+}
+
+struct UnifiedSearchSectionErrorView: View {
+    @Injected(\.fonts) private var fonts
+    @Injected(\.tokens) private var tokens
+
+    let title: String
+    let message: String?
+    let retryAccessibilityIdentifier: String
+    let onRetry: @MainActor () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: tokens.spacingSm) {
+            InlineNotificationView(style: .error, title: title, description: message)
+            StreamTextButton(role: .secondary, style: .outline, size: .small) {
+                onRetry()
+            } text: {
+                Text(L10n.UnifiedSearch.Error.retry)
+                    .font(fonts.bodyBold)
+            }
+            .accessibilityIdentifier(retryAccessibilityIdentifier)
+            .frame(minHeight: tokens.buttonHitTargetMinHeight)
+            .background(
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture(perform: onRetry)
+                    .accessibilityHidden(true)
+            )
+        }
+        .padding(.horizontal, tokens.spacingMd)
+        .padding(.vertical, tokens.spacingSm)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct UnifiedSearchUserDestinationView<Factory: ViewFactory>: View {
+    let factory: Factory
+    let channelController: ChatChannelController?
+
+    var body: some View {
+        if let channelController {
+            ChatChannelView(viewFactory: factory, channelController: channelController)
+        }
+    }
+}
+
+struct UnifiedSearchUserSelection {
+    let user: ChatUser
+    let channelController: ChatChannelController?
+}
+
+struct UnifiedSearchNavigationState<Item> {
+    var isActive = false
+    private(set) var item: Item?
+
+    mutating func show(_ item: Item) {
+        self.item = item
+        isActive = true
+    }
+}
+
+struct UnifiedSearchNavigationLink<Item, Destination: View>: View {
+    @Binding var state: UnifiedSearchNavigationState<Item>
+    @ViewBuilder let destination: (Item) -> Destination
+
+    var body: some View {
+        NavigationLink(isActive: $state.isActive) {
+            if let item = state.item {
+                destination(item)
+            }
+        } label: {
+            EmptyView()
+        }
+        .opacity(0)
+        .accessibilityHidden(true)
+    }
+}
+
+struct UnifiedSearchDestinationsModifier<Factory: ViewFactory>: ViewModifier {
+    let factory: Factory
+    @Binding var channelNavigation: UnifiedSearchNavigationState<ChannelSelectionInfo>
+    @Binding var userNavigation: UnifiedSearchNavigationState<UnifiedSearchUserSelection>
+
+    func body(content: Content) -> some View {
+        content
+            .background(
+                UnifiedSearchNavigationLink(state: $channelNavigation) { selectionInfo in
+                    LazyView(factory.makeChannelDestination(options: ChannelDestinationOptions())(selectionInfo))
+                }
+            )
+            .background(
+                UnifiedSearchNavigationLink(state: $userNavigation) { selection in
+                    factory.makeUnifiedSearchUserDestination(
+                        options: UnifiedSearchUserDestinationOptions(
+                            user: selection.user,
+                            channelController: selection.channelController
+                        )
+                    )
+                }
+            )
+    }
+}
+
+// A pushed view with exactly two navigation links pops by itself on iOS 14.5 and later 14 versions.
+private struct UnifiedSearchInertNavigationLink: View {
+    var body: some View {
+        if #available(iOS 15.0, *) {
+            EmptyView()
+        } else {
+            NavigationLink(destination: EmptyView()) {
+                EmptyView()
+            }
+            .opacity(0)
+            .accessibilityHidden(true)
+        }
+    }
+}
+
+private struct UnifiedSearchKeyboardDismissModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 16.0, *) {
+            content.scrollDismissesKeyboard(.immediately)
+        } else {
+            content
+        }
+    }
+}

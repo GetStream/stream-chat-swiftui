@@ -714,6 +714,63 @@ import SwiftUI
         options: ScheduledMessageListLoadingViewOptions
     ) -> ScheduledMessageListLoadingViewType
 
+    // MARK: - Unified Search
+
+    associatedtype UnifiedSearchUserItemType: View
+    /// Creates the row of a user in the unified search.
+    /// - Parameter options: the options for creating the row, with the user.
+    func makeUnifiedSearchUserItem(options: UnifiedSearchUserItemOptions) -> UnifiedSearchUserItemType
+
+    associatedtype UnifiedSearchChannelItemType: View
+    /// Creates the row of a channel in the unified search.
+    /// - Parameter options: the options for creating the row, with the channel and its name.
+    func makeUnifiedSearchChannelItem(options: UnifiedSearchChannelItemOptions) -> UnifiedSearchChannelItemType
+
+    associatedtype UnifiedSearchMessageItemType: View
+    /// Creates the row of a message in the unified search.
+    /// - Parameter options: the options for creating the row, with the message and the searched text.
+    func makeUnifiedSearchMessageItem(options: UnifiedSearchMessageItemOptions) -> UnifiedSearchMessageItemType
+
+    associatedtype UnifiedSearchSectionHeaderType: View
+    /// Creates the header of a section in the unified search.
+    /// - Parameter options: the options for creating the header, with the title and what opens the full list.
+    func makeUnifiedSearchSectionHeader(options: UnifiedSearchSectionHeaderOptions) -> UnifiedSearchSectionHeaderType
+
+    associatedtype UnifiedSearchEmptyQueryViewType: View
+    /// Creates the view shown by the unified search before anything is typed.
+    /// - Parameter options: the options for creating the view.
+    func makeUnifiedSearchEmptyQueryView(options: UnifiedSearchEmptyQueryViewOptions) -> UnifiedSearchEmptyQueryViewType
+
+    associatedtype UnifiedSearchLoadingViewType: View
+    /// Creates the view shown while the unified search loads the results.
+    /// - Parameter options: the options for creating the view, with the sections which are being loaded.
+    func makeUnifiedSearchLoadingView(options: UnifiedSearchLoadingViewOptions) -> UnifiedSearchLoadingViewType
+
+    associatedtype UnifiedSearchNoResultsViewType: View
+    /// Creates the view shown when the unified search has no results.
+    /// - Parameter options: the options for creating the view, with the searched text.
+    func makeUnifiedSearchNoResultsView(options: UnifiedSearchNoResultsViewOptions) -> UnifiedSearchNoResultsViewType
+
+    associatedtype UnifiedSearchErrorViewType: View
+    /// Creates the view shown when the whole unified search request failed.
+    /// - Parameter options: the options for creating the view, with the action of the retry button.
+    func makeUnifiedSearchErrorView(options: UnifiedSearchErrorViewOptions) -> UnifiedSearchErrorViewType
+
+    associatedtype UnifiedSearchSectionErrorViewType: View
+    /// Creates the view shown in place of the results of a section of the unified search which failed.
+    /// - Parameter options: the options for creating the view, with the error texts and the action of the retry button.
+    func makeUnifiedSearchSectionErrorView(
+        options: UnifiedSearchSectionErrorViewOptions
+    ) -> UnifiedSearchSectionErrorViewType
+
+    associatedtype UnifiedSearchUserDestinationType: View
+    /// Creates the view opened when a user is selected in the unified search.
+    /// - Parameter options: the options for creating the view, with the user and the direct message channel with them.
+    /// - Returns: view pushed on the navigation stack, by default the direct message channel.
+    func makeUnifiedSearchUserDestination(
+        options: UnifiedSearchUserDestinationOptions
+    ) -> UnifiedSearchUserDestinationType
+
     associatedtype AttachmentTextViewType: View
     /// Creates a text caption view displayed below attachments inside ``MessageAttachmentsView``.
     /// - Parameter options: Configuration options for the attachment text view.

@@ -1350,6 +1350,97 @@ internal enum L10n {
       internal static var message: String { L10n.tr("Localizable", "thread.no-content.message") }
     }
   }
+
+  internal enum UnifiedSearch {
+    internal enum Channel {
+      /// Plural format key: "%#@members@"
+      internal static func members(_ p1: Int) -> String {
+        return L10n.tr("Localizable", "unified-search.channel.members", p1)
+      }
+    }
+    internal enum Empty {
+      /// Search people, channels and messages
+      internal static var message: String { L10n.tr("Localizable", "unified-search.empty.message") }
+      internal enum Message {
+        /// Search channels and messages
+        internal static var withoutPeople: String { L10n.tr("Localizable", "unified-search.empty.message.without-people") }
+      }
+    }
+    internal enum Error {
+      /// Check your connection and try again.
+      internal static var message: String { L10n.tr("Localizable", "unified-search.error.message") }
+      /// Try again
+      internal static var retry: String { L10n.tr("Localizable", "unified-search.error.retry") }
+      /// Couldn't load results
+      internal static var title: String { L10n.tr("Localizable", "unified-search.error.title") }
+    }
+    internal enum LimitNotice {
+      /// Searches can be up to %d characters
+      internal static func title(_ p1: Int) -> String {
+        return L10n.tr("Localizable", "unified-search.limit-notice.title", p1)
+      }
+    }
+    internal enum LoadMore {
+      /// Loading more results
+      internal static var loading: String { L10n.tr("Localizable", "unified-search.load-more.loading") }
+      internal enum Error {
+        /// Couldn't load more results
+        internal static var title: String { L10n.tr("Localizable", "unified-search.load-more.error.title") }
+      }
+    }
+    internal enum NoResults {
+      /// Check the spelling or try a different name.
+      internal static var message: String { L10n.tr("Localizable", "unified-search.no-results.message") }
+      /// No results for "%@"
+      internal static func title(_ p1: Any) -> String {
+        return L10n.tr("Localizable", "unified-search.no-results.title", String(describing: p1))
+      }
+    }
+    internal enum SearchBar {
+      /// Clear search
+      internal static var clear: String { L10n.tr("Localizable", "unified-search.search-bar.clear") }
+    }
+    internal enum Section {
+      /// See all
+      internal static var seeAll: String { L10n.tr("Localizable", "unified-search.section.see-all") }
+      internal enum Channels {
+        /// Channels
+        internal static var title: String { L10n.tr("Localizable", "unified-search.section.channels.title") }
+        internal enum Error {
+          /// Couldn't load channels
+          internal static var title: String { L10n.tr("Localizable", "unified-search.section.channels.error.title") }
+        }
+      }
+      internal enum Error {
+        /// This section can be retried on its own.
+        internal static var message: String { L10n.tr("Localizable", "unified-search.section.error.message") }
+      }
+      internal enum Messages {
+        /// Messages
+        internal static var title: String { L10n.tr("Localizable", "unified-search.section.messages.title") }
+        internal enum Error {
+          /// People and channels loaded. Messages can be retried on their own.
+          internal static var message: String { L10n.tr("Localizable", "unified-search.section.messages.error.message") }
+          /// Couldn't load messages
+          internal static var title: String { L10n.tr("Localizable", "unified-search.section.messages.error.title") }
+        }
+      }
+      internal enum Users {
+        /// People
+        internal static var title: String { L10n.tr("Localizable", "unified-search.section.users.title") }
+        internal enum Error {
+          /// Couldn't load people
+          internal static var title: String { L10n.tr("Localizable", "unified-search.section.users.error.title") }
+        }
+      }
+    }
+    internal enum SeeAll {
+      /// Results for "%@"
+      internal static func subtitle(_ p1: Any) -> String {
+        return L10n.tr("Localizable", "unified-search.see-all.subtitle", String(describing: p1))
+      }
+    }
+  }
 }
 
 // MARK: - Implementation Details

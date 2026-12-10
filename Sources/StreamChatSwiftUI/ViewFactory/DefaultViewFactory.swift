@@ -1167,6 +1167,82 @@ extension ViewFactory {
         ScheduledMessageListLoadingView()
     }
 
+    // MARK: - Unified Search
+
+    public func makeUnifiedSearchUserItem(options: UnifiedSearchUserItemOptions) -> some View {
+        UnifiedSearchUserItem(factory: self, user: options.user)
+    }
+
+    public func makeUnifiedSearchChannelItem(options: UnifiedSearchChannelItemOptions) -> some View {
+        UnifiedSearchChannelItem(factory: self, channel: options.channel, channelName: options.channelName)
+    }
+
+    public func makeUnifiedSearchMessageItem(options: UnifiedSearchMessageItemOptions) -> some View {
+        UnifiedSearchMessageItem(factory: self, messageResult: options.messageResult, query: options.query)
+    }
+
+    public func makeUnifiedSearchSectionHeader(options: UnifiedSearchSectionHeaderOptions) -> some View {
+        UnifiedSearchSectionHeader(section: options.section, title: options.title, onSeeAll: options.onSeeAll)
+    }
+
+    public func makeUnifiedSearchEmptyQueryView(options: UnifiedSearchEmptyQueryViewOptions) -> some View {
+        EmptyContentView(
+            image: InjectedValues[\.images].noContent,
+            description: options.sections.contains(.users)
+                ? L10n.UnifiedSearch.Empty.message
+                : L10n.UnifiedSearch.Empty.Message.withoutPeople,
+            descriptionMaxWidth: UnifiedSearchMetrics.emptyStateDescriptionWidth
+        )
+        .accessibilityIdentifier("UnifiedSearchEmptyQueryView")
+    }
+
+    public func makeUnifiedSearchLoadingView(options: UnifiedSearchLoadingViewOptions) -> some View {
+        UnifiedSearchLoadingView(
+            factory: self,
+            sections: options.sections,
+            titles: options.titles,
+            itemsCount: options.itemsCount
+        )
+    }
+
+    public func makeUnifiedSearchNoResultsView(options: UnifiedSearchNoResultsViewOptions) -> some View {
+        EmptyContentView(
+            image: InjectedValues[\.images].noContent,
+            title: L10n.UnifiedSearch.NoResults.title(options.query),
+            description: L10n.UnifiedSearch.NoResults.message,
+            descriptionMaxWidth: UnifiedSearchMetrics.emptyStateDescriptionWidth
+        )
+        .accessibilityIdentifier("UnifiedSearchNoResultsView")
+    }
+
+    public func makeUnifiedSearchErrorView(options: UnifiedSearchErrorViewOptions) -> some View {
+        EmptyContentView(
+            image: InjectedValues[\.images].noContent,
+            title: L10n.UnifiedSearch.Error.title,
+            description: L10n.UnifiedSearch.Error.message,
+            action: .init(
+                title: L10n.UnifiedSearch.Error.retry,
+                action: options.onRetry,
+                accessibilityIdentifier: "UnifiedSearchRetryButton"
+            ),
+            descriptionMaxWidth: UnifiedSearchMetrics.emptyStateDescriptionWidth
+        )
+        .accessibilityIdentifier("UnifiedSearchErrorView")
+    }
+
+    public func makeUnifiedSearchSectionErrorView(options: UnifiedSearchSectionErrorViewOptions) -> some View {
+        UnifiedSearchSectionErrorView(
+            title: options.title,
+            message: options.message,
+            retryAccessibilityIdentifier: "UnifiedSearchSectionRetryButton-\(options.section.rawValue)",
+            onRetry: options.onRetry
+        )
+    }
+
+    public func makeUnifiedSearchUserDestination(options: UnifiedSearchUserDestinationOptions) -> some View {
+        UnifiedSearchUserDestinationView(factory: self, channelController: options.channelController)
+    }
+
     // MARK: - Deprecated
 
     @available(*, deprecated, message: "Override `makeMediaViewer(options:)` for a custom full-screen video player, or `makeMediaViewerToolbarModifier`/`makeMediaViewerFooterView` to customize just the toolbar/bottom bar. Will be removed in a future major release.")

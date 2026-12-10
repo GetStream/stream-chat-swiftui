@@ -460,6 +460,29 @@
 "scheduled-messages.snackbar.sent" = "Scheduled message sent";
 "scheduled-messages.snackbar.still-sending" = "Still sending. Try again in a moment.";
 
+// - MARK: Unified Search
+"unified-search.empty.message" = "Search people, channels and messages";
+"unified-search.empty.message.without-people" = "Search channels and messages";
+"unified-search.error.message" = "Check your connection and try again.";
+"unified-search.error.retry" = "Try again";
+"unified-search.error.title" = "Couldn't load results";
+"unified-search.limit-notice.title" = "Searches can be up to %d characters";
+"unified-search.load-more.error.title" = "Couldn't load more results";
+"unified-search.load-more.loading" = "Loading more results";
+"unified-search.no-results.message" = "Check the spelling or try a different name.";
+"unified-search.no-results.title" = "No results for \"%@\"";
+"unified-search.search-bar.clear" = "Clear search";
+"unified-search.section.channels.error.title" = "Couldn't load channels";
+"unified-search.section.channels.title" = "Channels";
+"unified-search.section.error.message" = "This section can be retried on its own.";
+"unified-search.section.messages.error.message" = "People and channels loaded. Messages can be retried on their own.";
+"unified-search.section.messages.error.title" = "Couldn't load messages";
+"unified-search.section.messages.title" = "Messages";
+"unified-search.section.see-all" = "See all";
+"unified-search.section.users.error.title" = "Couldn't load people";
+"unified-search.section.users.title" = "People";
+"unified-search.see-all.subtitle" = "Results for \"%@\"";
+
 // - MARK: Message Annotations
 
 "message.annotation.sentInChannel" = "Also sent in channel";

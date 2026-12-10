@@ -1408,6 +1408,139 @@ import XCTest
         // Then
         XCTAssert(view is MessageTopView)
     }
+
+    func test_viewFactory_makeUnifiedSearchUserItem() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeUnifiedSearchUserItem(options: UnifiedSearchUserItemOptions(user: .mock(id: .unique)))
+
+        // Then
+        XCTAssert(view is UnifiedSearchUserItem<DefaultViewFactory>)
+    }
+
+    func test_viewFactory_makeUnifiedSearchChannelItem() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeUnifiedSearchChannelItem(
+            options: UnifiedSearchChannelItemOptions(channel: .mockDMChannel(), channelName: "Channel")
+        )
+
+        // Then
+        XCTAssert(view is UnifiedSearchChannelItem<DefaultViewFactory>)
+    }
+
+    func test_viewFactory_makeUnifiedSearchMessageItem() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeUnifiedSearchMessageItem(
+            options: UnifiedSearchMessageItemOptions(messageResult: .mock(message: message), query: "Mateo")
+        )
+
+        // Then
+        XCTAssert(view is UnifiedSearchMessageItem<DefaultViewFactory>)
+    }
+
+    func test_viewFactory_makeUnifiedSearchSectionHeader() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeUnifiedSearchSectionHeader(
+            options: UnifiedSearchSectionHeaderOptions(section: .messages, title: "Messages", onSeeAll: {})
+        )
+
+        // Then
+        XCTAssert(view is UnifiedSearchSectionHeader)
+    }
+
+    func test_viewFactory_makeUnifiedSearchEmptyQueryView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeUnifiedSearchEmptyQueryView(
+            options: UnifiedSearchEmptyQueryViewOptions(sections: [.channels, .messages])
+        )
+
+        // Then
+        XCTAssert(String(describing: type(of: view)).contains("EmptyContentView"))
+    }
+
+    func test_viewFactory_makeUnifiedSearchLoadingView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeUnifiedSearchLoadingView(
+            options: UnifiedSearchLoadingViewOptions(
+                sections: [.channels, .messages],
+                titles: [.channels: "Channels", .messages: "Messages"],
+                itemsCount: 3
+            )
+        )
+
+        // Then
+        XCTAssert(view is UnifiedSearchLoadingView<DefaultViewFactory>)
+    }
+
+    func test_viewFactory_makeUnifiedSearchNoResultsView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeUnifiedSearchNoResultsView(options: UnifiedSearchNoResultsViewOptions(query: "Mateo"))
+
+        // Then
+        XCTAssert(String(describing: type(of: view)).contains("EmptyContentView"))
+    }
+
+    func test_viewFactory_makeUnifiedSearchErrorView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeUnifiedSearchErrorView(options: UnifiedSearchErrorViewOptions(onRetry: {}))
+
+        // Then
+        XCTAssert(String(describing: type(of: view)).contains("EmptyContentView"))
+    }
+
+    func test_viewFactory_makeUnifiedSearchSectionErrorView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeUnifiedSearchSectionErrorView(
+            options: UnifiedSearchSectionErrorViewOptions(
+                section: .messages,
+                title: "Couldn't load messages",
+                message: "This section can be retried on its own.",
+                onRetry: {}
+            )
+        )
+
+        // Then
+        XCTAssert(view is UnifiedSearchSectionErrorView)
+    }
+
+    func test_viewFactory_makeUnifiedSearchUserDestination() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeUnifiedSearchUserDestination(
+            options: UnifiedSearchUserDestinationOptions(user: .mock(id: .unique), channelController: nil)
+        )
+
+        // Then
+        XCTAssert(view is UnifiedSearchUserDestinationView<DefaultViewFactory>)
+    }
 }
 
 extension ChannelAction: @retroactive Equatable {

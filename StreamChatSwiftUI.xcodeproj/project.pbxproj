@@ -292,6 +292,9 @@
 				Tests/ScheduledMessageList/ScheduledMessageListView_Tests.swift,
 				Tests/ScheduledMessageList/ScheduledMessageListViewModel_Tests.swift,
 				Tests/StreamChatTestCase.swift,
+				Tests/UnifiedSearch/UnifiedSearchTextHighlighter_Tests.swift,
+				Tests/UnifiedSearch/UnifiedSearchView_Tests.swift,
+				Tests/UnifiedSearch/UnifiedSearchViewModel_Tests.swift,
 				Tests/Utils/AudioSessionHandler_Tests.swift,
 				Tests/Utils/ChannelPlaceholderAvatarUsersCache_Tests.swift,
 				Tests/Utils/ChatClientExtensions_Tests.swift,
@@ -1558,7 +1561,7 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/GetStream/stream-chat-swift.git";
 			requirement = {
-				branch = develop;
+				branch = "add/unified-search-api";
 				kind = branch;
 			};
 		};

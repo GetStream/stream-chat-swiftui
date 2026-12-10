@@ -73,7 +73,8 @@ class AppDelegate: NSObject, UIApplicationDelegate {
                 supportedMoreChannelActions: DemoAppFactory.shared.supportedMoreChannelActions(options:)
             ),
             messageListConfig: AppConfiguration.makeMessageListConfig(),
-            composerConfig: AppConfiguration.makeComposerConfig()
+            composerConfig: AppConfiguration.makeComposerConfig(),
+            unifiedSearchConfig: UnifiedSearchConfig(isUserSearchEnabled: true, matchesChannelMemberNames: true)
         )
         streamChat = StreamChat(chatClient: chatClient, utils: utils)
         
