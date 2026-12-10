@@ -144,7 +144,7 @@ struct LazyGiphyView: View {
             switch phase {
             case .success(let result):
                 if let gifData = result.animatedImageData {
-                    AnimatedGifView(gifData: gifData)
+                    StreamAnimatedImage(data: gifData, contentMode: .scaleAspectFill)
                 } else {
                     Image(uiImage: result.image)
                         .resizable()
@@ -161,47 +161,5 @@ struct LazyGiphyView: View {
         }
         .frame(width: width, height: width)
         .clipped()
-    }
-}
-
-/// Recommended implementation by SwiftyGif for rendering gifs in SwiftUI.
-/// The image pipeline delivers raw GIF data without animating it, so
-/// rendering is implemented separately.
-/// The UIImageView is wrapped in a container with auto-layout constraints
-/// to ensure contentMode scaling works correctly with SwiftyGif's
-/// CADisplayLink-driven frame updates.
-private struct AnimatedGifView: UIViewRepresentable {
-    let gifData: Data
-
-    func makeUIView(context: Context) -> UIView {
-        let container = UIView()
-        container.clipsToBounds = true
-
-        let imageView = UIImageView()
-        imageView.contentMode = .scaleAspectFill
-        imageView.clipsToBounds = true
-        imageView.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(imageView)
-
-        NSLayoutConstraint.activate([
-            imageView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            imageView.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            imageView.topAnchor.constraint(equalTo: container.topAnchor),
-            imageView.bottomAnchor.constraint(equalTo: container.bottomAnchor)
-        ])
-
-        setGif(on: imageView)
-        return container
-    }
-
-    func updateUIView(_ uiView: UIView, context: Context) {
-        guard let imageView = uiView.subviews.first as? UIImageView else { return }
-        setGif(on: imageView)
-    }
-
-    private func setGif(on imageView: UIImageView) {
-        if let image = try? UIImage(gifData: gifData) {
-            imageView.setGifImage(image)
-        }
     }
 }

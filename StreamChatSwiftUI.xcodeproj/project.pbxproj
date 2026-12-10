@@ -1558,7 +1558,7 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/GetStream/stream-chat-swift.git";
 			requirement = {
-				branch = develop;
+				branch = "gif-renderer-display-link";
 				kind = branch;
 			};
 		};
