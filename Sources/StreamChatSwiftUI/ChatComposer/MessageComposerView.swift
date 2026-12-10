@@ -19,6 +19,7 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
     @State private var composerHeight: CGFloat = 0
     @State private var keyboardShown = false
     @State private var editedMessageWillShow = false
+    @State private var scheduledMessagesBannerOpacity = 0.0
 
     private var factory: Factory
     private var channelConfig: ChannelConfig?
@@ -307,12 +308,24 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
             .offset(y: -composerHeight),
             alignment: .bottom
         )
-        .snackBar(
-            text: $viewModel.snackBarText,
-            icon: viewModel.snackBarIcon,
-            action: viewModel.snackBarAction,
-            bottomOffset: composerHeight + tokens.spacingMd
+        // The snack bar sits above the banner. Both hang from the top edge, because an offset by the measured
+        // composer height lags behind the composer's animations.
+        .overlay(
+            VStack(spacing: 0) {
+                Color.clear
+                    .frame(height: 0)
+                    .snackBar(
+                        text: $viewModel.snackBarText,
+                        icon: viewModel.snackBarIcon,
+                        action: viewModel.snackBarAction,
+                        bottomOffset: tokens.spacingMd
+                    )
+                scheduledMessagesBanner
+            }
+            .alignmentGuide(.top) { $0[.bottom] },
+            alignment: .top
         )
+        .background(scheduledMessageListNavigationLink)
         .sheet(item: $viewModel.scheduledMessageSheet) { sheet in
             scheduledMessageSheet(sheet)
         }
@@ -440,6 +453,64 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
                 onDismiss: onDismiss
             )
         )
+    }
+
+    private var scheduledMessagesBanner: some View {
+        let messages = viewModel.channelScheduledMessages
+        let failedCount = messages.failedCount
+        return VStack(spacing: 0) {
+            if viewModel.canShowScheduledMessagesBanner {
+                factory.makeScheduledMessagesBannerView(
+                    options: ScheduledMessagesBannerViewOptions(
+                        scheduledMessages: messages.scheduledMessages,
+                        channelCount: messages.channelCount,
+                        channelLimit: messages.channelLimit,
+                        onTap: { viewModel.showScheduledMessageList() }
+                    )
+                )
+                // VoiceOver reads overlays last, but the banner is above the input.
+                .accessibilitySortPriority(1)
+                .padding(.horizontal, tokens.spacingMd)
+                .padding(.top, tokens.spacingXs)
+                // The floating composer has the same padding above its input.
+                .padding(.bottom, factory.styles.composerPlacement == .docked ? tokens.spacingMd : 0)
+                .background(
+                    GeometryReader { proxy in
+                        Color.clear.preference(key: ComposerBannerHeightPreferenceKey.self, value: proxy.size.height)
+                    }
+                )
+                .opacity(scheduledMessagesBannerOpacity)
+                .onAppear {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        scheduledMessagesBannerOpacity = 1
+                    }
+                }
+                .onDisappear {
+                    scheduledMessagesBannerOpacity = 0
+                }
+            }
+        }
+        .onChange(of: failedCount) { [failedCount] newCount in
+            guard !viewModel.isEditingScheduledMessage, newCount > failedCount else { return }
+            ComposerAccessibilityAnnouncer.announce(
+                L10n.Composer.ScheduledMessagesBanner.failed(newCount)
+            )
+        }
+    }
+
+    private var scheduledMessageListNavigationLink: some View {
+        NavigationLink(isActive: $viewModel.scheduledMessageListShown) {
+            factory.makeScheduledMessageListView(
+                options: ScheduledMessageListViewOptions(
+                    channelController: viewModel.channelController,
+                    parentMessageId: viewModel.scheduledMessageListParentMessageId
+                )
+            )
+        } label: {
+            EmptyView()
+        }
+        .opacity(0)
+        .accessibilityHidden(true)
     }
 
     private var composerDivider: some View {

@@ -403,6 +403,30 @@ public final class ScheduledMessageCustomTimeViewOptions: Sendable {
     }
 }
 
+/// Options for creating the scheduled messages banner above the composer.
+public final class ScheduledMessagesBannerViewOptions: Sendable {
+    /// The scheduled messages of the channel, or of the thread when the composer is in a thread.
+    public let scheduledMessages: [ScheduledMessage]
+    /// The number of pending scheduled messages of the current user in the whole channel.
+    public let channelCount: Int
+    /// The number of pending scheduled messages the app allows in a channel, `nil` without a limit.
+    public let channelLimit: Int?
+    /// Opens the scheduled message list.
+    public let onTap: @MainActor () -> Void
+
+    public init(
+        scheduledMessages: [ScheduledMessage],
+        channelCount: Int,
+        channelLimit: Int?,
+        onTap: @escaping @MainActor () -> Void
+    ) {
+        self.scheduledMessages = scheduledMessages
+        self.channelCount = channelCount
+        self.channelLimit = channelLimit
+        self.onTap = onTap
+    }
+}
+
 public final class ConfirmEditButtonOptions: Sendable {
     /// Whether the confirm edit button is enabled.
     public let enabled: Bool
