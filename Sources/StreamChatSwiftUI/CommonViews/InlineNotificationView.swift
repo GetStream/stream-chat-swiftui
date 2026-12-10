@@ -4,9 +4,10 @@
 
 import SwiftUI
 
-// The `Core / Mobile / Notification` component of the design system.
+/// The `Core / Mobile / Notification` component of the design system: an inline note with an icon, a title and an optional subtitle.
 struct InlineNotificationView: View {
     enum Style {
+        case info
         case warning
         case error
     }
@@ -16,45 +17,42 @@ struct InlineNotificationView: View {
     @Injected(\.images) private var images
     @Injected(\.tokens) private var tokens
 
-    @ScaledMetric(relativeTo: .footnote) private var iconSize: CGFloat = 20
-    @ScaledMetric(relativeTo: .footnote) private var minHeight: CGFloat = 46
-
     let style: Style
     let title: String
-    var description: String?
+    var subtitle: String?
+    /// Replaces the default icon of the style.
+    var icon: UIImage?
 
     var body: some View {
         HStack(spacing: tokens.spacingXs) {
-            Image(uiImage: icon)
+            Image(uiImage: icon ?? defaultIcon)
                 .customizable()
-                .frame(width: iconSize, height: iconSize)
+                .frame(width: tokens.iconSizeMd, height: tokens.iconSizeMd)
                 .foregroundColor(Color(iconColor))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: tokens.spacingXxxs) {
                 Text(title)
                     .font(fonts.footnoteBold)
                     .foregroundColor(Color(colors.textPrimary))
-                if let description {
-                    Text(description)
+                if let subtitle {
+                    Text(subtitle)
                         .font(fonts.footnote)
                         .foregroundColor(Color(colors.textSecondary))
                 }
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.vertical, tokens.spacingSm)
-            .padding(.trailing, tokens.spacingXs)
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .padding(.vertical, tokens.spacingSm)
         .padding(.leading, tokens.spacingSm)
-        .padding(.trailing, tokens.spacingXxs)
-        .frame(minHeight: minHeight)
-        .background(Color(backgroundColor))
-        .clipShape(RoundedRectangle(cornerRadius: tokens.radiusMd, style: .continuous))
+        .padding(.trailing, tokens.spacingLg)
+        .frame(minHeight: 46)
+        .background(RoundedRectangle(cornerRadius: tokens.radiusMd).fill(Color(backgroundColor)))
         .accessibilityElement(children: .combine)
     }
 
-    private var icon: UIImage {
+    private var defaultIcon: UIImage {
         switch style {
+        case .info: return images.notificationInfo
         case .warning: return images.notificationWarning
         case .error: return images.notificationError
         }
@@ -62,6 +60,7 @@ struct InlineNotificationView: View {
 
     private var iconColor: UIColor {
         switch style {
+        case .info: return colors.accentPrimary
         case .warning: return colors.accentWarning
         case .error: return colors.accentError
         }
@@ -69,6 +68,7 @@ struct InlineNotificationView: View {
 
     private var backgroundColor: UIColor {
         switch style {
+        case .info: return colors.accentPrimarySubtle
         case .warning: return colors.backgroundUtilityWarningSubtle
         case .error: return colors.backgroundUtilityErrorSubtle
         }

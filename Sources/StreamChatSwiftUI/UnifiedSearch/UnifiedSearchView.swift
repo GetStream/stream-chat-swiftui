@@ -324,7 +324,7 @@ struct UnifiedSearchSectionErrorView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: tokens.spacingSm) {
-            InlineNotificationView(style: .error, title: title, description: message)
+            InlineNotificationView(style: .error, title: title, subtitle: message)
             StreamTextButton(role: .secondary, style: .outline, size: .small) {
                 onRetry()
             } text: {
