@@ -95,7 +95,7 @@ extension MessageComposerViewModel: AudioRecordingDelegate {
         recordingState = .initial
         audioRecordingInfo = .initial
         if wasRecording {
-            snackBarText = L10n.Composer.Recording.recordingStopped
+            showSnackBar(L10n.Composer.Recording.recordingStopped)
         }
     }
 }
@@ -104,9 +104,10 @@ extension MessageComposerViewModel {
     /// Displays a tip snackbar explaining how to use voice recording.
     /// The text adapts based on `isVoiceRecordingAutoSendEnabled`.
     public func showRecordingTip() {
-        snackBarText = utils.composerConfig.isVoiceRecordingAutoSendEnabled
+        let text = utils.composerConfig.isVoiceRecordingAutoSendEnabled
             ? L10n.Composer.Recording.tip
             : L10n.Composer.Recording.tipSave
+        showSnackBar(text)
     }
 
     /// Begins capturing audio from the microphone.
@@ -172,7 +173,7 @@ extension MessageComposerViewModel {
         recordingState = .initial
         audioRecordingInfo = .initial
         recordingGestureLocation = .zero
-        snackBarText = L10n.Composer.Recording.voiceMessageDeleted
+        showSnackBar(L10n.Composer.Recording.voiceMessageDeleted)
     }
 
     /// Confirms a stopped recording and adds it to the composer's voice attachments.

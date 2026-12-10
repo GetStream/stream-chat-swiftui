@@ -1246,6 +1246,20 @@ internal enum L10n {
       /// Try again
       internal static var retry: String { L10n.tr("Localizable", "scheduled-messages.error.retry") }
     }
+    internal enum Failure {
+      /// You've reached the limit of scheduled messages in this channel.
+      internal static var channelLimit: String { L10n.tr("Localizable", "scheduled-messages.failure.channel-limit") }
+      /// Commands can't be scheduled
+      internal static var command: String { L10n.tr("Localizable", "scheduled-messages.failure.command") }
+      /// Something went wrong. Try again
+      internal static var generic: String { L10n.tr("Localizable", "scheduled-messages.failure.generic") }
+      /// The quoted message was deleted
+      internal static var quoteDeleted: String { L10n.tr("Localizable", "scheduled-messages.failure.quote-deleted") }
+      /// That's further ahead than your app allows
+      internal static var tooFar: String { L10n.tr("Localizable", "scheduled-messages.failure.too-far") }
+      /// You've reached your limit of scheduled messages.
+      internal static var userLimit: String { L10n.tr("Localizable", "scheduled-messages.failure.user-limit") }
+    }
     internal enum Item {
       /// Reply to %1$@: %2$@
       internal static func replyTo(_ p1: Any, _ p2: Any) -> String {
