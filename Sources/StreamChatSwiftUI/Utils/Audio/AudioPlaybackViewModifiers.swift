@@ -49,13 +49,14 @@ private struct AudioPlayedReceiptModifier: ViewModifier {
     let handler: AudioSessionHandler
     let urls: [URL]
 
-    @State private var detector = PlaybackProgressDetector()
+    @State private var isPlaying = false
 
     func body(content: Content) -> some View {
         content
             .onReceive(handler.$context) { context in
-                let isPlaying = context.state == .playing && context.assetLocation.map(urls.contains) == true
-                if detector.didProgress(isPlaying: isPlaying, currentTime: context.currentTime) {
+                let wasPlaying = isPlaying
+                isPlaying = context.state == .playing && context.assetLocation.map(urls.contains) == true
+                if isPlaying && !wasPlaying {
                     PlayedReceiptMarker.shared.messageDidPlay(message)
                 }
             }
