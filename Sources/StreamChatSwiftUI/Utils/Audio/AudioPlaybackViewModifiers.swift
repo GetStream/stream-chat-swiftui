@@ -45,6 +45,8 @@ private struct AudioPlaybackQueueModifier: ViewModifier {
 }
 
 private struct AudioPlayedReceiptModifier: ViewModifier {
+    @Injected(\.utils) private var utils
+
     let message: ChatMessage
     let handler: AudioSessionHandler
     let urls: [URL]
@@ -57,7 +59,7 @@ private struct AudioPlayedReceiptModifier: ViewModifier {
                 let wasPlaying = isPlaying
                 isPlaying = context.state == .playing && context.assetLocation.map(urls.contains) == true
                 if isPlaying && !wasPlaying {
-                    PlayedReceiptMarker.shared.messageDidPlay(message)
+                    utils.playedReceiptMarker.messageDidPlay(message)
                 }
             }
     }

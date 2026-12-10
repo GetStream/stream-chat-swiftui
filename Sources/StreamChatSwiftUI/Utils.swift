@@ -82,6 +82,7 @@ import StreamChatCommonUI
     let videoAttachmentDiskCache: StreamVideoCache?
     var messageListDateUtils: MessageListDateUtils
     var channelControllerFactory = ChannelControllerFactory()
+    let playedReceiptMarker = PlayedReceiptMarker()
     
     var _audioPlayer: AudioPlaying?
     var _audioSessionHandler: AudioSessionHandler?

@@ -92,7 +92,7 @@ public struct MediaViewer<Factory: ViewFactory>: View {
                                     .tag(index)
                                 } else {
                                     StreamVideoPlayer(url: source.url) {
-                                        PlayedReceiptMarker.shared.videoDidPlay(
+                                        utils.playedReceiptMarker.videoDidPlay(
                                             attachmentId: source.videoAttachment?.id,
                                             message: message
                                         )

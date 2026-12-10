@@ -5,8 +5,6 @@
 import StreamChat
 
 @MainActor final class PlayedReceiptMarker {
-    static let shared = PlayedReceiptMarker()
-
     @Injected(\.chatClient) private var chatClient
 
     private let channel: @MainActor (ChannelId) -> ChatChannel?
