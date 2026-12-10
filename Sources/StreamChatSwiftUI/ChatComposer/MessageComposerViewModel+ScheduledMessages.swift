@@ -280,6 +280,7 @@ extension MessageComposerViewModel {
 
     /// Shows the scheduled message list, which the banner opens.
     public func showScheduledMessageList() {
+        resignFirstResponder()
         scheduledMessageListShown = true
     }
 
