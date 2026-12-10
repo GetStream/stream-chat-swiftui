@@ -1560,7 +1560,7 @@
 			repositoryURL = "https://github.com/GetStream/stream-chat-swift.git";
 			requirement = {
 				kind = revision;
-				revision = 90c258f5b32945c95b81031501f12c45070019f9;
+				revision = f8d666d05b5b5b997f5bdab8423082f1c26f5a85;
 			};
 		};
 		E3A1C01A282BAC66002D1E26 /* XCRemoteSwiftPackageReference "sentry-cocoa" */ = {
