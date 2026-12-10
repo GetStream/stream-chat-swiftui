@@ -73,4 +73,24 @@ final class UnifiedSearchTextHighlighter_Tests: XCTestCase {
 
         XCTAssertEqual(segments, [.init(text: "Hello ", isMatch: false), .init(text: "Mateo", isMatch: true)])
     }
+
+    func test_segments_whenQueryIsEmpty_returnTheWholeTextWithoutMatch() {
+        let segments = UnifiedSearchTextHighlighter.segments(of: "Hello Mateo", matching: "   ")
+
+        XCTAssertEqual(segments, [.init(text: "Hello Mateo", isMatch: false)])
+    }
+
+    func test_segments_whenQueryHasDuplicateWords_highlightEachMatchOnce() {
+        let segments = UnifiedSearchTextHighlighter.segments(of: "Ask Mateo about Mateo", matching: "Mateo mateo")
+
+        XCTAssertEqual(
+            segments,
+            [
+                .init(text: "Ask ", isMatch: false),
+                .init(text: "Mateo", isMatch: true),
+                .init(text: " about ", isMatch: false),
+                .init(text: "Mateo", isMatch: true)
+            ]
+        )
+    }
 }

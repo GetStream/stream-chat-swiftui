@@ -144,6 +144,59 @@ import XCTest
         XCTAssertEqual(viewModel.viewState, .failed)
     }
 
+    func test_search_whenAllRequestedSectionsFail_showsTheFailure() async {
+        unifiedSearch.searchResult = .success(
+            .mock(
+                messages: .mock(error: .init(code: .backendTimeout, message: "Timeout")),
+                channels: .mock(error: .init(code: .backendUnavailable, message: "Unavailable"))
+            )
+        )
+
+        viewModel.searchText = "Mateo"
+        await viewModel.searchTask?.value
+
+        XCTAssertEqual(viewModel.viewState, .failed)
+    }
+
+    func test_search_whenNewSearchStarts_cancelsPreviousSearchAndSectionTasks() async {
+        let searchCancelled = expectation(description: "Previous search task is cancelled")
+        let sectionCancelled = expectation(description: "In-flight section task is cancelled")
+        unifiedSearch.searchResult = .success(
+            .mock(messages: .mock(items: [.mock(message: .mock(id: "m1"))], hasMoreItems: true))
+        )
+        viewModel.searchText = "Mateo"
+        await viewModel.searchTask?.value
+
+        unifiedSearch.loadMoreHandler = { _, _ in
+            try await withTaskCancellationHandler {
+                try await Task.sleep(nanoseconds: 60 * NSEC_PER_SEC)
+                return UnifiedSearchResults.mock()
+            } onCancel: {
+                sectionCancelled.fulfill()
+            }
+        }
+        viewModel.loadMore(.messages)
+
+        unifiedSearch.searchHandler = { query in
+            if query.text == "Mateo R" {
+                try await withTaskCancellationHandler {
+                    try await Task.sleep(nanoseconds: 60 * NSEC_PER_SEC)
+                    return UnifiedSearchResults.mock()
+                } onCancel: {
+                    searchCancelled.fulfill()
+                }
+            }
+            return .mock(channels: .mock(items: [.mock(cid: .unique)]))
+        }
+        viewModel.searchText = "Mateo R"
+        try? await Task.sleep(nanoseconds: 20_000_000)
+        viewModel.searchText = "Mateo Ruiz"
+
+        await fulfillment(of: [sectionCancelled, searchCancelled], timeout: defaultTimeout)
+        await viewModel.searchTask?.value
+        XCTAssertEqual(viewModel.viewState, .results)
+    }
+
     func test_retrySearch_repeatsTheSearch() async {
         unifiedSearch.searchResult = .failure(ClientError("Offline"))
         viewModel.searchText = "Mateo"
@@ -642,6 +695,14 @@ import XCTest
 
         XCTAssertNotNil(controller)
         XCTAssertNil(controller?.cid)
+    }
+
+    func test_directMessageChannelController_whenSelectedUserIsCurrentUser_returnsNil() {
+        let currentUserId = chatClient.currentUserId!
+
+        let controller = viewModel.directMessageChannelController(for: .mock(id: currentUserId))
+
+        XCTAssertNil(controller)
     }
 
     // MARK: - Texts

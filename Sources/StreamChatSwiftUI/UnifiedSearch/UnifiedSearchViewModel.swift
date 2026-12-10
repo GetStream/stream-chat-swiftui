@@ -23,7 +23,8 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
 
 /// The view model of the `UnifiedSearchView`.
 @MainActor open class UnifiedSearchViewModel: ObservableObject {
-    @Injected(\.chatClient) private var chatClient
+    /// The chat client used by the view model.
+    @Injected(\.chatClient) public var chatClient
     @Injected(\.utils) private var utils
 
     /// The object searching users, channels and messages.
@@ -40,10 +41,10 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
             guard !isCappingSearchText else { return }
             let cappedText = Self.cappedSearchText(searchText)
             if cappedText != searchText {
+                didRejectSearchText = true
                 isCappingSearchText = true
                 searchText = cappedText
                 isCappingSearchText = false
-                didRejectSearchText = true
                 announceSearchTextLimit()
             } else if searchText != oldValue {
                 didRejectSearchText = false
@@ -78,8 +79,9 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     /// The sections whose next page of results failed to load.
     @Published public private(set) var failedLoadMoreSections = Set<UnifiedSearchEntity>()
 
-    private(set) var searchTask: Task<Void, Never>?
-    private(set) var sectionTasks = [UnifiedSearchEntity: Task<Void, Never>]()
+    private let taskStore = UnifiedSearchTaskStore()
+    var searchTask: Task<Void, Never>? { taskStore.searchTask }
+    var sectionTasks: [UnifiedSearchEntity: Task<Void, Never>] { taskStore.sectionTasks }
     private var searchRequestId = 0
     private var repeatedSearchCount = 0
     private var isCappingSearchText = false
@@ -99,17 +101,21 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
         observeState()
     }
 
+    deinit {
+        taskStore.cancelAll()
+    }
+
     // MARK: - Sections
 
     /// The sections which are requested, in the order they are shown.
-    public var requestedSections: [UnifiedSearchEntity] {
+    open var requestedSections: [UnifiedSearchEntity] {
         config.isUserSearchEnabled ? [.users, .channels, .messages] : [.channels, .messages]
     }
 
     /// The sections which have something to show, in the order they are shown.
     ///
     /// A section is shown when it has results, or when it failed and can be requested again.
-    public var sections: [UnifiedSearchEntity] {
+    open var sections: [UnifiedSearchEntity] {
         requestedSections.filter(isSectionVisible)
     }
 
@@ -131,13 +137,18 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     }
 
     /// A boolean indicating whether a section has more results to load.
-    public func hasMoreItems(in section: UnifiedSearchEntity) -> Bool {
+    open func hasMoreItems(in section: UnifiedSearchEntity) -> Bool {
         switch section {
         case .users: return users?.hasMoreItems == true
         case .channels: return channels?.hasMoreItems == true
         case .messages: return messages?.hasMoreItems == true
         default: return false
         }
+    }
+
+    func canLoadMore(in section: UnifiedSearchEntity) -> Bool {
+        hasMoreItems(in: section)
+            && loadMoreWithoutNewItemsCount[section, default: 0] < Self.maximumLoadMoreWithoutNewItemsCount
     }
 
     /// The title of the error shown when a section failed.
@@ -193,60 +204,71 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
         loadingMoreSections = []
         failedLoadMoreSections = []
         loadMoreWithoutNewItemsCount = [:]
+        taskStore.cancelAll()
         guard !text.isEmpty else {
             viewState = .emptyQuery
             query = ""
-            searchTask = Task { [unifiedSearch] in
-                await unifiedSearch.clearResults()
-            }
+            taskStore.setSearchTask(
+                Task { [unifiedSearch] in
+                    await unifiedSearch.clearResults()
+                }
+            )
             return
         }
         viewState = .loading
         let searchQuery = makeQuery(text: text)
-        searchTask = Task { [weak self, unifiedSearch] in
-            do {
-                try await unifiedSearch.search(query: searchQuery)
-                self?.didFinishSearch(searchQuery, text: text, requestId: requestId, error: nil)
-            } catch {
-                self?.didFinishSearch(searchQuery, text: text, requestId: requestId, error: error)
+        taskStore.setSearchTask(
+            Task { [weak self, unifiedSearch] in
+                do {
+                    try await unifiedSearch.search(query: searchQuery)
+                    self?.didFinishSearch(searchQuery, text: text, requestId: requestId, error: nil)
+                } catch {
+                    self?.didFinishSearch(searchQuery, text: text, requestId: requestId, error: error)
+                }
             }
-        }
+        )
     }
 
     /// Repeats the search after the whole request failed.
-    public func retrySearch() {
+    open func retrySearch() {
         search()
     }
 
     /// Requests a failed section again, leaving the other sections as they are.
-    public func retry(_ section: UnifiedSearchEntity) {
+    open func retry(_ section: UnifiedSearchEntity) {
         guard !reloadingSections.contains(section) else { return }
         reloadingSections.insert(section)
         let requestId = searchRequestId
-        sectionTasks[section] = Task { [weak self, unifiedSearch] in
-            _ = try? await unifiedSearch.reload(section)
-            self?.didFinishReloading(section, requestId: requestId)
-        }
+        taskStore.setSectionTask(
+            Task { [weak self, unifiedSearch] in
+                _ = try? await unifiedSearch.reload(section)
+                self?.didFinishReloading(section, requestId: requestId)
+            },
+            for: section
+        )
     }
 
     /// Loads the next page of results of a section.
     ///
     /// Also repeats the request after loading the next page failed.
-    public func loadMore(_ section: UnifiedSearchEntity) {
+    open func loadMore(_ section: UnifiedSearchEntity) {
         guard hasMoreItems(in: section), !loadingMoreSections.contains(section) else { return }
         loadingMoreSections.insert(section)
         failedLoadMoreSections.remove(section)
         let requestId = searchRequestId
         let limit = min(max(config.pageSize, 1), UnifiedSearchQuery.maximumLimit)
         let itemsCount = itemsCount(of: section)
-        sectionTasks[section] = Task { [weak self, unifiedSearch] in
-            do {
-                try await unifiedSearch.loadMore(section, limit: limit)
-                self?.didFinishLoadingMore(section, requestId: requestId, previousItemsCount: itemsCount, error: nil)
-            } catch {
-                self?.didFinishLoadingMore(section, requestId: requestId, previousItemsCount: itemsCount, error: error)
-            }
-        }
+        taskStore.setSectionTask(
+            Task { [weak self, unifiedSearch] in
+                do {
+                    try await unifiedSearch.loadMore(section, limit: limit)
+                    self?.didFinishLoadingMore(section, requestId: requestId, previousItemsCount: itemsCount, error: nil)
+                } catch {
+                    self?.didFinishLoadingMore(section, requestId: requestId, previousItemsCount: itemsCount, error: error)
+                }
+            },
+            for: section
+        )
     }
 
     /// Creates the query sent for a search text.
@@ -290,8 +312,9 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     /// The controller of the direct message channel to open when a user result is selected.
     ///
     /// The channel is created when the controller is synchronized, if it does not exist yet.
+    /// Returns `nil` when there is no current user or when the selected user is the current user.
     open func directMessageChannelController(for user: ChatUser) -> ChatChannelController? {
-        guard let currentUserId = chatClient.currentUserId else { return nil }
+        guard let currentUserId = chatClient.currentUserId, user.id != currentUserId else { return nil }
         return try? chatClient.channelController(
             createDirectMessageChannelWith: [currentUserId, user.id],
             extraData: [:]
@@ -349,7 +372,17 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
             return
         }
         query = text
-        viewState = sections.isEmpty ? .noResults : .results
+        if allRequestedSectionsFailed {
+            viewState = .failed
+        } else {
+            viewState = sections.isEmpty ? .noResults : .results
+        }
+    }
+
+    private var allRequestedSectionsFailed: Bool {
+        !requestedSections.isEmpty
+            && requestedSections.allSatisfy { error(for: $0) != nil }
+            && requestedSections.contains { error(for: $0)?.code != .unsupported }
     }
 
     private func didFinishReloading(_ section: UnifiedSearchEntity, requestId: Int) {
@@ -432,4 +465,53 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
 
     private static let maximumRepeatedSearchCount = 2
     private static let maximumLoadMoreWithoutNewItemsCount = 3
+}
+
+private final class UnifiedSearchTaskStore: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _searchTask: Task<Void, Never>?
+    private var _sectionTasks = [UnifiedSearchEntity: Task<Void, Never>]()
+
+    var searchTask: Task<Void, Never>? {
+        lock.lock()
+        defer { lock.unlock() }
+        return _searchTask
+    }
+
+    var sectionTasks: [UnifiedSearchEntity: Task<Void, Never>] {
+        lock.lock()
+        defer { lock.unlock() }
+        return _sectionTasks
+    }
+
+    func setSearchTask(_ task: Task<Void, Never>) {
+        let previous: Task<Void, Never>?
+        lock.lock()
+        previous = _searchTask
+        _searchTask = task
+        lock.unlock()
+        previous?.cancel()
+    }
+
+    func setSectionTask(_ task: Task<Void, Never>, for section: UnifiedSearchEntity) {
+        let previous: Task<Void, Never>?
+        lock.lock()
+        previous = _sectionTasks[section]
+        _sectionTasks[section] = task
+        lock.unlock()
+        previous?.cancel()
+    }
+
+    func cancelAll() {
+        let searchTask: Task<Void, Never>?
+        let sectionTasks: [Task<Void, Never>]
+        lock.lock()
+        searchTask = _searchTask
+        _searchTask = nil
+        sectionTasks = Array(_sectionTasks.values)
+        _sectionTasks.removeAll()
+        lock.unlock()
+        searchTask?.cancel()
+        sectionTasks.forEach { $0.cancel() }
+    }
 }

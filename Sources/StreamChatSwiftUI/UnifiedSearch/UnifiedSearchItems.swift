@@ -52,7 +52,10 @@ public struct UnifiedSearchUserItem<Factory: ViewFactory>: View {
     }
 
     private var handle: String {
-        "@\(user.id)"
+        let username = user.extraData["username"]?.stringValue?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let rawHandle = (username?.isEmpty == false ? username : nil) ?? user.id
+        return rawHandle.hasPrefix("@") ? rawHandle : "@\(rawHandle)"
     }
 }
 
@@ -99,6 +102,7 @@ public struct UnifiedSearchChannelItem<Factory: ViewFactory>: View {
             Spacer(minLength: 0)
         }
         .padding(.all, tokens.spacingMd)
+        .overlay(UnifiedSearchDivider(), alignment: .bottom)
         .accessibilityElement(children: .combine)
     }
 }
@@ -157,6 +161,7 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
             .lineLimit(1)
         }
         .padding(.all, tokens.spacingMd)
+        .overlay(UnifiedSearchDivider(), alignment: .bottom)
         .accessibilityElement(children: .combine)
     }
 
@@ -169,30 +174,62 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
     }
 
     private var highlightedText: Text {
-        UnifiedSearchTextHighlighter.segments(of: message.text, matching: query)
-            .reduce(Text("")) { text, segment in
-                text + Text(segment.text).fontWeight(segment.isMatch ? .semibold : .regular)
-            }
+        // The row renders a single line, so cap long messages before highlighting to avoid large `Text` trees.
+        let previewText = message.text.count > UnifiedSearchMetrics.maximumMessagePreviewLength
+            ? String(message.text.prefix(UnifiedSearchMetrics.maximumMessagePreviewLength))
+            : message.text
+        return UnifiedSearchTextHighlighter.highlightedText(of: previewText, matching: query)
     }
 }
 
-enum UnifiedSearchTextHighlighter {
-    struct Segment: Equatable {
-        let text: String
-        let isMatch: Bool
+/// Splits and highlights message text matching a unified search query.
+public enum UnifiedSearchTextHighlighter {
+    /// A contiguous portion of text, indicating whether it matched the query.
+    public struct Segment: Equatable, Sendable {
+        /// The text of the segment.
+        public let text: String
+        /// Whether this segment matched the query.
+        public let isMatch: Bool
+
+        /// Creates a segment.
+        public init(text: String, isMatch: Bool) {
+            self.text = text
+            self.isMatch = isMatch
+        }
     }
 
-    // Splits the text into the parts which match the query, or one of its words, and the parts which do not.
-    // Messages are matched by their words, so a match in the middle of a word is not one.
-    static func segments(of text: String, matching query: String) -> [Segment] {
+    /// Returns a `Text` view with query matches emphasized using `matchWeight`.
+    public static func highlightedText(
+        of text: String,
+        matching query: String,
+        matchWeight: Font.Weight = .semibold,
+        defaultWeight: Font.Weight = .regular
+    ) -> Text {
+        segments(of: text, matching: query).reduce(Text("")) { result, segment in
+            result + Text(segment.text).fontWeight(segment.isMatch ? matchWeight : defaultWeight)
+        }
+    }
+
+    /// Splits `text` into segments that match `query` (or any of its words at a word boundary) and segments that do not.
+    public static func segments(of text: String, matching query: String) -> [Segment] {
         let text = text
             .components(separatedBy: .newlines)
             .filter { !$0.isEmpty }
             .joined(separator: " ")
+        guard !text.isEmpty else { return [] }
         let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedQuery.isEmpty else {
+            return [Segment(text: text, isMatch: false)]
+        }
         let words = trimmedQuery.components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }
+        let candidateTerms = words.count > 1 ? [trimmedQuery] + words : words
+        var seenTerms = Set<String>()
+        let terms = candidateTerms.filter { term in
+            let normalized = term.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+            return seenTerms.insert(normalized).inserted
+        }
         var matches = [Range<String.Index>]()
-        for term in [trimmedQuery] + words where !term.isEmpty {
+        for term in terms where !term.isEmpty {
             var searchRange = text.startIndex..<text.endIndex
             while let match = text.range(
                 of: term,

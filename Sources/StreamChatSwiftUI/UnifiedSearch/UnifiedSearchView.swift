@@ -62,7 +62,7 @@ public struct UnifiedSearchView<Factory: ViewFactory>: View {
             .background(Color(colors.backgroundCoreApp).ignoresSafeArea())
             .background(
                 UnifiedSearchNavigationLink(state: $sectionNavigation) { section in
-                    UnifiedSearchSectionListView(factory: factory, viewModel: viewModel, section: section)
+                    LazyView(UnifiedSearchSectionListView(factory: factory, viewModel: viewModel, section: section))
                 }
             )
             .modifier(
@@ -189,13 +189,16 @@ struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
                     userNavigation: $userNavigation
                 )
                 if viewModel.failedLoadMoreSections.contains(section) {
-                    UnifiedSearchSectionErrorView(
-                        title: L10n.UnifiedSearch.LoadMore.Error.title,
-                        message: nil,
-                        retryAccessibilityIdentifier: "UnifiedSearchLoadMoreRetryButton",
-                        onRetry: { viewModel.loadMore(section) }
+                    factory.makeUnifiedSearchSectionErrorView(
+                        options: UnifiedSearchSectionErrorViewOptions(
+                            section: section,
+                            title: L10n.UnifiedSearch.LoadMore.Error.title,
+                            message: nil,
+                            isLoadMore: true,
+                            onRetry: { viewModel.loadMore(section) }
+                        )
                     )
-                } else if viewModel.hasMoreItems(in: section) {
+                } else if viewModel.canLoadMore(in: section) {
                     UnifiedSearchSkeletonRow(section: section)
                         .id(viewModel.itemsCount(of: section))
                         .onAppear {
@@ -244,52 +247,61 @@ struct UnifiedSearchSectionRows<Factory: ViewFactory>: View {
     let limit: Int?
     @Binding var channelNavigation: UnifiedSearchNavigationState<ChannelSelectionInfo>
     @Binding var userNavigation: UnifiedSearchNavigationState<UnifiedSearchUserSelection>
+    @State private var messageSelectionTask: Task<Void, Never>?
 
     var body: some View {
-        switch section {
-        case .users:
-            ForEach(limited(viewModel.users?.items ?? []), id: \.id) { user in
-                row(identifier: "UnifiedSearchUserItem") {
-                    userNavigation.show(
-                        UnifiedSearchUserSelection(
-                            user: user,
-                            channelController: viewModel.directMessageChannelController(for: user)
+        Group {
+            switch section {
+            case .users:
+                ForEach(limited(viewModel.users?.items ?? []), id: \.id) { user in
+                    row(identifier: "UnifiedSearchUserItem") {
+                        userNavigation.show(
+                            UnifiedSearchUserSelection(
+                                user: user,
+                                channelController: viewModel.directMessageChannelController(for: user)
+                            )
                         )
-                    )
-                } content: {
-                    factory.makeUnifiedSearchUserItem(options: UnifiedSearchUserItemOptions(user: user))
-                }
-            }
-        case .channels:
-            ForEach(limited(viewModel.channels?.items ?? []), id: \.cid) { channel in
-                row(identifier: "UnifiedSearchChannelItem") {
-                    channelNavigation.show(viewModel.channelSelectionInfo(for: channel))
-                } content: {
-                    factory.makeUnifiedSearchChannelItem(
-                        options: UnifiedSearchChannelItemOptions(
-                            channel: channel,
-                            channelName: viewModel.name(for: channel)
-                        )
-                    )
-                    .overlay(UnifiedSearchDivider(), alignment: .bottom)
-                }
-            }
-        case .messages:
-            ForEach(limited(viewModel.messages?.items ?? [])) { messageResult in
-                row(identifier: "UnifiedSearchMessageItem") {
-                    Task {
-                        guard let info = await viewModel.channelSelectionInfo(for: messageResult) else { return }
-                        channelNavigation.show(info)
+                    } content: {
+                        factory.makeUnifiedSearchUserItem(options: UnifiedSearchUserItemOptions(user: user))
                     }
-                } content: {
-                    factory.makeUnifiedSearchMessageItem(
-                        options: UnifiedSearchMessageItemOptions(messageResult: messageResult, query: viewModel.query)
-                    )
-                    .overlay(UnifiedSearchDivider(), alignment: .bottom)
                 }
+            case .channels:
+                ForEach(limited(viewModel.channels?.items ?? []), id: \.cid) { channel in
+                    row(identifier: "UnifiedSearchChannelItem") {
+                        channelNavigation.show(viewModel.channelSelectionInfo(for: channel))
+                    } content: {
+                        factory.makeUnifiedSearchChannelItem(
+                            options: UnifiedSearchChannelItemOptions(
+                                channel: channel,
+                                channelName: viewModel.name(for: channel)
+                            )
+                        )
+                    }
+                }
+            case .messages:
+                ForEach(limited(viewModel.messages?.items ?? [])) { messageResult in
+                    row(identifier: "UnifiedSearchMessageItem") {
+                        messageSelectionTask?.cancel()
+                        messageSelectionTask = Task {
+                            guard let info = await viewModel.channelSelectionInfo(for: messageResult),
+                                  !Task.isCancelled else {
+                                return
+                            }
+                            channelNavigation.show(info)
+                        }
+                    } content: {
+                        factory.makeUnifiedSearchMessageItem(
+                            options: UnifiedSearchMessageItemOptions(messageResult: messageResult, query: viewModel.query)
+                        )
+                    }
+                }
+            default:
+                EmptyView()
             }
-        default:
-            EmptyView()
+        }
+        .onDisappear {
+            messageSelectionTask?.cancel()
+            messageSelectionTask = nil
         }
     }
 
@@ -347,12 +359,22 @@ struct UnifiedSearchSectionErrorView: View {
 }
 
 struct UnifiedSearchUserDestinationView<Factory: ViewFactory>: View {
+    @Injected(\.images) private var images
+
     let factory: Factory
     let channelController: ChatChannelController?
 
     var body: some View {
         if let channelController {
             ChatChannelView(viewFactory: factory, channelController: channelController)
+        } else {
+            EmptyContentView(
+                image: images.noContent,
+                title: L10n.UnifiedSearch.Error.title,
+                description: L10n.UnifiedSearch.Error.message,
+                descriptionMaxWidth: UnifiedSearchMetrics.emptyStateDescriptionWidth
+            )
+            .accessibilityIdentifier("UnifiedSearchUserDestinationErrorView")
         }
     }
 }
@@ -370,6 +392,11 @@ struct UnifiedSearchNavigationState<Item> {
         self.item = item
         isActive = true
     }
+
+    mutating func clearIfInactive() {
+        guard !isActive else { return }
+        item = nil
+    }
 }
 
 struct UnifiedSearchNavigationLink<Item, Destination: View>: View {
@@ -386,6 +413,12 @@ struct UnifiedSearchNavigationLink<Item, Destination: View>: View {
         }
         .opacity(0)
         .accessibilityHidden(true)
+        .onChange(of: state.isActive) { isActive in
+            guard !isActive else { return }
+            DispatchQueue.main.async {
+                state.clearIfInactive()
+            }
+        }
     }
 }
 
@@ -403,10 +436,12 @@ struct UnifiedSearchDestinationsModifier<Factory: ViewFactory>: ViewModifier {
             )
             .background(
                 UnifiedSearchNavigationLink(state: $userNavigation) { selection in
-                    factory.makeUnifiedSearchUserDestination(
-                        options: UnifiedSearchUserDestinationOptions(
-                            user: selection.user,
-                            channelController: selection.channelController
+                    LazyView(
+                        factory.makeUnifiedSearchUserDestination(
+                            options: UnifiedSearchUserDestinationOptions(
+                                user: selection.user,
+                                channelController: selection.channelController
+                            )
                         )
                     )
                 }

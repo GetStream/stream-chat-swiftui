@@ -213,8 +213,22 @@ private struct FocusableSearchTextField: View {
     @FocusState private var isTextFieldFocused: Bool
     @State private var didFocusOnAppear = false
     // The field edits its own copy, since it keeps showing the typed text when the binding rejects a change.
-    @State private var fieldText = ""
-    @State private var lastFieldSync = SearchFieldSync()
+    @State private var fieldText: String
+    @State private var lastFieldSync: SearchFieldSync
+
+    init(
+        text: Binding<String>,
+        isFocused: Binding<Bool>,
+        focusesOnAppear: Bool,
+        isSearchScreenField: Bool
+    ) {
+        _text = text
+        _isFocused = isFocused
+        self.focusesOnAppear = focusesOnAppear
+        self.isSearchScreenField = isSearchScreenField
+        _fieldText = State(initialValue: text.wrappedValue)
+        _lastFieldSync = State(initialValue: SearchFieldSync(text: text.wrappedValue))
+    }
 
     var body: some View {
         TextField(
@@ -264,5 +278,9 @@ private struct FocusableSearchTextField: View {
 }
 
 @MainActor private final class SearchFieldSync {
-    var text = ""
+    var text: String
+
+    init(text: String = "") {
+        self.text = text
+    }
 }

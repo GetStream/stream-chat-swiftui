@@ -1234,7 +1234,9 @@ extension ViewFactory {
         UnifiedSearchSectionErrorView(
             title: options.title,
             message: options.message,
-            retryAccessibilityIdentifier: "UnifiedSearchSectionRetryButton-\(options.section.rawValue)",
+            retryAccessibilityIdentifier: options.isLoadMore
+                ? "UnifiedSearchLoadMoreRetryButton"
+                : "UnifiedSearchSectionRetryButton-\(options.section.rawValue)",
             onRetry: options.onRetry
         )
     }

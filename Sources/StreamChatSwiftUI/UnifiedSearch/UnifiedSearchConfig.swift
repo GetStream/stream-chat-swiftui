@@ -50,4 +50,5 @@ import StreamChat
 
 enum UnifiedSearchMetrics {
     static let emptyStateDescriptionWidth: CGFloat = 200
+    static let maximumMessagePreviewLength = 300
 }
