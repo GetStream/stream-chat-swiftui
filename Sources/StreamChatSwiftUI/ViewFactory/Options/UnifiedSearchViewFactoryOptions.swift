@@ -109,10 +109,8 @@ public final class UnifiedSearchSectionErrorViewOptions: Sendable {
     public let section: UnifiedSearchEntity
     /// The title of the error.
     public let title: String
-    /// The description of the error, `nil` when there is no subtitle (for example when loading more failed).
+    /// The description of the error, `nil` when there is no subtitle.
     public let message: String?
-    /// True, when the failure occurred while loading the next page of the section.
-    public let isLoadMore: Bool
     /// Called when the retry button is tapped. It requests only this section again.
     public let onRetry: @MainActor () -> Void
 
@@ -120,13 +118,11 @@ public final class UnifiedSearchSectionErrorViewOptions: Sendable {
         section: UnifiedSearchEntity,
         title: String,
         message: String?,
-        isLoadMore: Bool = false,
         onRetry: @escaping @MainActor () -> Void
     ) {
         self.section = section
         self.title = title
         self.message = message
-        self.isLoadMore = isLoadMore
         self.onRetry = onRetry
     }
 }

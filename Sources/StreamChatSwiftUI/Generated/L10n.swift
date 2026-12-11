@@ -1380,8 +1380,12 @@ internal enum L10n {
       /// Loading more results
       internal static var loading: String { L10n.tr("Localizable", "unified-search.load-more.loading") }
       internal enum Error {
-        /// Couldn't load more results
-        internal static var title: String { L10n.tr("Localizable", "unified-search.load-more.error.title") }
+        /// Error loading more channels
+        internal static var channels: String { L10n.tr("Localizable", "unified-search.load-more.error.channels") }
+        /// Error loading more messages
+        internal static var messages: String { L10n.tr("Localizable", "unified-search.load-more.error.messages") }
+        /// Error loading more people
+        internal static var users: String { L10n.tr("Localizable", "unified-search.load-more.error.users") }
       }
     }
     internal enum NoResults {

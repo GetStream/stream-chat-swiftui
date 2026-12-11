@@ -466,7 +466,9 @@
 "unified-search.error.retry" = "Try again";
 "unified-search.error.title" = "Couldn't load results";
 "unified-search.limit-notice.title" = "Searches can be up to %d characters";
-"unified-search.load-more.error.title" = "Couldn't load more results";
+"unified-search.load-more.error.channels" = "Error loading more channels";
+"unified-search.load-more.error.messages" = "Error loading more messages";
+"unified-search.load-more.error.users" = "Error loading more people";
 "unified-search.load-more.loading" = "Loading more results";
 "unified-search.no-results.message" = "Check the spelling or try a different name.";
 "unified-search.no-results.title" = "No results for \"%@\"";

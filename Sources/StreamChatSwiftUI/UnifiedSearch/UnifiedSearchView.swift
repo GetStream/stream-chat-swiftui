@@ -266,6 +266,7 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
 struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
     @Injected(\.colors) private var colors
     @Injected(\.fonts) private var fonts
+    @Injected(\.images) private var images
     @Injected(\.tokens) private var tokens
 
     @ObservedObject private var viewModel: UnifiedSearchViewModel
@@ -303,17 +304,8 @@ struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
                     messageSelectionTask: $messageSelectionTask,
                     navigation: navigation
                 )
-                if viewModel.failedLoadMoreSections.contains(section) {
-                    factory.makeUnifiedSearchSectionErrorView(
-                        options: UnifiedSearchSectionErrorViewOptions(
-                            section: section,
-                            title: L10n.UnifiedSearch.LoadMore.Error.title,
-                            message: nil,
-                            isLoadMore: true,
-                            onRetry: { viewModel.loadMore(section) }
-                        )
-                    )
-                } else if viewModel.hasMoreItems(in: section) {
+                // After a failed page, the row stays and requests the page again when it reappears.
+                if viewModel.hasMoreItems(in: section) {
                     UnifiedSearchSkeletonRow(section: section)
                         .id(viewModel.itemsCount(of: section))
                         .onAppear {
@@ -330,6 +322,7 @@ struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
             messageSelectionTask = nil
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .snackBar(text: $viewModel.snackBarText, icon: images.snackBarError, bottomOffset: tokens.spacingMd)
         .background(Color(colors.backgroundCoreApp).ignoresSafeArea())
         .modifier(
             UnifiedSearchDestinationsModifier(
