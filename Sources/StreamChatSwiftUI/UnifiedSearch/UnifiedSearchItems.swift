@@ -109,6 +109,7 @@ public struct UnifiedSearchChannelItem<Factory: ViewFactory>: View {
 
 /// The row of a message in the unified search.
 public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
+    @Environment(\.sizeCategory) private var sizeCategory
     @Injected(\.chatClient) private var chatClient
     @Injected(\.colors) private var colors
     @Injected(\.fonts) private var fonts
@@ -146,18 +147,25 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
             )
             VStack(alignment: .leading, spacing: tokens.spacingXxs) {
                 HStack(spacing: tokens.spacingMd) {
-                    titleText
+                    (usesLargeTextLayout ? authorText : titleText)
+                        .lineLimit(1)
                     Spacer(minLength: 0)
                     Text(utils.messageTimestampFormatter.format(message.createdAt))
                         .font(fonts.subheadline)
                         .foregroundColor(Color(colors.textTertiary))
+                        .lineLimit(1)
                         .layoutPriority(1)
+                }
+                if usesLargeTextLayout, let channelName {
+                    channelText(channelName)
+                        .lineLimit(1)
                 }
                 highlightedText
                     .font(fonts.subheadline)
                     .foregroundColor(Color(colors.textSecondary))
+                    .lineLimit(usesLargeTextLayout ? 2 : 1)
+                    .fixedSize(horizontal: false, vertical: usesLargeTextLayout)
             }
-            .lineLimit(1)
         }
         .padding(.all, tokens.spacingMd)
         .overlay(UnifiedSearchDivider(), alignment: .bottom)
@@ -172,12 +180,24 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
         utils.chatUserNamer.name(forUser: message.author) ?? message.author.id
     }
 
-    private var titleText: Text {
-        let author = Text(authorName)
+    // At the largest text sizes the channel moves below the sender and the message wraps, so less is truncated.
+    private var usesLargeTextLayout: Bool {
+        sizeCategory >= .extraExtraExtraLarge
+    }
+
+    private var authorText: Text {
+        Text(authorName)
             .font(fonts.headline)
             .foregroundColor(Color(colors.textPrimary))
-        guard let channelName else { return author }
-        return author + Text(" · \(channelName)")
+    }
+
+    private var titleText: Text {
+        guard let channelName else { return authorText }
+        return authorText + channelText(" · \(channelName)")
+    }
+
+    private func channelText(_ text: String) -> Text {
+        Text(text)
             .font(fonts.body)
             .foregroundColor(Color(colors.textSecondary))
     }
