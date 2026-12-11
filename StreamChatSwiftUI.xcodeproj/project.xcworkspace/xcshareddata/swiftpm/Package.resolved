@@ -1,0 +1,69 @@
+{
+  "originHash" : "e968633a91836526c0f435cf5e96d3cdc08156e61e152f47c84cc3d91ea192c2",
+  "pins" : [
+    {
+      "identity" : "ohhttpstubs",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/AliSoftware/OHHTTPStubs.git",
+      "state" : {
+        "revision" : "12f19662426d0434d6c330c6974d53e2eb10ecd9",
+        "version" : "9.1.0"
+      }
+    },
+    {
+      "identity" : "sentry-cocoa",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/getsentry/sentry-cocoa.git",
+      "state" : {
+        "revision" : "f196cbb98e0388381d57908f2f5a9bdc385cde68",
+        "version" : "8.58.4"
+      }
+    },
+    {
+      "identity" : "stream-chat-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/GetStream/stream-chat-swift.git",
+      "state" : {
+        "branch" : "gif-renderer-display-link",
+        "revision" : "08bf9884d7fc4b8489b8bb9d5cb2d7bb30f7d577"
+      }
+    },
+    {
+      "identity" : "stream-chat-swift-test-helpers",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/GetStream/stream-chat-swift-test-helpers.git",
+      "state" : {
+        "revision" : "b7a09e53a6647df94c02a67770ec876faa707f9d",
+        "version" : "0.4.1"
+      }
+    },
+    {
+      "identity" : "stream-core-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/GetStream/stream-core-swift.git",
+      "state" : {
+        "revision" : "880e48dc91ea15de2f104ae4f6da38d185846a0d",
+        "version" : "0.18.0"
+      }
+    },
+    {
+      "identity" : "stream-logs-ui-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/GetStream/stream-logs-ui-swift.git",
+      "state" : {
+        "revision" : "460c1fd7a3b5825cdb561f109bfcc27a688afba6",
+        "version" : "0.3.0"
+      }
+    },
+    {
+      "identity" : "swift-snapshot-testing",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/pointfreeco/swift-snapshot-testing",
+      "state" : {
+        "revision" : "dc46eeb3928a75390651fac6c1ef7f93ad59a73b",
+        "version" : "1.11.1"
+      }
+    }
+  ],
+  "version" : 3
+}
