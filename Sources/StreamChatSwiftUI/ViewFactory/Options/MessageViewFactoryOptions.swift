@@ -424,6 +424,24 @@ public final class MessageReadIndicatorViewOptions: Sendable {
     }
 }
 
+// MARK: - Message Played Receipt Options
+
+/// Options for creating the played receipt view of a message.
+public final class MessagePlayedReceiptViewOptions: Sendable {
+    /// The channel containing the message.
+    public let channel: ChatChannel
+    /// The message to show the played receipt for.
+    public let message: ChatMessage
+    /// When true, the `textOnAccent` color is used instead of the default read color.
+    public let usesInvertedStyle: Bool
+
+    public init(channel: ChatChannel, message: ChatMessage, usesInvertedStyle: Bool = false) {
+        self.channel = channel
+        self.message = message
+        self.usesInvertedStyle = usesInvertedStyle
+    }
+}
+
 /// Options for creating the new messages divider view.
 public final class NewMessagesDividerViewOptions: Sendable {
     /// Binding to the new messages start ID.

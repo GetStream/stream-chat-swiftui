@@ -160,6 +160,13 @@ import SwiftUI
 
     /// How the transcripts of voice recordings are shown in the message list.
     public let voiceTranscriptOptions: VoiceTranscriptOptions
+
+    func isEditedLabelShown(for message: ChatMessage) -> Bool {
+        isMessageEditedLabelEnabled
+            && !skipEditedMessageLabel(message)
+            && message.textUpdatedAt != nil
+            && !message.isDeleted
+    }
 }
 
 /// Options for showing the transcripts of voice recordings in the message list.

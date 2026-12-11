@@ -71,6 +71,11 @@ public struct VoiceRecordingContainerView<Factory: ViewFactory>: View {
             handler: handler,
             urls: message.voiceRecordingAttachments.map(\.voiceRecordingURL)
         )
+        .audioPlayedReceipt(
+            for: message,
+            handler: handler,
+            urls: message.voiceRecordingAttachments.map(\.voiceRecordingURL)
+        )
     }
 
     @ViewBuilder
