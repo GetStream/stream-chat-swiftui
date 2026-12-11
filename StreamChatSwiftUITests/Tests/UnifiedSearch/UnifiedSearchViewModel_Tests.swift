@@ -41,12 +41,11 @@ import XCTest
     }
 
     func test_init_withoutArguments_usesTheConfigOfUtils() {
-        streamChat?.utils.unifiedSearchConfig = UnifiedSearchConfig(isUserSearchEnabled: true, previewItemsCount: 5)
+        streamChat?.utils.unifiedSearchConfig = UnifiedSearchConfig(pageSize: 5)
 
         let viewModel = ViewModelsFactory.makeUnifiedSearchViewModel()
 
-        XCTAssertTrue(viewModel.config.isUserSearchEnabled)
-        XCTAssertEqual(viewModel.config.previewItemsCount, 5)
+        XCTAssertEqual(viewModel.config.pageSize, 5)
     }
 
     // MARK: - Searching
