@@ -139,7 +139,6 @@
 				Infrastructure/Mocks/WebSocketPingControllerMock.swift,
 				Infrastructure/Shared/ChannelId.swift,
 				Infrastructure/Shared/ColorExtensions.swift,
-				Infrastructure/Shared/Gate.swift,
 				Infrastructure/Shared/CustomAssertions/AssertAsync.swift,
 				Infrastructure/Shared/CustomAssertions/AssertJSONEqual.swift,
 				Infrastructure/Shared/CustomAssertions/AssertResult.swift,

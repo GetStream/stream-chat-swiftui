@@ -25,7 +25,7 @@
       "location" : "https://github.com/GetStream/stream-chat-swift.git",
       "state" : {
         "branch" : "add/unified-search-api",
-        "revision" : "b269d9c9f8ab917ff2daf6db0d39d0efae2c5a8d"
+        "revision" : "b3a470f0b2f6d629a1f5ec64804b4a2c52aaf415"
       }
     },
     {
