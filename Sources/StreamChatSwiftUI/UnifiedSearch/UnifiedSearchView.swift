@@ -55,22 +55,46 @@ public struct UnifiedSearchView<Factory: ViewFactory>: View {
 }
 
 /// The unified search shown by the channel list for its own search field, when searching with `ChannelListSearchType.unified`.
-struct ChannelListUnifiedSearchView<Factory: ViewFactory>: View {
-    @StateObject private var viewModel = ViewModelsFactory.makeUnifiedSearchViewModel()
+public struct ChannelListUnifiedSearchView<Factory: ViewFactory>: View {
+    @StateObject private var viewModel: UnifiedSearchViewModel
 
-    let factory: Factory
-    let searchText: String
-    let navigation: UnifiedSearchNavigationHandlers
+    private let factory: Factory
+    private let options: ChannelListUnifiedSearchViewOptions
 
-    var body: some View {
-        UnifiedSearchContentView(factory: factory, viewModel: viewModel, navigation: navigation)
-            .onAppear {
-                viewModel.searchText = searchText
-            }
-            .onChange(of: searchText) { newValue in
-                viewModel.searchText = newValue
-            }
-            .accessibilityIdentifier("ChannelListUnifiedSearchView")
+    /// Creates the unified search of the channel list.
+    /// - Parameters:
+    ///   - factory: The factory used for the rows, the states and the views opened from the results.
+    ///   - options: The searched text and how the results are opened.
+    ///   - viewModel: The view model of the search. The default one is created when `nil`.
+    public init(
+        factory: Factory = DefaultViewFactory.shared,
+        options: ChannelListUnifiedSearchViewOptions,
+        viewModel: UnifiedSearchViewModel? = nil
+    ) {
+        self.factory = factory
+        self.options = options
+        _viewModel = StateObject(
+            wrappedValue: viewModel ?? ViewModelsFactory.makeUnifiedSearchViewModel()
+        )
+    }
+
+    public var body: some View {
+        UnifiedSearchContentView(
+            factory: factory,
+            viewModel: viewModel,
+            navigation: UnifiedSearchNavigationHandlers(
+                onChannelSelected: options.onChannelSelected,
+                onWillPushChannel: options.onChannelWillBePushed,
+                onPushedChange: options.onPushedViewChange
+            )
+        )
+        .onAppear {
+            viewModel.searchText = options.searchText
+        }
+        .onChange(of: options.searchText) { newValue in
+            viewModel.searchText = newValue
+        }
+        .accessibilityIdentifier("ChannelListUnifiedSearchView")
     }
 }
 
@@ -124,7 +148,7 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
         }
         .background(Color(colors.backgroundCoreApp).ignoresSafeArea())
         .background(
-            UnifiedSearchNavigationLink(state: $sectionNavigation) { section in
+            UnifiedSearchNavigationLink(state: $sectionNavigation, isDetailLink: false) { section in
                 LazyView(
                     UnifiedSearchSectionListView(
                         factory: factory,
@@ -248,6 +272,7 @@ struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
     @State private var channelNavigation = UnifiedSearchNavigationState<ChannelSelectionInfo>()
     @State private var userNavigation = UnifiedSearchNavigationState<UnifiedSearchUserSelection>()
     @State private var messageSelectionTask: Task<Void, Never>?
+    @Environment(\.presentationMode) private var presentationMode
 
     private let factory: Factory
     private let section: UnifiedSearchEntity
@@ -315,7 +340,20 @@ struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
         )
         .background(UnifiedSearchInertNavigationLink())
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(showsOwnBackButton)
         .toolbarThemed {
+            ToolbarItem(placement: .navigationBarLeading) {
+                if showsOwnBackButton {
+                    Button {
+                        presentationMode.wrappedValue.dismiss()
+                    } label: {
+                        Image(systemName: "chevron.backward")
+                            .foregroundColor(Color(colors.navigationBarTitle))
+                    }
+                    .accessibilityLabel(Text(L10n.UnifiedSearch.SeeAll.back))
+                    .accessibilityIdentifier("UnifiedSearchSectionListBackButton")
+                }
+            }
             ToolbarItem(placement: .principal) {
                 VStack(spacing: tokens.spacingXxs) {
                     Text(viewModel.title(for: section))
@@ -331,6 +369,11 @@ struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
             }
         }
         .accessibilityIdentifier("UnifiedSearchSectionListView")
+    }
+
+    // The sidebar of a split view shows no back button for a view pushed inside it.
+    private var showsOwnBackButton: Bool {
+        navigation.onChannelSelected != nil
     }
 }
 
@@ -504,6 +547,7 @@ struct UnifiedSearchNavigationState<Item> {
 
 struct UnifiedSearchNavigationLink<Item, Destination: View>: View {
     @Binding var state: UnifiedSearchNavigationState<Item>
+    var isDetailLink = true
     @ViewBuilder let destination: (Item) -> Destination
 
     var body: some View {
@@ -514,6 +558,7 @@ struct UnifiedSearchNavigationLink<Item, Destination: View>: View {
         } label: {
             EmptyView()
         }
+        .isDetailLink(isDetailLink)
         .opacity(0)
         .accessibilityHidden(true)
         .onChange(of: state.isActive) { isActive in

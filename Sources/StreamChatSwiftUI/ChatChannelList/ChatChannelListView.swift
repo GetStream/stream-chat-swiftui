@@ -281,20 +281,24 @@ public struct ChatChannelListContentView<Factory: ViewFactory>: View {
 
     // In a split view the channel opens in the detail column. Otherwise the search pushes it,
     // and the tab bar is hidden while a pushed view is shown, like when a channel is opened from the list.
-    private var unifiedSearchNavigation: UnifiedSearchNavigationHandlers {
+    private var unifiedSearchOptions: ChannelListUnifiedSearchViewOptions {
         if channelDestination == nil {
-            return UnifiedSearchNavigationHandlers(
+            return ChannelListUnifiedSearchViewOptions(
+                searchText: viewModel.searchText,
                 onChannelSelected: { [weak viewModel] in viewModel?.selectedChannel = $0 }
             )
         }
-        return UnifiedSearchNavigationHandlers(
-            onWillPushChannel: { [weak viewModel] in viewModel?.selectedChannel = $0 },
-            onPushedChange: { [weak viewModel] isShowingPushedView in
-                if isShowingPushedView {
-                    viewModel?.hideTabBar = true
-                } else {
-                    viewModel?.selectedChannel = nil
-                    viewModel?.hideTabBar = false
+        return ChannelListUnifiedSearchViewOptions(
+            searchText: viewModel.searchText,
+            onChannelWillBePushed: { [weak viewModel] in viewModel?.selectedChannel = $0 },
+            onPushedViewChange: { [weak viewModel] isShowingPushedView in
+                guard let viewModel else { return }
+                if !isShowingPushedView, viewModel.selectedChannel != nil {
+                    viewModel.selectedChannel = nil
+                }
+                // Publishing the same value again while the channel is being pushed can make its layout loop.
+                if viewModel.hideTabBar != isShowingPushedView {
+                    viewModel.hideTabBar = isShowingPushedView
                 }
             }
         )
@@ -307,11 +311,7 @@ public struct ChatChannelListContentView<Factory: ViewFactory>: View {
             )
             
             if viewModel.isSearching, viewModel.searchType == .unified {
-                ChannelListUnifiedSearchView(
-                    factory: viewFactory,
-                    searchText: viewModel.searchText,
-                    navigation: unifiedSearchNavigation
-                )
+                viewFactory.makeChannelListUnifiedSearchView(options: unifiedSearchOptions)
             } else if viewModel.isSearching {
                 viewFactory.makeSearchResultsView(
                     options: SearchResultsViewOptions(

@@ -1215,6 +1215,10 @@ extension ViewFactory {
         .accessibilityIdentifier("UnifiedSearchNoResultsView")
     }
 
+    public func makeChannelListUnifiedSearchView(options: ChannelListUnifiedSearchViewOptions) -> some View {
+        ChannelListUnifiedSearchView(factory: self, options: options)
+    }
+
     public func makeUnifiedSearchErrorView(options: UnifiedSearchErrorViewOptions) -> some View {
         EmptyContentView(
             image: InjectedValues[\.images].noContent,

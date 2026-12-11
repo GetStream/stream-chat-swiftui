@@ -1500,6 +1500,19 @@ import XCTest
         XCTAssert(String(describing: type(of: view)).contains("EmptyContentView"))
     }
 
+    func test_viewFactory_makeChannelListUnifiedSearchView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeChannelListUnifiedSearchView(
+            options: ChannelListUnifiedSearchViewOptions(searchText: "Mateo")
+        )
+
+        // Then
+        XCTAssert(view is ChannelListUnifiedSearchView<DefaultViewFactory>)
+    }
+
     func test_viewFactory_makeUnifiedSearchErrorView() {
         // Given
         let viewFactory = DefaultViewFactory.shared

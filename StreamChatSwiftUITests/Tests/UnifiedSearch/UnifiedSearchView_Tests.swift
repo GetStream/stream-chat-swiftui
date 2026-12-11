@@ -139,6 +139,22 @@ import XCTest
         AssertSnapshot(makeSectionListView(.channels), variants: [.defaultLight], size: size)
     }
 
+    // MARK: - Channel List
+
+    func test_channelListUnifiedSearchView_results() async {
+        await search("Mateo", results: .mock(messages: messages(count: 3), users: users, channels: channels))
+
+        let view = NavigationContainerView(embedInNavigationView: true) {
+            ChannelListUnifiedSearchView(
+                options: ChannelListUnifiedSearchViewOptions(searchText: "Mateo"),
+                viewModel: self.viewModel
+            )
+        }
+        .applySize(size)
+
+        AssertSnapshot(view, variants: [.defaultLight], size: size)
+    }
+
     // MARK: - Helpers
 
     private func makeView() -> some View {

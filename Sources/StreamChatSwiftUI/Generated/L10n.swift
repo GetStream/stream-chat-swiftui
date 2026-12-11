@@ -1435,6 +1435,8 @@ internal enum L10n {
       }
     }
     internal enum SeeAll {
+      /// Back to search results
+      internal static var back: String { L10n.tr("Localizable", "unified-search.see-all.back") }
       /// Results for "%@"
       internal static func subtitle(_ p1: Any) -> String {
         return L10n.tr("Localizable", "unified-search.see-all.subtitle", String(describing: p1))

@@ -143,3 +143,28 @@ public final class UnifiedSearchUserDestinationOptions: Sendable {
         self.channelController = channelController
     }
 }
+
+/// Options for creating the unified search shown by the channel list for its own search field.
+public final class ChannelListUnifiedSearchViewOptions: Sendable {
+    /// The text typed in the search field of the channel list.
+    public let searchText: String
+    /// Opens a channel outside of the search, for example in the detail column of a split view.
+    /// When `nil`, the search pushes the channel on the navigation stack.
+    public let onChannelSelected: (@MainActor (ChannelSelectionInfo) -> Void)?
+    /// Called before the search pushes a channel on the navigation stack.
+    public let onChannelWillBePushed: (@MainActor (ChannelSelectionInfo) -> Void)?
+    /// Called when the search starts or stops showing a pushed view, with `true` when one is shown.
+    public let onPushedViewChange: (@MainActor (Bool) -> Void)?
+
+    public init(
+        searchText: String,
+        onChannelSelected: (@MainActor (ChannelSelectionInfo) -> Void)? = nil,
+        onChannelWillBePushed: (@MainActor (ChannelSelectionInfo) -> Void)? = nil,
+        onPushedViewChange: (@MainActor (Bool) -> Void)? = nil
+    ) {
+        self.searchText = searchText
+        self.onChannelSelected = onChannelSelected
+        self.onChannelWillBePushed = onChannelWillBePushed
+        self.onPushedViewChange = onPushedViewChange
+    }
+}

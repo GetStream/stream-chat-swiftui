@@ -716,6 +716,14 @@ import SwiftUI
 
     // MARK: - Unified Search
 
+    associatedtype ChannelListUnifiedSearchViewType: View
+    /// Creates the view shown when the user is searching the channel list with `ChannelListSearchType.unified`.
+    /// - Parameter options: the options for creating the view, with the searched text and how the results are opened.
+    /// - Returns: view shown in the channel list search results slot.
+    func makeChannelListUnifiedSearchView(
+        options: ChannelListUnifiedSearchViewOptions
+    ) -> ChannelListUnifiedSearchViewType
+
     associatedtype UnifiedSearchUserItemType: View
     /// Creates the row of a user in the unified search.
     /// - Parameter options: the options for creating the row, with the user.

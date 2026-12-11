@@ -481,6 +481,7 @@
 "unified-search.section.see-all" = "See all";
 "unified-search.section.users.error.title" = "Couldn't load people";
 "unified-search.section.users.title" = "People";
+"unified-search.see-all.back" = "Back to search results";
 "unified-search.see-all.subtitle" = "Results for \"%@\"";
 
 // - MARK: Message Annotations
