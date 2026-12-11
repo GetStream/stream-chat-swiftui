@@ -53,28 +53,27 @@ public struct DefaultChatChannelHeader<Factory: ViewFactory>: ToolbarContent {
         }
 
         ToolbarItem(placement: .navigationBarTrailing) {
-            ZStack {
-                Button {
-                    resignFirstResponder()
-                    isActive = true
-                } label: {
-                    factory.makeChannelAvatarView(
-                        options: ChannelAvatarViewOptions(
-                            channel: channel,
-                            size: AvatarSize.large
-                        )
+            Button {
+                resignFirstResponder()
+                isActive = true
+            } label: {
+                factory.makeChannelAvatarView(
+                    options: ChannelAvatarViewOptions(
+                        channel: channel,
+                        size: AvatarSize.large
                     )
-                    .offset(x: 4)
-                }
-                .accessibilityLabel(Text(L10n.Channel.Header.Info.title))
-
+                )
+                .offset(x: 4)
+            }
+            .accessibilityLabel(Text(L10n.Channel.Header.Info.title))
+            .background(
                 NavigationLink(isActive: $isActive) {
                     LazyView(ChatChannelInfoView(factory: factory, channel: channel, shownFromMessageList: true))
                 } label: {
                     EmptyView()
                 }
                 .accessibilityHidden(true)
-            }
+            )
             .accessibilityIdentifier("ChannelAvatar")
         }
     }
