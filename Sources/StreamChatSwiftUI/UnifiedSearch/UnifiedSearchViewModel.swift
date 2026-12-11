@@ -140,6 +140,12 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
         }
     }
 
+    /// A boolean indicating whether a section shows "See all", which is when it has more results than it previews.
+    open func showsSeeAll(for section: UnifiedSearchEntity) -> Bool {
+        guard error(for: section) == nil else { return false }
+        return hasMoreItems(in: section) || itemsCount(of: section) > config.previewItemsCount
+    }
+
     /// The title of the error shown when a section failed.
     open func errorTitle(for section: UnifiedSearchEntity) -> String {
         switch section {

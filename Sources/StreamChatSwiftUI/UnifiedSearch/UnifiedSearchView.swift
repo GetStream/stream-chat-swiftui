@@ -216,7 +216,7 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
     private func sectionView(_ section: UnifiedSearchEntity) -> some View {
         let hasError = viewModel.error(for: section) != nil
         var onSeeAll: (@MainActor () -> Void)?
-        if !hasError {
+        if viewModel.showsSeeAll(for: section) {
             onSeeAll = { sectionNavigation.show(section) }
         }
         return Group {

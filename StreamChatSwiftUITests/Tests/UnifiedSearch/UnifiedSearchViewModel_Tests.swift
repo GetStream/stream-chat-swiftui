@@ -326,6 +326,53 @@ import XCTest
         XCTAssertEqual(viewModel.sections, [.users, .messages])
     }
 
+    func test_showsSeeAll_whenASectionHasNoMoreResultsThanItPreviews_isFalse() async {
+        unifiedSearch.searchResult = .success(
+            .mock(channels: .mock(items: [.mock(cid: .unique), .mock(cid: .unique), .mock(cid: .unique)]))
+        )
+
+        viewModel.searchText = "Mateo"
+        await waitForSearch()
+
+        XCTAssertFalse(viewModel.showsSeeAll(for: .channels))
+    }
+
+    func test_showsSeeAll_whenASectionHasMoreResultsThanItPreviews_isTrue() async {
+        unifiedSearch.searchResult = .success(
+            .mock(channels: .mock(items: (0..<4).map { _ in .mock(cid: .unique) }))
+        )
+
+        viewModel.searchText = "Mateo"
+        await waitForSearch()
+
+        XCTAssertTrue(viewModel.showsSeeAll(for: .channels))
+    }
+
+    func test_showsSeeAll_whenASectionHasMoreResultsToLoad_isTrue() async {
+        unifiedSearch.searchResult = .success(
+            .mock(channels: .mock(items: [.mock(cid: .unique)], hasMoreItems: true))
+        )
+
+        viewModel.searchText = "Mateo"
+        await waitForSearch()
+
+        XCTAssertTrue(viewModel.showsSeeAll(for: .channels))
+    }
+
+    func test_showsSeeAll_whenASectionFailed_isFalse() async {
+        unifiedSearch.searchResult = .success(
+            .mock(
+                messages: .mock(items: [.mock(message: .mock(id: "m1"))]),
+                channels: .mock(error: .init(code: .backendTimeout, message: "Timeout"))
+            )
+        )
+
+        viewModel.searchText = "Mateo"
+        await waitForSearch()
+
+        XCTAssertFalse(viewModel.showsSeeAll(for: .channels))
+    }
+
     func test_sections_whenASectionFailed_showsItWithItsError() async {
         unifiedSearch.searchResult = .success(
             .mock(
