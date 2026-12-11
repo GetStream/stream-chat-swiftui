@@ -213,9 +213,7 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
 
     private var highlightedText: Text {
         // The row renders a single line, so cap long messages before highlighting to avoid large `Text` trees.
-        let previewText = message.text.count > UnifiedSearchMetrics.maximumMessagePreviewLength
-            ? String(message.text.prefix(UnifiedSearchMetrics.maximumMessagePreviewLength))
-            : message.text
+        let previewText = String(message.text.prefix(UnifiedSearchMetrics.maximumMessagePreviewLength))
         return UnifiedSearchTextHighlighter.highlightedText(of: previewText, matching: query)
     }
 }
