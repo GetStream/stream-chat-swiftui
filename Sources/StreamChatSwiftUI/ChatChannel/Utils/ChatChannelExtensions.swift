@@ -6,6 +6,10 @@ import Foundation
 import StreamChat
 
 extension ChatChannel {
+    var isOneToOne: Bool {
+        memberCount == 2
+    }
+
     /// Returns the online info text for a channel.
     /// - Parameters:
     ///  - currentUserId: the id of the current user.

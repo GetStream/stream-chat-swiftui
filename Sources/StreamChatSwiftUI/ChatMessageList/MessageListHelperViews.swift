@@ -76,12 +76,7 @@ struct MessageDateView: View {
     
     var text: String {
         var text = dateFormatter.string(from: message.createdAt)
-        let messageListConfig = utils.messageListConfig
-        let showMessageEditedLabel = messageListConfig.isMessageEditedLabelEnabled
-            && !messageListConfig.skipEditedMessageLabel(message)
-            && message.textUpdatedAt != nil
-            && !message.isDeleted
-        if showMessageEditedLabel {
+        if utils.messageListConfig.isEditedLabelShown(for: message) {
             text = text + " • " + L10n.Message.Cell.edited
         }
         return text
@@ -98,6 +93,21 @@ struct MessageDateView: View {
             .animation(nil, value: text)
             .accessibilityLabel(Text(accessibilityLabel))
             .accessibilityIdentifier("MessageDateView")
+    }
+}
+
+struct MessageEditedLabelView: View {
+    @Injected(\.fonts) private var fonts
+    @Injected(\.colors) private var colors
+
+    var usesInvertedStyle: Bool = false
+
+    var body: some View {
+        Text(L10n.Message.Cell.edited)
+            .font(fonts.footnote)
+            .foregroundColor(usesInvertedStyle ? colors.textOnAccent.toColor : colors.chatTextTimestamp.toColor)
+            .lineLimit(1)
+            .accessibilityIdentifier("MessageEditedLabel")
     }
 }
 
@@ -157,6 +167,49 @@ public struct MessageReadIndicatorView: View {
 
     private var shouldShowReads: Bool {
         !readUsers.isEmpty && !isMessageSending
+    }
+}
+
+/// View that shows who played a voice recording, audio file or video: "Played" in one-to-one channels, and
+/// "Played by n" in group channels. Shows nothing until someone plays the message.
+public struct MessagePlayedReceiptView: View {
+    @Injected(\.fonts) private var fonts
+    @Injected(\.colors) private var colors
+
+    var playedCount: Int
+    var isOneToOne: Bool
+    /// When true, the `textOnAccent` color is used instead of the default read color.
+    var usesInvertedStyle: Bool
+
+    public init(playedCount: Int, isOneToOne: Bool, usesInvertedStyle: Bool = false) {
+        self.playedCount = playedCount
+        self.isOneToOne = isOneToOne
+        self.usesInvertedStyle = usesInvertedStyle
+    }
+
+    public var body: some View {
+        if playedCount > 0 {
+            Text(text)
+                .font(fonts.footnote)
+                .foregroundColor(usesInvertedStyle ? colors.textOnAccent.toColor : colors.chatTextRead.toColor)
+                .lineLimit(1)
+                .accessibilityLabel(Text(accessibilityLabel))
+                .accessibilityIdentifier("MessagePlayedReceiptView")
+        }
+    }
+
+    private var text: String {
+        if isOneToOne {
+            return L10n.Message.PlayedReceipt.played
+        }
+        return L10n.Message.PlayedReceipt.playedBy(playedCount > 99 ? "99+" : "\(playedCount)")
+    }
+
+    private var accessibilityLabel: String {
+        if isOneToOne {
+            return L10n.Message.Accessibility.statusPlayed
+        }
+        return L10n.Message.Accessibility.statusPlayedBy(playedCount)
     }
 }
 

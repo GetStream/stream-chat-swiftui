@@ -333,7 +333,86 @@ import XCTest
         XCTAssertTrue(viewModel.isTranslated)
     }
 
+    // MARK: - Played receipts
+
+    func test_playedReceiptShown_whenOwnMessageWasPlayed_isTrue() {
+        let viewModel = MessageViewModel(message: makePlayedMessage(playedCount: 1), channel: makePlayedChannel(memberCount: 2))
+
+        XCTAssertTrue(viewModel.playedReceiptShown)
+    }
+
+    func test_playedReceiptShown_whenChannelTypeHasNoPlayedMark_isFalse() {
+        let viewModel = MessageViewModel(message: makePlayedMessage(playedCount: 1), channel: .mock(cid: .unique, memberCount: 2))
+
+        XCTAssertFalse(viewModel.playedReceiptShown)
+    }
+
+    func test_playedReceiptShown_whenNobodyPlayed_isFalse() {
+        let viewModel = MessageViewModel(message: makePlayedMessage(playedCount: 0), channel: makePlayedChannel(memberCount: 2))
+
+        XCTAssertFalse(viewModel.playedReceiptShown)
+    }
+
+    func test_playedReceiptShown_whenMessageFromOtherUser_isFalse() {
+        let message = makePlayedMessage(playedCount: 1, isSentByCurrentUser: false)
+        let viewModel = MessageViewModel(message: message, channel: makePlayedChannel(memberCount: 2))
+
+        XCTAssertFalse(viewModel.playedReceiptShown)
+    }
+
+    func test_playedReceiptShown_whenMessageDeleted_isFalse() {
+        let message = makePlayedMessage(playedCount: 1, deletedAt: .unique)
+        let viewModel = MessageViewModel(message: message, channel: makePlayedChannel(memberCount: 2))
+
+        XCTAssertFalse(viewModel.playedReceiptShown)
+    }
+
+    func test_accessibilityLabel_twoMembers_announcesPlayed() {
+        let viewModel = MessageViewModel(message: makePlayedMessage(playedCount: 1), channel: makePlayedChannel(memberCount: 2))
+
+        let label = viewModel.accessibilityLabel(showsAllInfo: false)
+
+        XCTAssertTrue(label.hasSuffix(", \(L10n.Message.Accessibility.statusPlayed)"))
+    }
+
+    func test_accessibilityLabel_group_announcesPlayedCount() {
+        let viewModel = MessageViewModel(message: makePlayedMessage(playedCount: 120), channel: makePlayedChannel(memberCount: 200))
+
+        let label = viewModel.accessibilityLabel(showsAllInfo: false)
+
+        XCTAssertTrue(label.hasSuffix(", \(L10n.Message.Accessibility.statusPlayedBy(120))"))
+        XCTAssertEqual(L10n.Message.Accessibility.statusPlayedBy(120), "played by 120 people")
+    }
+
+    func test_accessibilityLabel_whenNobodyPlayed_omitsPlayed() {
+        let viewModel = MessageViewModel(message: makePlayedMessage(playedCount: 0), channel: makePlayedChannel(memberCount: 2))
+
+        let label = viewModel.accessibilityLabel(showsAllInfo: false)
+
+        XCTAssertFalse(label.contains(L10n.Message.Accessibility.statusPlayed))
+    }
+
     // MARK: - Helpers
+
+    private func makePlayedChannel(memberCount: Int) -> ChatChannel {
+        .mock(cid: .unique, config: .mock(markTypes: [.played]), memberCount: memberCount)
+    }
+
+    private func makePlayedMessage(
+        playedCount: Int,
+        isSentByCurrentUser: Bool = true,
+        deletedAt: Date? = nil
+    ) -> ChatMessage {
+        ChatMessage.mock(
+            id: .unique,
+            cid: .unique,
+            text: "",
+            author: .mock(id: Self.currentUserId),
+            deletedAt: deletedAt,
+            isSentByCurrentUser: isSentByCurrentUser,
+            markGroups: playedCount > 0 ? [.played: MessageMarkGroup(count: playedCount, latestMarks: [])] : [:]
+        )
+    }
 
     private func makeMessage(
         author: ChatUser = .mock(id: "yoda", name: "Yoda"),
