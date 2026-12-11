@@ -473,8 +473,7 @@
 "unified-search.search-bar.clear" = "Clear search";
 "unified-search.section.channels.error.title" = "Couldn't load channels";
 "unified-search.section.channels.title" = "Channels";
-"unified-search.section.error.message" = "This section can be retried on its own.";
-"unified-search.section.messages.error.message" = "People and channels loaded. Messages can be retried on their own.";
+"unified-search.section.error.message" = "Your other results are still available.";
 "unified-search.section.messages.error.title" = "Couldn't load messages";
 "unified-search.section.messages.title" = "Messages";
 "unified-search.section.see-all" = "See all";

@@ -1533,7 +1533,7 @@ import XCTest
             options: UnifiedSearchSectionErrorViewOptions(
                 section: .messages,
                 title: "Couldn't load messages",
-                message: "This section can be retried on its own.",
+                message: "Your other results are still available.",
                 onRetry: {}
             )
         )

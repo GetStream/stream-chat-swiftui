@@ -152,11 +152,7 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
 
     /// The description of the error shown when a section failed.
     open func errorMessage(for section: UnifiedSearchEntity) -> String {
-        let didLoadUsersAndChannels = users?.items.isEmpty == false && channels?.items.isEmpty == false
-        if section == .messages, didLoadUsersAndChannels {
-            return L10n.UnifiedSearch.Section.Messages.Error.message
-        }
-        return L10n.UnifiedSearch.Section.Error.message
+        L10n.UnifiedSearch.Section.Error.message
     }
 
     /// The title of a section.

@@ -1408,15 +1408,13 @@ internal enum L10n {
         }
       }
       internal enum Error {
-        /// This section can be retried on its own.
+        /// Your other results are still available.
         internal static var message: String { L10n.tr("Localizable", "unified-search.section.error.message") }
       }
       internal enum Messages {
         /// Messages
         internal static var title: String { L10n.tr("Localizable", "unified-search.section.messages.title") }
         internal enum Error {
-          /// People and channels loaded. Messages can be retried on their own.
-          internal static var message: String { L10n.tr("Localizable", "unified-search.section.messages.error.message") }
           /// Couldn't load messages
           internal static var title: String { L10n.tr("Localizable", "unified-search.section.messages.error.title") }
         }

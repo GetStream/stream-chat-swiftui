@@ -368,38 +368,24 @@ import XCTest
         XCTAssertEqual(viewModel.viewState, .noResults)
     }
 
-    func test_errorMessage_whenPeopleAndChannelsLoaded_saysSoForMessages() async {
+    func test_errorMessage_isTheSameForEverySection() async {
         viewModel = makeViewModel(config: UnifiedSearchConfig(isUserSearchEnabled: true))
+        let error = UnifiedSearchSectionError(code: .backendTimeout, message: "Timeout")
         unifiedSearch.searchResult = .success(
             .mock(
-                messages: .mock(error: .init(code: .backendTimeout, message: "Timeout")),
+                messages: .mock(error: error),
                 users: .mock(items: [.mock(id: "u1")]),
-                channels: .mock(items: [.mock(cid: .unique)])
+                channels: .mock(error: error)
             )
         )
 
         viewModel.searchText = "Mateo"
         await waitForSearch()
 
-        XCTAssertEqual(
-            viewModel.errorMessage(for: .messages),
-            "People and channels loaded. Messages can be retried on their own."
-        )
+        XCTAssertEqual(viewModel.errorMessage(for: .messages), "Your other results are still available.")
+        XCTAssertEqual(viewModel.errorMessage(for: .channels), "Your other results are still available.")
         XCTAssertEqual(viewModel.errorTitle(for: .messages), "Couldn't load messages")
-    }
-
-    func test_errorMessage_whenPeopleAreNotSearched_isGeneric() async {
-        unifiedSearch.searchResult = .success(
-            .mock(
-                messages: .mock(error: .init(code: .backendTimeout, message: "Timeout")),
-                channels: .mock(items: [.mock(cid: .unique)])
-            )
-        )
-
-        viewModel.searchText = "Mateo"
-        await waitForSearch()
-
-        XCTAssertEqual(viewModel.errorMessage(for: .messages), "This section can be retried on its own.")
+        XCTAssertEqual(viewModel.errorTitle(for: .channels), "Couldn't load channels")
     }
 
     // MARK: - Section Retry
