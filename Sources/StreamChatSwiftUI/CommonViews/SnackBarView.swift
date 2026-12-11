@@ -55,7 +55,7 @@ public struct SnackBarView: View {
             .padding(.leading, -tokens.spacingXxs)
             .accessibilityHidden(true)
             Text(text)
-                .font(fonts.subheadline)
+                .font(fonts.body)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.vertical, tokens.spacingSm)
             if let action {
@@ -75,6 +75,7 @@ public struct SnackBarView: View {
                 .padding(.trailing, -tokens.spacingXs)
             }
         }
+        .frame(minHeight: tokens.buttonHitTargetMinHeight)
         .padding(.horizontal, tokens.spacingMd)
         .foregroundColor(Color(colors.textOnInverse))
         .background(Color(colors.backgroundCoreInverse))
