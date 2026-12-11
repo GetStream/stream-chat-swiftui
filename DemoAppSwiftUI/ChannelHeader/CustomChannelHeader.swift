@@ -15,29 +15,12 @@ public struct CustomChannelHeader: ToolbarContent {
     var currentUserController: CurrentChatUserController
     @Binding var isNewChatShown: Bool
     @Binding var actionsPopupShown: Bool
-    @Binding var isUnifiedSearchShown: Bool
 
     @MainActor
     public var body: some ToolbarContent {
         ToolbarItem(placement: .principal) {
             Text(title)
                 .font(fonts.bodyBold)
-        }
-        ToolbarItem(placement: .navigationBarTrailing) {
-            Button {
-                isUnifiedSearchShown = true
-            } label: {
-                Image(uiImage: images.emptySearch)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 24, height: 24)
-                    .foregroundColor(Color(colors.navigationBarGlyph))
-                    .padding(.all, 8)
-                    .background(Color(colors.navigationBarTintColor))
-                    .clipShape(Circle())
-            }
-            .accessibilityLabel(Text("Search"))
-            .accessibilityIdentifier("UnifiedSearchButton")
         }
         ToolbarItem(placement: .navigationBarTrailing) {
             Button {
@@ -85,7 +68,6 @@ struct CustomChannelModifier: ChannelListHeaderViewModifier {
     @State var logoutAlertShown = false
     @State var actionsPopupShown = false
     @State var blockedUsersShown = false
-    @State var unifiedSearchShown = false
 
     func body(content: Content) -> some View {
         ZStack {
@@ -95,8 +77,7 @@ struct CustomChannelModifier: ChannelListHeaderViewModifier {
                         title: title,
                         currentUserController: chatClient.currentUserController(),
                         isNewChatShown: $isNewChatShown,
-                        actionsPopupShown: $actionsPopupShown,
-                        isUnifiedSearchShown: $unifiedSearchShown
+                        actionsPopupShown: $actionsPopupShown
                     )
                     #if compiler(>=6.2)
                     .sharedBackgroundVisibility(.hidden)
@@ -108,8 +89,7 @@ struct CustomChannelModifier: ChannelListHeaderViewModifier {
                         title: title,
                         currentUserController: chatClient.currentUserController(),
                         isNewChatShown: $isNewChatShown,
-                        actionsPopupShown: $actionsPopupShown,
-                        isUnifiedSearchShown: $unifiedSearchShown
+                        actionsPopupShown: $actionsPopupShown
                     )
                 }
             }
@@ -165,11 +145,6 @@ struct CustomChannelModifier: ChannelListHeaderViewModifier {
                 ChooseChannelQueryView()
             } message: {
                 Text("Choose a channel query")
-            }
-            .fullScreenCover(isPresented: $unifiedSearchShown) {
-                UnifiedSearchView(viewFactory: DemoAppFactory.shared) {
-                    unifiedSearchShown = false
-                }
             }
         }
     }

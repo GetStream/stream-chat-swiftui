@@ -279,13 +279,40 @@ public struct ChatChannelListContentView<Factory: ViewFactory>: View {
         }
     }
 
+    // In a split view the channel opens in the detail column. Otherwise the search pushes it,
+    // and the tab bar is hidden while a pushed view is shown, like when a channel is opened from the list.
+    private var unifiedSearchNavigation: UnifiedSearchNavigationHandlers {
+        if channelDestination == nil {
+            return UnifiedSearchNavigationHandlers(
+                onChannelSelected: { [weak viewModel] in viewModel?.selectedChannel = $0 }
+            )
+        }
+        return UnifiedSearchNavigationHandlers(
+            onWillPushChannel: { [weak viewModel] in viewModel?.selectedChannel = $0 },
+            onPushedChange: { [weak viewModel] isShowingPushedView in
+                if isShowingPushedView {
+                    viewModel?.hideTabBar = true
+                } else {
+                    viewModel?.selectedChannel = nil
+                    viewModel?.hideTabBar = false
+                }
+            }
+        )
+    }
+
     public var body: some View {
         VStack(spacing: 0) {
             viewFactory.makeChannelListTopView(
                 options: ChannelListTopViewOptions()
             )
             
-            if viewModel.isSearching {
+            if viewModel.isSearching, viewModel.searchType == .unified {
+                ChannelListUnifiedSearchView(
+                    factory: viewFactory,
+                    searchText: viewModel.searchText,
+                    navigation: unifiedSearchNavigation
+                )
+            } else if viewModel.isSearching {
                 viewFactory.makeSearchResultsView(
                     options: SearchResultsViewOptions(
                         selectedChannel: $viewModel.selectedChannel,

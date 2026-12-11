@@ -11,13 +11,8 @@ import SwiftUI
 /// results and opens its full list with "See all". People are only searched when enabled in `UnifiedSearchConfig`.
 public struct UnifiedSearchView<Factory: ViewFactory>: View {
     @Injected(\.colors) private var colors
-    @Injected(\.tokens) private var tokens
 
     @StateObject private var viewModel: UnifiedSearchViewModel
-    @State private var channelNavigation = UnifiedSearchNavigationState<ChannelSelectionInfo>()
-    @State private var userNavigation = UnifiedSearchNavigationState<UnifiedSearchUserSelection>()
-    @State private var sectionNavigation = UnifiedSearchNavigationState<UnifiedSearchEntity>()
-    @State private var messageSelectionTask: Task<Void, Never>?
 
     private let factory: Factory
     private let embedInNavigationView: Bool
@@ -48,36 +43,112 @@ public struct UnifiedSearchView<Factory: ViewFactory>: View {
         NavigationContainerView(embedInNavigationView: embedInNavigationView) {
             VStack(spacing: 0) {
                 SearchBar(text: $viewModel.searchText, focusesOnAppear: true, onCancel: onCancel)
-                if viewModel.isSearchTextAtLimit {
-                    InlineNotificationView(
-                        style: .warning,
-                        title: L10n.UnifiedSearch.LimitNotice.title(UnifiedSearchQuery.maximumTextLength)
-                    )
-                    .padding(.horizontal, tokens.spacingMd)
-                    .padding(.bottom, tokens.spacingSm)
-                    .accessibilityIdentifier("UnifiedSearchLimitNotice")
-                }
-                content
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                UnifiedSearchContentView(factory: factory, viewModel: viewModel)
             }
             .background(Color(colors.backgroundCoreApp).ignoresSafeArea())
-            .background(
-                UnifiedSearchNavigationLink(state: $sectionNavigation) { section in
-                    LazyView(UnifiedSearchSectionListView(factory: factory, viewModel: viewModel, section: section))
-                }
-            )
-            .modifier(
-                UnifiedSearchDestinationsModifier(
-                    factory: factory,
-                    channelNavigation: $channelNavigation,
-                    userNavigation: $userNavigation
-                )
-            )
             .navigationBarTitle("")
             .navigationBarHidden(true)
         }
         .navigationViewStyle(.stack)
         .accessibilityIdentifier("UnifiedSearchView")
+    }
+}
+
+/// The unified search shown by the channel list for its own search field, when searching with `ChannelListSearchType.unified`.
+struct ChannelListUnifiedSearchView<Factory: ViewFactory>: View {
+    @StateObject private var viewModel = ViewModelsFactory.makeUnifiedSearchViewModel()
+
+    let factory: Factory
+    let searchText: String
+    let navigation: UnifiedSearchNavigationHandlers
+
+    var body: some View {
+        UnifiedSearchContentView(factory: factory, viewModel: viewModel, navigation: navigation)
+            .onAppear {
+                viewModel.searchText = searchText
+            }
+            .onChange(of: searchText) { newValue in
+                viewModel.searchText = newValue
+            }
+            .accessibilityIdentifier("ChannelListUnifiedSearchView")
+    }
+}
+
+// How the results are opened when the search is not the owner of the navigation.
+struct UnifiedSearchNavigationHandlers {
+    // Opens the channel instead of pushing it, for example in the detail column of a split view.
+    var onChannelSelected: (@MainActor (ChannelSelectionInfo) -> Void)?
+    // Called before the search pushes a channel.
+    var onWillPushChannel: (@MainActor (ChannelSelectionInfo) -> Void)?
+    // Called when the search starts or stops showing a pushed view.
+    var onPushedChange: (@MainActor (Bool) -> Void)?
+}
+
+/// The content of the unified search: the limit notice, the states and the results with their navigation.
+struct UnifiedSearchContentView<Factory: ViewFactory>: View {
+    @Injected(\.colors) private var colors
+    @Injected(\.tokens) private var tokens
+
+    @ObservedObject var viewModel: UnifiedSearchViewModel
+    @State private var channelNavigation = UnifiedSearchNavigationState<ChannelSelectionInfo>()
+    @State private var userNavigation = UnifiedSearchNavigationState<UnifiedSearchUserSelection>()
+    @State private var sectionNavigation = UnifiedSearchNavigationState<UnifiedSearchEntity>()
+    @State private var messageSelectionTask: Task<Void, Never>?
+
+    private let factory: Factory
+    private let navigation: UnifiedSearchNavigationHandlers
+
+    init(
+        factory: Factory,
+        viewModel: UnifiedSearchViewModel,
+        navigation: UnifiedSearchNavigationHandlers = UnifiedSearchNavigationHandlers()
+    ) {
+        self.factory = factory
+        self.viewModel = viewModel
+        self.navigation = navigation
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if viewModel.isSearchTextAtLimit {
+                InlineNotificationView(
+                    style: .warning,
+                    title: L10n.UnifiedSearch.LimitNotice.title(UnifiedSearchQuery.maximumTextLength)
+                )
+                .padding(.horizontal, tokens.spacingMd)
+                .padding(.bottom, tokens.spacingSm)
+                .accessibilityIdentifier("UnifiedSearchLimitNotice")
+            }
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .background(Color(colors.backgroundCoreApp).ignoresSafeArea())
+        .background(
+            UnifiedSearchNavigationLink(state: $sectionNavigation) { section in
+                LazyView(
+                    UnifiedSearchSectionListView(
+                        factory: factory,
+                        viewModel: viewModel,
+                        section: section,
+                        navigation: navigation
+                    )
+                )
+            }
+        )
+        .modifier(
+            UnifiedSearchDestinationsModifier(
+                factory: factory,
+                channelNavigation: $channelNavigation,
+                userNavigation: $userNavigation
+            )
+        )
+        .onChange(of: isShowingPushedView) { isShowingPushedView in
+            navigation.onPushedChange?(isShowingPushedView)
+        }
+    }
+
+    private var isShowingPushedView: Bool {
+        channelNavigation.isActive || userNavigation.isActive || sectionNavigation.isActive
     }
 
     @ViewBuilder private var content: some View {
@@ -151,7 +222,8 @@ public struct UnifiedSearchView<Factory: ViewFactory>: View {
                     limit: viewModel.config.previewItemsCount,
                     channelNavigation: $channelNavigation,
                     userNavigation: $userNavigation,
-                    messageSelectionTask: $messageSelectionTask
+                    messageSelectionTask: $messageSelectionTask,
+                    navigation: navigation
                 )
             }
         }
@@ -179,11 +251,18 @@ struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
 
     private let factory: Factory
     private let section: UnifiedSearchEntity
+    private let navigation: UnifiedSearchNavigationHandlers
 
-    init(factory: Factory, viewModel: UnifiedSearchViewModel, section: UnifiedSearchEntity) {
+    init(
+        factory: Factory,
+        viewModel: UnifiedSearchViewModel,
+        section: UnifiedSearchEntity,
+        navigation: UnifiedSearchNavigationHandlers = UnifiedSearchNavigationHandlers()
+    ) {
         self.factory = factory
         self.viewModel = viewModel
         self.section = section
+        self.navigation = navigation
     }
 
     var body: some View {
@@ -196,7 +275,8 @@ struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
                     limit: nil,
                     channelNavigation: $channelNavigation,
                     userNavigation: $userNavigation,
-                    messageSelectionTask: $messageSelectionTask
+                    messageSelectionTask: $messageSelectionTask,
+                    navigation: navigation
                 )
                 if viewModel.failedLoadMoreSections.contains(section) {
                     factory.makeUnifiedSearchSectionErrorView(
@@ -262,6 +342,7 @@ struct UnifiedSearchSectionRows<Factory: ViewFactory>: View {
     @Binding var channelNavigation: UnifiedSearchNavigationState<ChannelSelectionInfo>
     @Binding var userNavigation: UnifiedSearchNavigationState<UnifiedSearchUserSelection>
     @Binding var messageSelectionTask: Task<Void, Never>?
+    var navigation = UnifiedSearchNavigationHandlers()
 
     var body: some View {
         Group {
@@ -285,7 +366,7 @@ struct UnifiedSearchSectionRows<Factory: ViewFactory>: View {
                 ForEach(limited(viewModel.channels?.items ?? []), id: \.cid) { channel in
                     row(identifier: "UnifiedSearchChannelItem") {
                         messageSelectionTask?.cancel()
-                        channelNavigation.show(viewModel.channelSelectionInfo(for: channel))
+                        show(viewModel.channelSelectionInfo(for: channel))
                     } content: {
                         factory.makeUnifiedSearchChannelItem(
                             options: UnifiedSearchChannelItemOptions(
@@ -304,7 +385,7 @@ struct UnifiedSearchSectionRows<Factory: ViewFactory>: View {
                                   !Task.isCancelled else {
                                 return
                             }
-                            channelNavigation.show(info)
+                            show(info)
                         }
                     } content: {
                         factory.makeUnifiedSearchMessageItem(
@@ -316,6 +397,15 @@ struct UnifiedSearchSectionRows<Factory: ViewFactory>: View {
                 EmptyView()
             }
         }
+    }
+
+    private func show(_ info: ChannelSelectionInfo) {
+        if let onChannelSelected = navigation.onChannelSelected {
+            onChannelSelected(info)
+            return
+        }
+        navigation.onWillPushChannel?(info)
+        channelNavigation.show(info)
     }
 
     private func limited<Item>(_ items: [Item]) -> [Item] {

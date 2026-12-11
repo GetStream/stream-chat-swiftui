@@ -714,6 +714,10 @@ public final class ChannelListSearchType: Equatable, Sendable {
 
     public static let channels = ChannelListSearchType(type: "channels")
     public static let messages = ChannelListSearchType(type: "messages")
+    /// Searches channels and messages at once, and users when enabled in `UnifiedSearchConfig`.
+    ///
+    /// The results are shown grouped in sections, like in `UnifiedSearchView`.
+    public static let unified = ChannelListSearchType(type: "unified")
     
     public static func == (lhs: ChannelListSearchType, rhs: ChannelListSearchType) -> Bool {
         lhs.type == rhs.type
