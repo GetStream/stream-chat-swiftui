@@ -84,7 +84,6 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     @Published public var snackBarText: String?
 
     private var searchRequestId = 0
-    private var repeatedSearchCount = 0
     private var isCappingSearchText = false
     private var didRejectSearchText = false
     private var loadMoreWithoutNewItemsCount = [UnifiedSearchEntity: Int]()
@@ -194,11 +193,6 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     ///
     /// Called when the search text changes. The search is debounced by `ChatUnifiedSearchController`.
     open func search() {
-        repeatedSearchCount = 0
-        startSearch()
-    }
-
-    private func startSearch() {
         searchRequestId += 1
         let requestId = searchRequestId
         let text = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -214,9 +208,8 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
             return
         }
         viewState = .loading
-        let searchQuery = makeQuery(text: text)
-        controller.search(query: searchQuery) { [weak self] result in
-            self?.didFinishSearch(searchQuery, text: text, requestId: requestId, error: result.error)
+        controller.search(query: makeQuery(text: text)) { [weak self] result in
+            self?.didFinishSearch(text: text, requestId: requestId, error: result.error)
         }
     }
 
@@ -355,23 +348,10 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
         messages = results.messages
     }
 
-    // A search which was superseded completes without an error, with results which are not the ones
-    // of its text. Only the last search decides the state, and only when the controller's query is the one of
-    // its search: an earlier search or clear can reach the controller after it, in which case it is repeated.
-    private func didFinishSearch(_ searchQuery: UnifiedSearchQuery, text: String, requestId: Int, error: Error?) {
+    private func didFinishSearch(text: String, requestId: Int, error: Error?) {
         guard requestId == searchRequestId else { return }
-        if error != nil {
-            query = text
-            viewState = .failed
-            return
-        }
-        if controller.query != searchQuery, repeatedSearchCount < Self.maximumRepeatedSearchCount {
-            repeatedSearchCount += 1
-            startSearch()
-            return
-        }
         query = text
-        if allRequestedSectionsFailed {
+        if error != nil || allRequestedSectionsFailed {
             viewState = .failed
         } else {
             viewState = sections.isEmpty ? .noResults : .results
@@ -465,7 +445,6 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
         )
     }
 
-    private static let maximumRepeatedSearchCount = 2
     private static let maximumLoadMoreWithoutNewItemsCount = 3
 }
 

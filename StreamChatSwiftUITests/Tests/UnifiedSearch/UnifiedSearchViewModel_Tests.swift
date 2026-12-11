@@ -198,21 +198,18 @@ import XCTest
     }
 
     func test_search_whenSuperseded_ignoresTheOutcomeOfTheOlderSearch() async {
-        let supersededGate = Gate()
+        let started = expectation(description: "Latest request started")
         let gate = Gate()
         unifiedSearch.searchHandler = { query in
-            if query.text == "Ma" {
-                await supersededGate.wait()
-                throw ClientError("Superseded")
-            }
+            guard query.text == "Mat" else { throw ClientError("Superseded") }
+            started.fulfill()
             await gate.wait()
             return .mock(channels: .mock(items: [.mock(cid: .unique)]))
         }
         viewModel.searchText = "Ma"
         viewModel.searchText = "Mat"
 
-        await supersededGate.open()
-        await waitUntil(controller.statePublisher) { $0 != .initialized }
+        await fulfillment(of: [started], timeout: defaultTimeout)
         XCTAssertEqual(viewModel.viewState, .loading)
 
         await gate.open()
@@ -221,37 +218,17 @@ import XCTest
         XCTAssertEqual(viewModel.query, "Mat")
     }
 
-    func test_search_whenTheStateIsNotTheOneOfItsQuery_repeatsTheSearch() async {
-        let unifiedSearch = unifiedSearch!
-        let calls = Counter()
-        unifiedSearch.searchHandler = { _ in
-            if await calls.increment() == 1 {
-                await unifiedSearch.setQuery(nil)
-                return .mock()
-            }
-            return .mock(channels: .mock(items: [.mock(cid: .unique)]))
-        }
-
+    func test_search_afterRapidClear_requestsTheLatestTextOnlyOnce() async {
+        unifiedSearch.searchResult = .success(.mock(channels: .mock(items: [.mock(cid: .unique)])))
+        viewModel.searchText = "Ma"
+        viewModel.searchText = ""
         viewModel.searchText = "Mateo"
         await waitForSearch()
 
         XCTAssertEqual(viewModel.viewState, .results)
         XCTAssertEqual(viewModel.query, "Mateo")
-        XCTAssertEqual(unifiedSearch.searchQueries.map(\.text), ["Mateo", "Mateo"])
-    }
-
-    func test_search_whenTheStateIsNeverTheOneOfItsQuery_stopsRepeatingTheSearch() async {
-        let unifiedSearch = unifiedSearch!
-        unifiedSearch.searchHandler = { _ in
-            await unifiedSearch.setQuery(nil)
-            return .mock()
-        }
-
-        viewModel.searchText = "Mateo"
-        await waitForSearch()
-
-        XCTAssertEqual(viewModel.viewState, .noResults)
-        XCTAssertEqual(unifiedSearch.searchCallCount, 3)
+        XCTAssertEqual(controller.query?.text, "Mateo")
+        XCTAssertEqual(unifiedSearch.searchQueries.map(\.text), ["Mateo"])
     }
 
     // MARK: - Query Length
@@ -516,16 +493,21 @@ import XCTest
 
     func test_retrySection_whenANewSearchStarted_ignoresItsOutcome() async {
         let gate = Gate()
+        let started = expectation(description: "Reload started")
+        let completed = expectation(description: "Reload released")
         unifiedSearch.searchResult = .success(
             .mock(messages: .mock(error: .init(code: .backendTimeout, message: "Timeout")))
         )
         viewModel.searchText = "Mateo"
         await waitForSearch()
         unifiedSearch.reloadHandler = { _ in
+            started.fulfill()
             await gate.wait()
+            completed.fulfill()
             return .mock(messages: .mock())
         }
         viewModel.retry(.messages)
+        await fulfillment(of: [started], timeout: defaultTimeout)
         let pendingGate = pendingGate
         unifiedSearch.searchHandler = { _ in
             await pendingGate.wait()
@@ -534,7 +516,7 @@ import XCTest
 
         viewModel.searchText = "Mateo Ruiz"
         await gate.open()
-        await waitUntil(viewModel.$messages) { $0?.error == nil }
+        await fulfillment(of: [completed], timeout: defaultTimeout)
 
         XCTAssertEqual(viewModel.viewState, .loading)
         XCTAssertTrue(viewModel.reloadingSections.isEmpty)
