@@ -395,6 +395,16 @@ struct UnifiedSearchSectionRows<Factory: ViewFactory>: View {
                     row(identifier: "UnifiedSearchUserItem") {
                         guard viewModel.canSelect(user) else { return }
                         messageSelectionTask?.cancel()
+                        if navigation.onChannelSelected != nil {
+                            messageSelectionTask = Task {
+                                guard let info = await viewModel.channelSelectionInfo(for: user),
+                                      !Task.isCancelled else {
+                                    return
+                                }
+                                show(info)
+                            }
+                            return
+                        }
                         userNavigation.show(
                             UnifiedSearchUserSelection(
                                 user: user,

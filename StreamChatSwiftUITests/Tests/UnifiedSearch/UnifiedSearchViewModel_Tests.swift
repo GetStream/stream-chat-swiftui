@@ -689,6 +689,36 @@ import XCTest
         XCTAssertNil(controller)
     }
 
+    func test_channelSelectionInfo_forAUser_opensTheDirectMessageChannelOnceSynchronized() async throws {
+        let channelController = ChatChannelController_Mock.mock(
+            channelQuery: .init(cid: .unique),
+            channelListQuery: nil,
+            client: chatClient
+        )
+        let viewModel = DirectMessageViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.directMessageController = channelController
+        let channel = ChatChannel.mock(cid: .unique, name: "Mateo")
+
+        let selection = Task { await viewModel.channelSelectionInfo(for: .mock(id: "mateo")) }
+        for _ in 0..<500 where channelController.synchronize_callCount == 0 {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        channelController.channel_mock = channel
+        channelController.synchronize_completion?(nil)
+        let info = await selection.value
+
+        XCTAssertEqual(channelController.synchronize_callCount, 1)
+        XCTAssertEqual(info?.channel.cid, channel.cid)
+        XCTAssertNil(info?.message)
+        XCTAssertEqual(info?.searchType, .channels)
+    }
+
+    func test_channelSelectionInfo_forTheCurrentUser_returnsNil() async {
+        let info = await viewModel.channelSelectionInfo(for: .mock(id: chatClient.currentUserId!))
+
+        XCTAssertNil(info)
+    }
+
     func test_canSelectUser_whenUserIsCurrentUser_returnsFalse() {
         let currentUserId = chatClient.currentUserId!
 
@@ -736,6 +766,14 @@ import XCTest
         let cancellable = publisher.first(where: isExpected).sink { _ in expectation.fulfill() }
         await fulfillment(of: [expectation], timeout: defaultTimeout)
         cancellable.cancel()
+    }
+}
+
+private final class DirectMessageViewModel: UnifiedSearchViewModel {
+    var directMessageController: ChatChannelController?
+
+    override func directMessageChannelController(for user: ChatUser) -> ChatChannelController? {
+        directMessageController
     }
 }
 

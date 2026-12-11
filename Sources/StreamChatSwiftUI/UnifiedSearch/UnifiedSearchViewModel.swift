@@ -298,6 +298,22 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
         )
     }
 
+    /// The direct message channel to open when a user result is selected outside the search's own navigation.
+    ///
+    /// The channel is created if it does not exist yet. `nil` is returned when it can't be created or fetched.
+    open func channelSelectionInfo(for user: ChatUser) async -> ChannelSelectionInfo? {
+        guard let controller = directMessageChannelController(for: user) else { return nil }
+        if controller.channel == nil {
+            await withCheckedContinuation { continuation in
+                controller.synchronize { _ in
+                    continuation.resume()
+                }
+            }
+        }
+        guard let channel = controller.channel else { return nil }
+        return ChannelSelectionInfo(channel: channel, message: nil, searchType: .channels)
+    }
+
     // MARK: - Private
 
     // Typing a space after a word does not change what is searched.
