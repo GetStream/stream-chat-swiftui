@@ -473,7 +473,7 @@ public struct DefaultSearchableModifier: ViewModifier {
             content
                 .searchable(
                     text: $searchText,
-                    placement: .navigationBarDrawer(displayMode: .automatic),
+                    placement: .navigationBarDrawer(displayMode: searchText.isEmpty ? .automatic : .always),
                     prompt: Text(prompt)
                 )
                 .searchPresentationToolbarBehavior(.avoidHidingContent)
