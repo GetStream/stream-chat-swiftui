@@ -137,10 +137,9 @@ struct LazyGiphyView: View {
     let width: CGFloat
 
     var body: some View {
-        StreamAsyncImage(
-            url: source,
-            resize: ImageResize(CGSize(width: width, height: width))
-        ) { phase in
+        // Without a resize: signed CDN URLs reject the extra query items, and animated data is
+        // decoded at the view's size anyway.
+        StreamAsyncImage(url: source) { phase in
             switch phase {
             case .success(let result):
                 if let gifData = result.animatedImageData {
@@ -159,7 +158,16 @@ struct LazyGiphyView: View {
                 }
             }
         }
+        // A new GIF starts from the placeholder instead of the previous GIF. A re-signed URL
+        // keeps the loaded one.
+        .id(sourceIdentity)
         .frame(width: width, height: width)
         .clipped()
+    }
+
+    private var sourceIdentity: String {
+        var components = URLComponents(url: source, resolvingAgainstBaseURL: false)
+        components?.query = nil
+        return components?.url?.absoluteString ?? source.absoluteString
     }
 }
