@@ -226,30 +226,36 @@ import XCTest
         let maya = ChatUser.mock(id: "maya", name: "Maya Ross", imageURL: imageURL("chewbacca"))
         let wesley = ChatUser.mock(id: "wesley", name: "Wesley Lau", imageURL: imageURL("vader"))
         let lina = ChatUser.mock(id: "lina", name: "Lina Park")
-        let all: [(ChatUser, String)] = [
-            (elena, "Mateo shared the Q4 numbers in the deck"),
-            (maya, "Can you ask Mateo about the launch date?"),
-            (wesley, "Pairing with Mateo on the crash fix today"),
-            (lina, "The specs from Mateo are in the Figma file"),
-            (maya, "The team of Mateo owns the onboarding flow for the new app"),
-            (elena, "Mateo said the venue is booked"),
-            (wesley, "Who's collecting for the gift for Mateo?"),
-            (lina, "Mateo, can you review the draft?")
+        let teamMateo = ChatChannel.mock(cid: .unique, name: "Team Mateo", memberCount: 5)
+        let sdkDesign = ChatChannel.mock(cid: .unique, name: "SDK Design", memberCount: 8)
+        let farewell = ChatChannel.mock(cid: .unique, name: "Mateo's Farewell", memberCount: 12)
+        let all: [(ChatUser, ChatChannel, String)] = [
+            (elena, directChat(with: elena), "Mateo shared the Q4 numbers in the deck"),
+            (maya, teamMateo, "Can you ask Mateo about the launch date?"),
+            (wesley, directChat(with: wesley), "Pairing with Mateo on the crash fix today"),
+            (lina, sdkDesign, "The specs from Mateo are in the Figma file"),
+            (maya, teamMateo, "The team of Mateo owns the onboarding flow for the new app"),
+            (elena, directChat(with: elena), "Mateo said the venue is booked"),
+            (wesley, farewell, "Who's collecting for the gift for Mateo?"),
+            (lina, directChat(with: lina), "Mateo, can you review the draft?")
         ]
-        let channel = ChatChannel.mock(cid: .unique, name: "Team Mateo")
         let items = all.prefix(count).enumerated().map { index, item in
             UnifiedSearchMessageResult.mock(
                 message: .mock(
                     id: "message-\(index)",
-                    cid: channel.cid,
-                    text: item.1,
+                    cid: item.1.cid,
+                    text: item.2,
                     author: item.0,
                     createdAt: Date(timeIntervalSince1970: TimeInterval(index))
                 ),
-                channel: channel
+                channel: item.1
             )
         }
         return .mock(items: items, hasMoreItems: hasMoreItems)
+    }
+
+    private func directChat(with user: ChatUser) -> ChatChannel {
+        ChatChannel.mock(cid: ChannelId(type: .messaging, id: "!members-\(user.id)"), name: user.name, memberCount: 2)
     }
 
     private func imageURL(_ name: String) -> URL? {

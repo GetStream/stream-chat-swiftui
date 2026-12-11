@@ -109,6 +109,7 @@ public struct UnifiedSearchChannelItem<Factory: ViewFactory>: View {
 
 /// The row of a message in the unified search.
 public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
+    @Injected(\.chatClient) private var chatClient
     @Injected(\.colors) private var colors
     @Injected(\.fonts) private var fonts
     @Injected(\.tokens) private var tokens
@@ -145,9 +146,7 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
             )
             VStack(alignment: .leading, spacing: tokens.spacingXxs) {
                 HStack(spacing: tokens.spacingMd) {
-                    Text(authorName)
-                        .font(fonts.headline)
-                        .foregroundColor(Color(colors.textPrimary))
+                    titleText
                     Spacer(minLength: 0)
                     Text(utils.messageTimestampFormatter.format(message.createdAt))
                         .font(fonts.subheadline)
@@ -171,6 +170,25 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
 
     private var authorName: String {
         utils.chatUserNamer.name(forUser: message.author) ?? message.author.id
+    }
+
+    private var titleText: Text {
+        let author = Text(authorName)
+            .font(fonts.headline)
+            .foregroundColor(Color(colors.textPrimary))
+        guard let channelName else { return author }
+        return author + Text(" · \(channelName)")
+            .font(fonts.body)
+            .foregroundColor(Color(colors.textSecondary))
+    }
+
+    // A message from a one to one direct chat shows only its sender.
+    private var channelName: String? {
+        guard let channel = messageResult.channel,
+              !(channel.isDirectMessageChannel && channel.memberCount <= 2) else { return nil }
+        let name = utils.channelNameFormatter.format(channel: channel, forCurrentUserId: chatClient.currentUserId)
+        guard let name, !name.isEmpty else { return nil }
+        return name
     }
 
     private var highlightedText: Text {
