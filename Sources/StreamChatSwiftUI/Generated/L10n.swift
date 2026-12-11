@@ -1363,7 +1363,7 @@ internal enum L10n {
       internal static var message: String { L10n.tr("Localizable", "unified-search.empty.message") }
     }
     internal enum Error {
-      /// Check your connection and try again.
+      /// Something went wrong. Please try again.
       internal static var message: String { L10n.tr("Localizable", "unified-search.error.message") }
       /// Try again
       internal static var retry: String { L10n.tr("Localizable", "unified-search.error.retry") }
