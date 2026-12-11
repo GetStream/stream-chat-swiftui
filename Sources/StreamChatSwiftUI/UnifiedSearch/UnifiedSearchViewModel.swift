@@ -29,7 +29,7 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     @Injected(\.utils) private var utils
 
     /// The controller searching users, channels and messages.
-    public let controller: UnifiedSearchController
+    public let controller: ChatUnifiedSearchController
 
     /// The configuration of the search.
     public let config: UnifiedSearchConfig
@@ -96,7 +96,7 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     /// - Parameters:
     ///   - controller: The controller searching users, channels and messages. One is created from the chat client when `nil`.
     ///   - config: The configuration of the search. The one of `Utils` is used when `nil`.
-    public init(controller: UnifiedSearchController? = nil, config: UnifiedSearchConfig? = nil) {
+    public init(controller: ChatUnifiedSearchController? = nil, config: UnifiedSearchConfig? = nil) {
         self.controller = controller ?? InjectedValues[\.chatClient].unifiedSearchController()
         self.config = config ?? InjectedValues[\.utils].unifiedSearchConfig
         observeResults()
@@ -192,7 +192,7 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
 
     /// Searches for the current search text.
     ///
-    /// Called when the search text changes. The search is debounced by `UnifiedSearchController`.
+    /// Called when the search text changes. The search is debounced by `ChatUnifiedSearchController`.
     open func search() {
         repeatedSearchCount = 0
         startSearch()

@@ -13,7 +13,7 @@ import XCTest
 
 @MainActor final class UnifiedSearchView_Tests: StreamChatTestCase {
     private let size = CGSize(width: 402, height: 812)
-    private var controller: UnifiedSearchController_Mock!
+    private var controller: ChatUnifiedSearchController_Mock!
     private var unifiedSearch: UnifiedSearch_Mock!
     private var viewModel: UnifiedSearchViewModel!
     // Requests which must stay in flight until the end of the test wait for it.
