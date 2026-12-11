@@ -45,12 +45,6 @@ import XCTest
         AssertSnapshot(makeView(), size: size)
     }
 
-    func test_unifiedSearchView_emptyQuery_whenUsersAreDisabled() {
-        viewModel = UnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
-
-        AssertSnapshot(makeView(), variants: [.defaultLight], size: size)
-    }
-
     func test_unifiedSearchView_loading() {
         let pendingGate = pendingGate
         unifiedSearch.searchHandler = { _ in

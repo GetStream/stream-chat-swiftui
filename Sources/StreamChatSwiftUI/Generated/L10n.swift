@@ -1359,12 +1359,8 @@ internal enum L10n {
       }
     }
     internal enum Empty {
-      /// Search people, channels and messages
+      /// Start typing to search
       internal static var message: String { L10n.tr("Localizable", "unified-search.empty.message") }
-      internal enum Message {
-        /// Search channels and messages
-        internal static var withoutPeople: String { L10n.tr("Localizable", "unified-search.empty.message.without-people") }
-      }
     }
     internal enum Error {
       /// Check your connection and try again.

@@ -461,8 +461,7 @@
 "scheduled-messages.snackbar.still-sending" = "Still sending. Try again in a moment.";
 
 // - MARK: Unified Search
-"unified-search.empty.message" = "Search people, channels and messages";
-"unified-search.empty.message.without-people" = "Search channels and messages";
+"unified-search.empty.message" = "Start typing to search";
 "unified-search.error.message" = "Check your connection and try again.";
 "unified-search.error.retry" = "Try again";
 "unified-search.error.title" = "Couldn't load results";

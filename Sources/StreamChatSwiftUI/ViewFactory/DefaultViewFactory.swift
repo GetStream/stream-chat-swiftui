@@ -1188,9 +1188,7 @@ extension ViewFactory {
     public func makeUnifiedSearchEmptyQueryView(options: UnifiedSearchEmptyQueryViewOptions) -> some View {
         EmptyContentView(
             image: InjectedValues[\.images].noContent,
-            description: options.sections.contains(.users)
-                ? L10n.UnifiedSearch.Empty.message
-                : L10n.UnifiedSearch.Empty.Message.withoutPeople,
+            description: L10n.UnifiedSearch.Empty.message,
             descriptionMaxWidth: UnifiedSearchMetrics.emptyStateDescriptionWidth
         )
         .accessibilityIdentifier("UnifiedSearchEmptyQueryView")
