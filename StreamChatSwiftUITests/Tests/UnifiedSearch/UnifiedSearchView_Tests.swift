@@ -2,6 +2,7 @@
 // Copyright © 2026 Stream.io Inc. All rights reserved.
 //
 
+import Combine
 @testable import StreamChat
 @testable import StreamChatCommonUI
 @testable import StreamChatSwiftUI
@@ -12,24 +13,29 @@ import XCTest
 
 @MainActor final class UnifiedSearchView_Tests: StreamChatTestCase {
     private let size = CGSize(width: 402, height: 812)
+    private var controller: UnifiedSearchController_Mock!
     private var unifiedSearch: UnifiedSearch_Mock!
     private var viewModel: UnifiedSearchViewModel!
+    // Requests which must stay in flight until the end of the test wait for it.
+    private let pendingGate = Gate()
 
     override func setUp() {
         super.setUp()
         streamChat?.utils.messageTimestampFormatter = FixedMessageTimestampFormatter()
-        unifiedSearch = .mock(client: chatClient)
+        controller = .mock(client: chatClient)
+        unifiedSearch = controller.unifiedSearch
         viewModel = UnifiedSearchViewModel(
-            unifiedSearch: unifiedSearch,
+            controller: controller,
             config: UnifiedSearchConfig(isUserSearchEnabled: true)
         )
     }
 
     override func tearDown() {
-        viewModel?.searchTask?.cancel()
-        viewModel?.sectionTasks.values.forEach { $0.cancel() }
+        let pendingGate = pendingGate
+        Task { await pendingGate.open() }
         viewModel = nil
         unifiedSearch = nil
+        controller = nil
         super.tearDown()
     }
 
@@ -40,14 +46,15 @@ import XCTest
     }
 
     func test_unifiedSearchView_emptyQuery_whenUsersAreDisabled() {
-        viewModel = UnifiedSearchViewModel(unifiedSearch: unifiedSearch, config: UnifiedSearchConfig())
+        viewModel = UnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
 
         AssertSnapshot(makeView(), variants: [.defaultLight], size: size)
     }
 
     func test_unifiedSearchView_loading() {
+        let pendingGate = pendingGate
         unifiedSearch.searchHandler = { _ in
-            try await Task.sleep(nanoseconds: 60 * NSEC_PER_SEC)
+            await pendingGate.wait()
             return .mock()
         }
 
@@ -63,7 +70,7 @@ import XCTest
     }
 
     func test_unifiedSearchView_results_whenUsersAreDisabled() async {
-        viewModel = UnifiedSearchViewModel(unifiedSearch: unifiedSearch, config: UnifiedSearchConfig())
+        viewModel = UnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
 
         await search("Mateo", results: .mock(messages: messages(count: 8), channels: channels))
 
@@ -79,7 +86,7 @@ import XCTest
     func test_unifiedSearchView_requestFailed() async {
         unifiedSearch.searchResult = .failure(ClientError("Offline"))
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitUntil(viewModel.$viewState) { $0 != .loading }
 
         AssertSnapshot(makeView(), size: size)
     }
@@ -109,8 +116,9 @@ import XCTest
     // MARK: - See All
 
     func test_unifiedSearchSectionListView_messages_loadingMore() async {
+        let pendingGate = pendingGate
         unifiedSearch.loadMoreHandler = { _, _ in
-            try await Task.sleep(nanoseconds: 60 * NSEC_PER_SEC)
+            await pendingGate.wait()
             return .mock()
         }
         await search("Mateo", results: .mock(messages: messages(count: 8, hasMoreItems: true)))
@@ -122,7 +130,7 @@ import XCTest
         unifiedSearch.loadMoreResult = .failure(UnifiedSearchSectionError(code: .backendTimeout, message: "Timeout"))
         await search("Mateo", results: .mock(messages: messages(count: 3, hasMoreItems: true)))
         viewModel.loadMore(.messages)
-        await viewModel.sectionTasks[.messages]?.value
+        await waitUntil(viewModel.$loadingMoreSections) { !$0.contains(.messages) }
 
         AssertSnapshot(makeSectionListView(.messages), variants: [.defaultLight, .defaultDark], size: size)
     }
@@ -169,10 +177,20 @@ import XCTest
         .applySize(size)
     }
 
+    private func waitUntil<P: Publisher>(
+        _ publisher: P,
+        _ isExpected: @escaping (P.Output) -> Bool
+    ) async where P.Failure == Never {
+        let expectation = expectation(description: "The published value is the expected one")
+        let cancellable = publisher.first(where: isExpected).sink { _ in expectation.fulfill() }
+        await fulfillment(of: [expectation], timeout: defaultTimeout)
+        cancellable.cancel()
+    }
+
     private func search(_ text: String, results: UnifiedSearchResults) async {
         unifiedSearch.searchResult = .success(results)
         viewModel.searchText = text
-        await viewModel.searchTask?.value
+        await waitUntil(viewModel.$viewState) { $0 != .loading }
     }
 
     private var users: UnifiedSearchSection<ChatUser> {
@@ -251,5 +269,21 @@ private final class FixedMessageTimestampFormatter: MessageTimestampFormatter {
     func format(_ date: Date) -> String {
         let index = Int(date.timeIntervalSince1970)
         return texts.indices.contains(index) ? texts[index] : ""
+    }
+}
+
+private actor Gate {
+    private var isOpen = false
+    private var waiters = [CheckedContinuation<Void, Never>]()
+
+    func wait() async {
+        guard !isOpen else { return }
+        await withCheckedContinuation { waiters.append($0) }
+    }
+
+    func open() {
+        isOpen = true
+        waiters.forEach { $0.resume() }
+        waiters.removeAll()
     }
 }

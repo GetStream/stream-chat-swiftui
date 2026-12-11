@@ -28,8 +28,8 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     public var chatClient: ChatClient { injectedChatClient }
     @Injected(\.utils) private var utils
 
-    /// The object searching users, channels and messages.
-    public let unifiedSearch: UnifiedSearch
+    /// The controller searching users, channels and messages.
+    public let controller: UnifiedSearchController
 
     /// The configuration of the search.
     public let config: UnifiedSearchConfig
@@ -80,9 +80,6 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     /// The sections whose next page of results failed to load.
     @Published public private(set) var failedLoadMoreSections = Set<UnifiedSearchEntity>()
 
-    private let taskStore = UnifiedSearchTaskStore()
-    var searchTask: Task<Void, Never>? { taskStore.searchTask }
-    var sectionTasks: [UnifiedSearchEntity: Task<Void, Never>] { taskStore.sectionTasks }
     private var searchRequestId = 0
     private var repeatedSearchCount = 0
     private var isCappingSearchText = false
@@ -94,16 +91,12 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     /// Creates the view model.
     ///
     /// - Parameters:
-    ///   - unifiedSearch: The object searching users, channels and messages. One is created from the chat client when `nil`.
+    ///   - controller: The controller searching users, channels and messages. One is created from the chat client when `nil`.
     ///   - config: The configuration of the search. The one of `Utils` is used when `nil`.
-    public init(unifiedSearch: UnifiedSearch? = nil, config: UnifiedSearchConfig? = nil) {
-        self.unifiedSearch = unifiedSearch ?? InjectedValues[\.chatClient].makeUnifiedSearch()
+    public init(controller: UnifiedSearchController? = nil, config: UnifiedSearchConfig? = nil) {
+        self.controller = controller ?? InjectedValues[\.chatClient].unifiedSearchController()
         self.config = config ?? InjectedValues[\.utils].unifiedSearchConfig
-        observeState()
-    }
-
-    deinit {
-        taskStore.cancelAll()
+        observeResults()
     }
 
     // MARK: - Sections
@@ -185,7 +178,7 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
 
     /// Searches for the current search text.
     ///
-    /// Called when the search text changes. The search is debounced by `UnifiedSearch`.
+    /// Called when the search text changes. The search is debounced by `UnifiedSearchController`.
     open func search() {
         repeatedSearchCount = 0
         startSearch()
@@ -200,31 +193,17 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
         loadingMoreSections = []
         failedLoadMoreSections = []
         loadMoreWithoutNewItemsCount = [:]
-        taskStore.cancelAll()
         guard !text.isEmpty else {
             viewState = .emptyQuery
             query = ""
-            taskStore.setSearchTask(
-                Task { [unifiedSearch] in
-                    // A newer search replaces the results itself. Clearing after it started would cancel it.
-                    guard !Task.isCancelled else { return }
-                    await unifiedSearch.clearResults()
-                }
-            )
+            controller.clearResults()
             return
         }
         viewState = .loading
         let searchQuery = makeQuery(text: text)
-        taskStore.setSearchTask(
-            Task { [weak self, unifiedSearch] in
-                do {
-                    try await unifiedSearch.search(query: searchQuery)
-                    self?.didFinishSearch(searchQuery, text: text, requestId: requestId, error: nil)
-                } catch {
-                    self?.didFinishSearch(searchQuery, text: text, requestId: requestId, error: error)
-                }
-            }
-        )
+        controller.search(query: searchQuery) { [weak self] result in
+            self?.didFinishSearch(searchQuery, text: text, requestId: requestId, error: result.error)
+        }
     }
 
     /// Repeats the search after the whole request failed.
@@ -237,13 +216,9 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
         guard !reloadingSections.contains(section) else { return }
         reloadingSections.insert(section)
         let requestId = searchRequestId
-        taskStore.setSectionTask(
-            Task { [weak self, unifiedSearch] in
-                _ = try? await unifiedSearch.reload(section)
-                self?.didFinishReloading(section, requestId: requestId)
-            },
-            for: section
-        )
+        controller.reload(section) { [weak self] _ in
+            self?.didFinishReloading(section, requestId: requestId)
+        }
     }
 
     /// Loads the next page of results of a section.
@@ -256,17 +231,14 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
         let requestId = searchRequestId
         let limit = min(max(config.pageSize, 1), UnifiedSearchQuery.maximumLimit)
         let itemsCount = itemsCount(of: section)
-        taskStore.setSectionTask(
-            Task { [weak self, unifiedSearch] in
-                do {
-                    try await unifiedSearch.loadMore(section, limit: limit)
-                    self?.didFinishLoadingMore(section, requestId: requestId, previousItemsCount: itemsCount, error: nil)
-                } catch {
-                    self?.didFinishLoadingMore(section, requestId: requestId, previousItemsCount: itemsCount, error: error)
-                }
-            },
-            for: section
-        )
+        controller.loadMore(section, limit: limit) { [weak self] result in
+            self?.didFinishLoadingMore(
+                section,
+                requestId: requestId,
+                previousItemsCount: itemsCount,
+                error: result.error
+            )
+        }
     }
 
     /// Creates the query sent for a search text.
@@ -335,43 +307,35 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
         search()
     }
 
-    private func observeState() {
-        let state = unifiedSearch.state
-        users = state.users
-        channels = state.channels
-        messages = state.messages
-        state.$users
-            .sink { [weak self] in
-                self?.users = $0
-                self?.updateResultsState()
-            }
-            .store(in: &cancellables)
-        state.$channels
-            .sink { [weak self] in
-                self?.channels = $0
-                self?.updateResultsState()
-            }
-            .store(in: &cancellables)
-        state.$messages
-            .sink { [weak self] in
-                self?.messages = $0
-                self?.updateResultsState()
+    private func observeResults() {
+        setResults(controller.results)
+        controller.resultsChangesPublisher
+            .sink { [weak self] results in
+                MainActor.assumeIsolated {
+                    self?.setResults(results)
+                    self?.updateResultsState()
+                }
             }
             .store(in: &cancellables)
     }
 
-    // A search which was superseded returns without throwing, with results which are not the ones
-    // of its text. Only the last search decides the state, and only when the state is the one of its query:
-    // an earlier search or clear can reach `UnifiedSearch` after it, in which case it is repeated.
+    private func setResults(_ results: UnifiedSearchResults) {
+        users = results.users
+        channels = results.channels
+        messages = results.messages
+    }
+
+    // A search which was superseded completes without an error, with results which are not the ones
+    // of its text. Only the last search decides the state, and only when the controller's query is the one of
+    // its search: an earlier search or clear can reach the controller after it, in which case it is repeated.
     private func didFinishSearch(_ searchQuery: UnifiedSearchQuery, text: String, requestId: Int, error: Error?) {
         guard requestId == searchRequestId else { return }
-        if let error {
-            guard !(error is CancellationError) else { return }
+        if error != nil {
             query = text
             viewState = .failed
             return
         }
-        if unifiedSearch.state.query != searchQuery, repeatedSearchCount < Self.maximumRepeatedSearchCount {
+        if controller.query != searchQuery, repeatedSearchCount < Self.maximumRepeatedSearchCount {
             repeatedSearchCount += 1
             startSearch()
             return
@@ -406,10 +370,8 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     ) {
         guard requestId == searchRequestId else { return }
         loadingMoreSections.remove(section)
-        if let error {
-            if !(error is CancellationError) {
-                failedLoadMoreSections.insert(section)
-            }
+        if error != nil {
+            failedLoadMoreSections.insert(section)
             return
         }
         guard itemsCount(of: section) == previousItemsCount, hasMoreItems(in: section) else {
@@ -476,51 +438,9 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     private static let maximumLoadMoreWithoutNewItemsCount = 3
 }
 
-private final class UnifiedSearchTaskStore: @unchecked Sendable {
-    private let lock = NSLock()
-    private var _searchTask: Task<Void, Never>?
-    private var _sectionTasks = [UnifiedSearchEntity: Task<Void, Never>]()
-
-    var searchTask: Task<Void, Never>? {
-        lock.lock()
-        defer { lock.unlock() }
-        return _searchTask
-    }
-
-    var sectionTasks: [UnifiedSearchEntity: Task<Void, Never>] {
-        lock.lock()
-        defer { lock.unlock() }
-        return _sectionTasks
-    }
-
-    func setSearchTask(_ task: Task<Void, Never>) {
-        let previous: Task<Void, Never>?
-        lock.lock()
-        previous = _searchTask
-        _searchTask = task
-        lock.unlock()
-        previous?.cancel()
-    }
-
-    func setSectionTask(_ task: Task<Void, Never>, for section: UnifiedSearchEntity) {
-        let previous: Task<Void, Never>?
-        lock.lock()
-        previous = _sectionTasks[section]
-        _sectionTasks[section] = task
-        lock.unlock()
-        previous?.cancel()
-    }
-
-    func cancelAll() {
-        let searchTask: Task<Void, Never>?
-        let sectionTasks: [Task<Void, Never>]
-        lock.lock()
-        searchTask = _searchTask
-        _searchTask = nil
-        sectionTasks = Array(_sectionTasks.values)
-        _sectionTasks.removeAll()
-        lock.unlock()
-        searchTask?.cancel()
-        sectionTasks.forEach { $0.cancel() }
+private extension Result {
+    var error: Failure? {
+        guard case let .failure(error) = self else { return nil }
+        return error
     }
 }

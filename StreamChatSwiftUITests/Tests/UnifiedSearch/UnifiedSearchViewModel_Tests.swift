@@ -2,26 +2,32 @@
 // Copyright © 2026 Stream.io Inc. All rights reserved.
 //
 
+import Combine
 @testable import StreamChat
 @testable import StreamChatSwiftUI
 @testable import StreamChatTestTools
 import XCTest
 
 @MainActor final class UnifiedSearchViewModel_Tests: StreamChatTestCase {
+    private var controller: UnifiedSearchController_Mock!
     private var unifiedSearch: UnifiedSearch_Mock!
     private var viewModel: UnifiedSearchViewModel!
+    // Requests which must stay in flight until the end of the test wait for it.
+    private let pendingGate = Gate()
 
     override func setUp() {
         super.setUp()
-        unifiedSearch = .mock(client: chatClient)
+        controller = .mock(client: chatClient)
+        unifiedSearch = controller.unifiedSearch
         viewModel = makeViewModel()
     }
 
     override func tearDown() {
-        viewModel?.searchTask?.cancel()
-        viewModel?.sectionTasks.values.forEach { $0.cancel() }
+        let pendingGate = pendingGate
+        Task { await pendingGate.open() }
         viewModel = nil
         unifiedSearch = nil
+        controller = nil
         super.tearDown()
     }
 
@@ -56,7 +62,7 @@ import XCTest
 
         XCTAssertEqual(viewModel.viewState, .loading)
         await gate.open()
-        await viewModel.searchTask?.value
+        await waitForSearch()
         XCTAssertEqual(viewModel.viewState, .results)
         XCTAssertEqual(viewModel.query, "Mateo")
         XCTAssertEqual(viewModel.sections, [.channels])
@@ -65,18 +71,17 @@ import XCTest
 
     func test_searchTextChange_searchesOnEveryChange() async {
         viewModel.searchText = "M"
-        await viewModel.searchTask?.value
+        await waitForSearch()
         viewModel.searchText = "Ma"
-        await viewModel.searchTask?.value
+        await waitForSearch()
 
         XCTAssertEqual(unifiedSearch.searchQueries.map(\.text), ["M", "Ma"])
     }
 
     func test_searchTextChange_whenOnlyWhitespaceIsAdded_doesNotSearchAgain() async {
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
         viewModel.searchText = "Mateo "
-        await viewModel.searchTask?.value
 
         XCTAssertEqual(unifiedSearch.searchQueries.map(\.text), ["Mateo"])
     }
@@ -84,20 +89,18 @@ import XCTest
     func test_searchTextChange_whenEmptied_clearsTheResults() async {
         unifiedSearch.searchResult = .success(.mock(channels: .mock(items: [.mock(cid: .unique)])))
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
 
         viewModel.searchText = ""
 
         XCTAssertEqual(viewModel.viewState, .emptyQuery)
-        await viewModel.searchTask?.value
-        XCTAssertEqual(unifiedSearch.clearResultsCallCount, 1)
-        XCTAssertEqual(viewModel.viewState, .emptyQuery)
+        XCTAssertNil(controller.query)
         XCTAssertTrue(viewModel.sections.isEmpty)
     }
 
     func test_search_whenUsersAreDisabled_doesNotRequestUsers() async {
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
 
         XCTAssertEqual(unifiedSearch.searchQueries.first?.entities, [.channels, .messages])
         XCTAssertEqual(viewModel.requestedSections, [.channels, .messages])
@@ -107,7 +110,7 @@ import XCTest
         viewModel = makeViewModel(config: UnifiedSearchConfig(isUserSearchEnabled: true))
 
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
 
         XCTAssertEqual(unifiedSearch.searchQueries.first?.entities, [.users, .channels, .messages])
         XCTAssertEqual(viewModel.requestedSections, [.users, .channels, .messages])
@@ -119,7 +122,7 @@ import XCTest
         )
 
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
 
         XCTAssertEqual(unifiedSearch.searchQueries.first?.matchesChannelMemberNames, true)
         XCTAssertEqual(unifiedSearch.searchQueries.first?.includesMessageChannelMembers, true)
@@ -129,7 +132,7 @@ import XCTest
         unifiedSearch.searchResult = .success(.mock(messages: .mock(), channels: .mock()))
 
         viewModel.searchText = "Mateoo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
 
         XCTAssertEqual(viewModel.viewState, .noResults)
         XCTAssertEqual(viewModel.query, "Mateoo")
@@ -139,7 +142,7 @@ import XCTest
         unifiedSearch.searchResult = .failure(ClientError("Offline"))
 
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
 
         XCTAssertEqual(viewModel.viewState, .failed)
     }
@@ -153,60 +156,43 @@ import XCTest
         )
 
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
 
         XCTAssertEqual(viewModel.viewState, .failed)
     }
 
-    func test_search_whenNewSearchStarts_cancelsPreviousSearchAndSectionTasks() async {
-        let searchCancelled = expectation(description: "Previous search task is cancelled")
-        let sectionCancelled = expectation(description: "In-flight section task is cancelled")
+    func test_search_whenNewSearchStarts_stopsShowingTheSectionsLoadingMore() async {
         unifiedSearch.searchResult = .success(
             .mock(messages: .mock(items: [.mock(message: .mock(id: "m1"))], hasMoreItems: true))
         )
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
-
+        await waitForSearch()
+        let pendingGate = pendingGate
         unifiedSearch.loadMoreHandler = { _, _ in
-            try await withTaskCancellationHandler {
-                try await Task.sleep(nanoseconds: 60 * NSEC_PER_SEC)
-                return UnifiedSearchResults.mock()
-            } onCancel: {
-                sectionCancelled.fulfill()
-            }
+            await pendingGate.wait()
+            return .mock()
         }
         viewModel.loadMore(.messages)
+        XCTAssertEqual(viewModel.loadingMoreSections, [.messages])
 
-        unifiedSearch.searchHandler = { query in
-            if query.text == "Mateo R" {
-                try await withTaskCancellationHandler {
-                    try await Task.sleep(nanoseconds: 60 * NSEC_PER_SEC)
-                    return UnifiedSearchResults.mock()
-                } onCancel: {
-                    searchCancelled.fulfill()
-                }
-            }
-            return .mock(channels: .mock(items: [.mock(cid: .unique)]))
-        }
-        viewModel.searchText = "Mateo R"
-        try? await Task.sleep(nanoseconds: 20_000_000)
         viewModel.searchText = "Mateo Ruiz"
 
-        await fulfillment(of: [sectionCancelled, searchCancelled], timeout: defaultTimeout)
-        await viewModel.searchTask?.value
-        XCTAssertEqual(viewModel.viewState, .results)
+        XCTAssertTrue(viewModel.loadingMoreSections.isEmpty)
+        await waitForSearch()
+        XCTAssertTrue(viewModel.loadingMoreSections.isEmpty)
+        XCTAssertTrue(viewModel.failedLoadMoreSections.isEmpty)
     }
 
     func test_retrySearch_repeatsTheSearch() async {
         unifiedSearch.searchResult = .failure(ClientError("Offline"))
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
         unifiedSearch.searchResult = .success(.mock(channels: .mock(items: [.mock(cid: .unique)])))
 
         viewModel.retrySearch()
 
         XCTAssertEqual(viewModel.viewState, .loading)
-        await viewModel.searchTask?.value
+        await waitForSearch()
         XCTAssertEqual(viewModel.viewState, .results)
         XCTAssertEqual(unifiedSearch.searchQueries.map(\.text), ["Mateo", "Mateo"])
     }
@@ -223,15 +209,14 @@ import XCTest
             return .mock(channels: .mock(items: [.mock(cid: .unique)]))
         }
         viewModel.searchText = "Ma"
-        let supersededTask = viewModel.searchTask
         viewModel.searchText = "Mat"
 
         await supersededGate.open()
-        await supersededTask?.value
+        await waitUntil(controller.statePublisher) { $0 != .initialized }
         XCTAssertEqual(viewModel.viewState, .loading)
 
         await gate.open()
-        await viewModel.searchTask?.value
+        await waitForSearch()
         XCTAssertEqual(viewModel.viewState, .results)
         XCTAssertEqual(viewModel.query, "Mat")
     }
@@ -248,10 +233,8 @@ import XCTest
         }
 
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
 
-        XCTAssertEqual(viewModel.viewState, .loading)
-        await viewModel.searchTask?.value
         XCTAssertEqual(viewModel.viewState, .results)
         XCTAssertEqual(viewModel.query, "Mateo")
         XCTAssertEqual(unifiedSearch.searchQueries.map(\.text), ["Mateo", "Mateo"])
@@ -265,9 +248,7 @@ import XCTest
         }
 
         viewModel.searchText = "Mateo"
-        for _ in 0..<5 {
-            await viewModel.searchTask?.value
-        }
+        await waitForSearch()
 
         XCTAssertEqual(viewModel.viewState, .noResults)
         XCTAssertEqual(unifiedSearch.searchCallCount, 3)
@@ -279,7 +260,7 @@ import XCTest
         let longText = String(repeating: "a", count: 100)
 
         viewModel.searchText = longText
-        await viewModel.searchTask?.value
+        await waitForSearch()
 
         XCTAssertEqual(viewModel.searchText.count, 80)
         XCTAssertTrue(viewModel.isSearchTextAtLimit)
@@ -340,7 +321,7 @@ import XCTest
         )
 
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
 
         XCTAssertEqual(viewModel.sections, [.users, .messages])
     }
@@ -354,7 +335,7 @@ import XCTest
         )
 
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
 
         XCTAssertEqual(viewModel.viewState, .results)
         XCTAssertEqual(viewModel.sections, [.channels, .messages])
@@ -371,7 +352,7 @@ import XCTest
         )
 
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
 
         XCTAssertEqual(viewModel.sections, [.channels])
     }
@@ -382,7 +363,7 @@ import XCTest
         )
 
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
 
         XCTAssertEqual(viewModel.viewState, .noResults)
     }
@@ -398,7 +379,7 @@ import XCTest
         )
 
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
 
         XCTAssertEqual(
             viewModel.errorMessage(for: .messages),
@@ -416,7 +397,7 @@ import XCTest
         )
 
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
 
         XCTAssertEqual(viewModel.errorMessage(for: .messages), "This section can be retried on its own.")
     }
@@ -431,13 +412,13 @@ import XCTest
             )
         )
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
         unifiedSearch.reloadResult = .success(.mock(messages: .mock(items: [.mock(message: .mock(id: "m1"))])))
 
         viewModel.retry(.messages)
 
         XCTAssertEqual(viewModel.reloadingSections, [.messages])
-        await viewModel.sectionTasks[.messages]?.value
+        await waitForReload(.messages)
         XCTAssertEqual(unifiedSearch.reloadEntities, [.messages])
         XCTAssertEqual(unifiedSearch.searchCallCount, 1)
         XCTAssertTrue(viewModel.reloadingSections.isEmpty)
@@ -454,11 +435,11 @@ import XCTest
             )
         )
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
         unifiedSearch.reloadResult = .failure(ClientError("Offline"))
 
         viewModel.retry(.messages)
-        await viewModel.sectionTasks[.messages]?.value
+        await waitForReload(.messages)
 
         XCTAssertTrue(viewModel.reloadingSections.isEmpty)
         XCTAssertEqual(viewModel.error(for: .messages)?.code, .backendTimeout)
@@ -470,12 +451,12 @@ import XCTest
             .mock(messages: .mock(error: .init(code: .backendTimeout, message: "Timeout")), channels: .mock())
         )
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
         XCTAssertEqual(viewModel.viewState, .results)
         unifiedSearch.reloadResult = .success(.mock(messages: .mock()))
 
         viewModel.retry(.messages)
-        await viewModel.sectionTasks[.messages]?.value
+        await waitForReload(.messages)
 
         XCTAssertEqual(viewModel.viewState, .noResults)
     }
@@ -486,7 +467,7 @@ import XCTest
             .mock(messages: .mock(error: .init(code: .backendTimeout, message: "Timeout")))
         )
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
         unifiedSearch.reloadHandler = { _ in
             await gate.wait()
             return .mock(messages: .mock())
@@ -495,7 +476,7 @@ import XCTest
         viewModel.retry(.messages)
         viewModel.retry(.messages)
         await gate.open()
-        await viewModel.sectionTasks[.messages]?.value
+        await waitForReload(.messages)
 
         XCTAssertEqual(unifiedSearch.reloadEntities, [.messages])
     }
@@ -506,21 +487,21 @@ import XCTest
             .mock(messages: .mock(error: .init(code: .backendTimeout, message: "Timeout")))
         )
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
         unifiedSearch.reloadHandler = { _ in
             await gate.wait()
             return .mock(messages: .mock())
         }
         viewModel.retry(.messages)
-        let reloadTask = viewModel.sectionTasks[.messages]
+        let pendingGate = pendingGate
         unifiedSearch.searchHandler = { _ in
-            try await Task.sleep(nanoseconds: 60 * NSEC_PER_SEC)
+            await pendingGate.wait()
             return .mock()
         }
 
         viewModel.searchText = "Mateo Ruiz"
         await gate.open()
-        await reloadTask?.value
+        await waitUntil(viewModel.$messages) { $0?.error == nil }
 
         XCTAssertEqual(viewModel.viewState, .loading)
         XCTAssertTrue(viewModel.reloadingSections.isEmpty)
@@ -533,13 +514,13 @@ import XCTest
             .mock(messages: .mock(items: [.mock(message: .mock(id: "m1"))], hasMoreItems: true))
         )
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
         unifiedSearch.loadMoreResult = .success(.mock(messages: .mock(items: [.mock(message: .mock(id: "m2"))])))
 
         viewModel.loadMore(.messages)
 
         XCTAssertEqual(viewModel.loadingMoreSections, [.messages])
-        await viewModel.sectionTasks[.messages]?.value
+        await waitForLoadMore(.messages)
         XCTAssertEqual(unifiedSearch.loadMoreEntities, [.messages])
         XCTAssertEqual(unifiedSearch.loadMoreCalls.first?.limit, 30)
         XCTAssertEqual(unifiedSearch.searchCallCount, 1)
@@ -551,7 +532,7 @@ import XCTest
     func test_loadMore_whenTheSectionHasNoMoreItems_doesNothing() async {
         unifiedSearch.searchResult = .success(.mock(messages: .mock(items: [.mock(message: .mock(id: "m1"))])))
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
 
         viewModel.loadMore(.messages)
 
@@ -564,11 +545,11 @@ import XCTest
             .mock(messages: .mock(items: [.mock(message: .mock(id: "m1"))], hasMoreItems: true))
         )
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
         unifiedSearch.loadMoreResult = .failure(UnifiedSearchSectionError(code: .backendTimeout, message: "Timeout"))
 
         viewModel.loadMore(.messages)
-        await viewModel.sectionTasks[.messages]?.value
+        await waitForLoadMore(.messages)
 
         XCTAssertEqual(viewModel.failedLoadMoreSections, [.messages])
         XCTAssertEqual(viewModel.messages?.items.map(\.id), ["m1"])
@@ -578,7 +559,7 @@ import XCTest
         unifiedSearch.loadMoreResult = .success(.mock(messages: .mock(items: [.mock(message: .mock(id: "m2"))])))
         viewModel.loadMore(.messages)
         XCTAssertTrue(viewModel.failedLoadMoreSections.isEmpty)
-        await viewModel.sectionTasks[.messages]?.value
+        await waitForLoadMore(.messages)
 
         XCTAssertEqual(unifiedSearch.loadMoreEntities, [.messages, .messages])
         XCTAssertEqual(viewModel.messages?.items.map(\.id), ["m1", "m2"])
@@ -591,7 +572,7 @@ import XCTest
             .mock(messages: .mock(items: [.mock(message: .mock(id: "m1"))], hasMoreItems: true))
         )
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
         unifiedSearch.loadMoreHandler = { _, _ in
             await gate.wait()
             return .mock(messages: .mock(items: [.mock(message: .mock(id: "m2"))]))
@@ -600,7 +581,7 @@ import XCTest
         viewModel.loadMore(.messages)
         viewModel.loadMore(.messages)
         await gate.open()
-        await viewModel.sectionTasks[.messages]?.value
+        await waitForLoadMore(.messages)
 
         XCTAssertEqual(unifiedSearch.loadMoreEntities, [.messages])
     }
@@ -611,11 +592,11 @@ import XCTest
             .mock(messages: .mock(items: [.mock(message: .mock(id: "m1"))], hasMoreItems: true))
         )
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
         unifiedSearch.loadMoreResult = .success(.mock(messages: .mock(items: [.mock(message: .mock(id: "m2"))])))
 
         viewModel.loadMore(.messages)
-        await viewModel.sectionTasks[.messages]?.value
+        await waitForLoadMore(.messages)
 
         XCTAssertEqual(unifiedSearch.loadMoreCalls.first?.limit, 30)
     }
@@ -627,7 +608,7 @@ import XCTest
             .mock(messages: .mock(items: [.mock(message: .mock(id: "m1"))], hasMoreItems: true))
         )
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
         unifiedSearch.loadMoreHandler = { _, _ in
             if await calls.increment() == 1 {
                 return .mock(messages: .mock(items: [.mock(message: .mock(id: "m1"))], hasMoreItems: true))
@@ -636,9 +617,7 @@ import XCTest
         }
 
         viewModel.loadMore(.messages)
-        for _ in 0..<2 {
-            await viewModel.sectionTasks[.messages]?.value
-        }
+        await waitUntil(viewModel.$messages) { $0?.items.map(\.id) == ["m1", "m2"] }
 
         XCTAssertEqual(unifiedSearch.loadMoreEntities, [.messages, .messages])
         XCTAssertEqual(viewModel.messages?.items.map(\.id), ["m1", "m2"])
@@ -650,15 +629,13 @@ import XCTest
             .mock(messages: .mock(items: [.mock(message: .mock(id: "m1"))], hasMoreItems: true))
         )
         viewModel.searchText = "Mateo"
-        await viewModel.searchTask?.value
+        await waitForSearch()
         unifiedSearch.loadMoreResult = .success(
             .mock(messages: .mock(items: [.mock(message: .mock(id: "m1"))], hasMoreItems: true))
         )
 
         viewModel.loadMore(.messages)
-        for _ in 0..<6 {
-            await viewModel.sectionTasks[.messages]?.value
-        }
+        await waitUntil(viewModel.$failedLoadMoreSections) { $0.contains(.messages) }
 
         XCTAssertEqual(unifiedSearch.loadMoreCalls.count, 4)
         XCTAssertTrue(viewModel.loadingMoreSections.isEmpty)
@@ -667,9 +644,7 @@ import XCTest
 
         viewModel.loadMore(.messages)
         XCTAssertTrue(viewModel.failedLoadMoreSections.isEmpty)
-        for _ in 0..<3 {
-            await viewModel.sectionTasks[.messages]?.value
-        }
+        await waitUntil(viewModel.$failedLoadMoreSections) { $0.contains(.messages) }
 
         XCTAssertEqual(unifiedSearch.loadMoreCalls.count, 5)
         XCTAssertEqual(viewModel.failedLoadMoreSections, [.messages])
@@ -738,7 +713,29 @@ import XCTest
     // MARK: - Helpers
 
     private func makeViewModel(config: UnifiedSearchConfig? = nil) -> UnifiedSearchViewModel {
-        UnifiedSearchViewModel(unifiedSearch: unifiedSearch, config: config ?? UnifiedSearchConfig())
+        UnifiedSearchViewModel(controller: controller, config: config ?? UnifiedSearchConfig())
+    }
+
+    private func waitForSearch() async {
+        await waitUntil(viewModel.$viewState) { $0 != .loading }
+    }
+
+    private func waitForLoadMore(_ section: UnifiedSearchEntity) async {
+        await waitUntil(viewModel.$loadingMoreSections) { !$0.contains(section) }
+    }
+
+    private func waitForReload(_ section: UnifiedSearchEntity) async {
+        await waitUntil(viewModel.$reloadingSections) { !$0.contains(section) }
+    }
+
+    private func waitUntil<P: Publisher>(
+        _ publisher: P,
+        _ isExpected: @escaping (P.Output) -> Bool
+    ) async where P.Failure == Never {
+        let expectation = expectation(description: "The published value is the expected one")
+        let cancellable = publisher.first(where: isExpected).sink { _ in expectation.fulfill() }
+        await fulfillment(of: [expectation], timeout: defaultTimeout)
+        cancellable.cancel()
     }
 }
 
