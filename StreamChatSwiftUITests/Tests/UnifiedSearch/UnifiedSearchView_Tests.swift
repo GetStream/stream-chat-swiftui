@@ -13,6 +13,7 @@ import XCTest
 
 @MainActor final class UnifiedSearchView_Tests: StreamChatTestCase {
     private let size = CGSize(width: 402, height: 812)
+    private let largeTextSize = CGSize(width: 402, height: 2600)
     private var controller: ChatUnifiedSearchController_Mock!
     private var unifiedSearch: UnifiedSearch_Mock!
     private var viewModel: UnifiedSearchViewModel!
@@ -80,6 +81,16 @@ import XCTest
         await search("Mateo", results: .mock(messages: .mock(items: [message]), channels: .mock(items: [oneToOne])))
 
         AssertSnapshot(makeView(), variants: [.defaultLight], size: size)
+    }
+
+    func test_unifiedSearchView_results_accessibilityExtraExtraExtraLarge() async {
+        await search("Mateo", results: .mock(messages: messages(count: 3, hasMoreItems: true), channels: channels))
+
+        let view = UnifiedSearchView(viewModel: self.viewModel, onCancel: {})
+            .environment(\.sizeCategory, .accessibilityExtraExtraExtraLarge)
+            .applySize(largeTextSize)
+
+        AssertSnapshot(view, variants: [.defaultLight], size: largeTextSize)
     }
 
     func test_unifiedSearchView_results_whenUsersAreDisabled() async {

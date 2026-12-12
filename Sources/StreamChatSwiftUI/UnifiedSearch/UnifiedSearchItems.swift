@@ -146,15 +146,18 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
                 )
             )
             VStack(alignment: .leading, spacing: tokens.spacingXxs) {
-                HStack(spacing: tokens.spacingMd) {
-                    (usesLargeTextLayout ? authorText : titleText)
-                        .lineLimit(1)
-                    Spacer(minLength: 0)
-                    Text(utils.messageTimestampFormatter.format(message.createdAt))
-                        .font(fonts.subheadline)
-                        .foregroundColor(Color(colors.textTertiary))
-                        .lineLimit(1)
-                        .layoutPriority(1)
+                if sizeCategory.isAccessibilityCategory {
+                    authorText
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    HStack(spacing: tokens.spacingMd) {
+                        (usesLargeTextLayout ? authorText : titleText)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                        timestampText
+                            .layoutPriority(1)
+                    }
                 }
                 if usesLargeTextLayout, let channelName {
                     channelText(channelName)
@@ -165,6 +168,9 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
                     .foregroundColor(Color(colors.textSecondary))
                     .lineLimit(usesLargeTextLayout ? 2 : 1)
                     .fixedSize(horizontal: false, vertical: usesLargeTextLayout)
+                if sizeCategory.isAccessibilityCategory {
+                    timestampText
+                }
             }
         }
         .padding(.all, tokens.spacingMd)
@@ -180,9 +186,17 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
         utils.chatUserNamer.name(forUser: message.author) ?? message.author.id
     }
 
-    // At the largest text sizes the channel moves below the sender and the message wraps, so less is truncated.
+    // At large text sizes the channel moves below the sender and the message wraps, so less is truncated.
+    // At accessibility sizes the date also moves to the last line, so the sender keeps the full width.
     private var usesLargeTextLayout: Bool {
         sizeCategory >= .extraExtraExtraLarge
+    }
+
+    private var timestampText: some View {
+        Text(utils.messageTimestampFormatter.format(message.createdAt))
+            .font(fonts.subheadline)
+            .foregroundColor(Color(colors.textTertiary))
+            .lineLimit(1)
     }
 
     private var authorText: Text {
