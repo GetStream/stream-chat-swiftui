@@ -202,10 +202,10 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
             .foregroundColor(Color(colors.textSecondary))
     }
 
-    // A message from a one to one direct chat shows only its sender.
+    // A message from a one to one chat shows only its sender. Such a chat is a DM, or an unnamed channel of two people.
     private var channelName: String? {
         guard let channel = messageResult.channel,
-              !(channel.isDirectMessageChannel && channel.memberCount <= 2) else { return nil }
+              !(channel.memberCount <= 2 && (channel.isDirectMessageChannel || (channel.name ?? "").isEmpty)) else { return nil }
         let name = utils.channelNameFormatter.format(channel: channel, forCurrentUserId: chatClient.currentUserId)
         guard let name, !name.isEmpty else { return nil }
         return name

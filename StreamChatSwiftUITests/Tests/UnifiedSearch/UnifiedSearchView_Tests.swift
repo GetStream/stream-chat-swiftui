@@ -63,6 +63,25 @@ import XCTest
         AssertSnapshot(makeView(), size: size)
     }
 
+    func test_unifiedSearchView_results_whenOneToOneChannelHasNoName() async {
+        let currentUser: ChatChannelMember = .mock(id: chatClient.currentUserId!, name: "Leia Organa")
+        let mateo = ChatUser.mock(id: "mateo", name: "Mateo Alvarez", imageURL: imageURL("vader"))
+        let mateoMember: ChatChannelMember = .mock(id: mateo.id, name: mateo.name, imageURL: mateo.imageURL)
+        let oneToOne = ChatChannel.mock(
+            cid: ChannelId(type: .messaging, id: "leia-and-mateo"),
+            name: nil,
+            lastActiveMembers: [currentUser, mateoMember],
+            memberCount: 2
+        )
+        let message = UnifiedSearchMessageResult.mock(
+            message: .mock(id: "message-0", cid: oneToOne.cid, text: "Mateo shared the Q4 numbers", author: mateo),
+            channel: oneToOne
+        )
+        await search("Mateo", results: .mock(messages: .mock(items: [message]), channels: .mock(items: [oneToOne])))
+
+        AssertSnapshot(makeView(), variants: [.defaultLight], size: size)
+    }
+
     func test_unifiedSearchView_results_whenUsersAreDisabled() async {
         viewModel = UnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
 
