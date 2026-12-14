@@ -260,6 +260,22 @@ import XCTest
         AssertSnapshot(makeSectionListView(.channels), variants: [.defaultLight], size: size)
     }
 
+    // MARK: - App Sections
+
+    func test_unifiedSearchView_results_withAppTopSection() async {
+        let tasksViewModel = makeTasksViewModel()
+        await search("Mateo", results: .mock(messages: messages(count: 3), users: users, channels: channels))
+
+        AssertSnapshot(makeTasksView(tasksViewModel), variants: [.defaultLight], size: size)
+    }
+
+    func test_unifiedSearchView_appTopSection_whenTheBuiltInSectionsAreEmpty() async {
+        let tasksViewModel = makeTasksViewModel()
+        await search("Mateo", results: .mock(messages: .mock(), users: .mock(), channels: .mock()))
+
+        AssertSnapshot(makeTasksView(tasksViewModel), variants: [.defaultLight], size: size)
+    }
+
     // MARK: - Channel List
 
     func test_unifiedSearchResultsView_results() async {
@@ -274,6 +290,21 @@ import XCTest
     }
 
     // MARK: - Helpers
+
+    private func makeTasksViewModel() -> TasksSearchViewModel {
+        let tasksViewModel = TasksSearchViewModel(
+            controller: controller,
+            config: UnifiedSearchConfig(isUserSearchEnabled: true)
+        )
+        tasksViewModel.tasks = ["Plan the farewell", "Send the Q4 deck"]
+        viewModel = tasksViewModel
+        return tasksViewModel
+    }
+
+    private func makeTasksView(_ viewModel: TasksSearchViewModel) -> some View {
+        UnifiedSearchView(viewFactory: AppSectionsViewFactory(), viewModel: viewModel, onCancel: {})
+            .applySize(size)
+    }
 
     private func makeView() -> some View {
         UnifiedSearchView(viewModel: self.viewModel, onCancel: {})
@@ -390,6 +421,43 @@ import XCTest
 
     private func imageURL(_ name: String) -> URL? {
         URL(string: "https://example.com/\(name).png")
+    }
+}
+
+private final class AppSectionsViewFactory: ViewFactory {
+    @Injected(\.chatClient) var chatClient
+    var styles = RegularStyles()
+
+    func makeUnifiedSearchTopSectionsView(options: UnifiedSearchAppSectionsViewOptions) -> some View {
+        AppTasksSection(query: options.query, viewModel: options.viewModel)
+    }
+}
+
+@MainActor private final class TasksSearchViewModel: UnifiedSearchViewModel {
+    @Published var tasks: [String] = []
+
+    override var hasAppResults: Bool { !tasks.isEmpty }
+}
+
+private struct AppTasksSection: View {
+    @Injected(\.colors) private var colors
+    @Injected(\.fonts) private var fonts
+    @Injected(\.tokens) private var tokens
+
+    let query: String
+    @ObservedObject var viewModel: UnifiedSearchViewModel
+
+    var body: some View {
+        if let tasks = (viewModel as? TasksSearchViewModel)?.tasks, !tasks.isEmpty {
+            UnifiedSearchSectionHeader(section: "tasks", title: "Tasks", onSeeAll: nil)
+            ForEach(tasks, id: \.self) { task in
+                Text("\(task) for \(query)")
+                    .font(fonts.body)
+                    .foregroundColor(Color(colors.textPrimary))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(tokens.spacingMd)
+            }
+        }
     }
 }
 

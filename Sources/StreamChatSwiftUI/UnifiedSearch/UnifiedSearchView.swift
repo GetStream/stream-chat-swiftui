@@ -181,12 +181,11 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
     }
 
     @ViewBuilder private var content: some View {
-        switch viewModel.viewState {
-        case .emptyQuery:
+        if viewModel.isEmptyQuery {
             factory.makeUnifiedSearchEmptyQueryView(
                 options: UnifiedSearchEmptyQueryViewOptions(sections: viewModel.requestedSections)
             )
-        case .loading:
+        } else if viewModel.isLoading {
             factory.makeUnifiedSearchLoadingView(
                 options: UnifiedSearchLoadingViewOptions(
                     sections: viewModel.requestedSections,
@@ -194,31 +193,62 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
                     itemsCount: viewModel.config.previewItemsCount
                 )
             )
-        case .results:
-            results
-        case .noResults:
-            factory.makeUnifiedSearchNoResultsView(options: UnifiedSearchNoResultsViewOptions(query: viewModel.query))
-        case .failed:
+        } else if viewModel.isFailed {
             factory.makeUnifiedSearchErrorView(
                 options: UnifiedSearchErrorViewOptions(
                     sectionErrors: viewModel.sectionErrors,
                     onRetry: { viewModel.retrySearch() }
                 )
             )
+        } else if viewModel.isEmpty {
+            factory.makeUnifiedSearchNoResultsView(options: UnifiedSearchNoResultsViewOptions(query: viewModel.query))
+        } else {
+            results
         }
     }
 
     private var results: some View {
-        ScrollView {
+        let options = appSectionsOptions
+        return ScrollView {
             LazyVStack(spacing: 0) {
-                ForEach(viewModel.sections, id: \.self) { section in
-                    sectionView(section)
+                factory.makeUnifiedSearchTopSectionsView(options: options)
+                ForEach(viewModel.requestedSections, id: \.self) { section in
+                    if viewModel.sections.contains(section) {
+                        sectionView(section)
+                    } else if viewModel.viewState == .loading {
+                        loadingSection(section)
+                    }
                 }
+                factory.makeUnifiedSearchBottomSectionsView(options: options)
             }
         }
         .modifier(UnifiedSearchKeyboardDismissModifier())
         .onDisappear { selection.cancelTask() }
         .accessibilityIdentifier("UnifiedSearchResultsList")
+    }
+
+    private var appSectionsOptions: UnifiedSearchAppSectionsViewOptions {
+        UnifiedSearchAppSectionsViewOptions(
+            query: viewModel.requestedText,
+            viewModel: viewModel,
+            onChannelSelected: navigation.onChannelSelected,
+            onUserSelected: navigation.onUserSelected,
+            onChannelWillBePushed: navigation.onWillPushChannel
+        )
+    }
+
+    // The list is already on screen because the app has rows, while this built-in section has not returned.
+    private func loadingSection(_ section: UnifiedSearchEntity) -> some View {
+        Group {
+            factory.makeUnifiedSearchSectionHeader(
+                options: UnifiedSearchSectionHeaderOptions(
+                    section: section,
+                    title: viewModel.title(for: section),
+                    onSeeAll: nil
+                )
+            )
+            UnifiedSearchSkeletonRows(factory: factory, section: section, count: viewModel.config.previewItemsCount)
+        }
     }
 
     private func sectionView(_ section: UnifiedSearchEntity) -> some View {

@@ -127,6 +127,141 @@ import XCTest
         XCTAssertEqual(unifiedSearch.searchQueries.first?.includesMessageChannelMembers, true)
     }
 
+    func test_screenState_followsTheBuiltInSections() async {
+        XCTAssertTrue(viewModel.isEmptyQuery)
+        XCTAssertFalse(viewModel.isLoading)
+        XCTAssertFalse(viewModel.isFailed)
+        XCTAssertFalse(viewModel.isEmpty)
+
+        let gate = Gate()
+        unifiedSearch.searchHandler = { _ in
+            await gate.wait()
+            return .mock(channels: .mock(items: [.mock(cid: .unique)]))
+        }
+        viewModel.searchText = "Mateo"
+        XCTAssertTrue(viewModel.isLoading)
+        XCTAssertFalse(viewModel.isEmptyQuery)
+
+        await gate.open()
+        await waitForSearch()
+        XCTAssertFalse(viewModel.isLoading)
+        XCTAssertFalse(viewModel.isEmpty)
+        XCTAssertFalse(viewModel.isFailed)
+    }
+
+    func test_screenState_whenNoSectionHasResults_isEmpty() async {
+        unifiedSearch.searchResult = .success(.mock(messages: .mock(), channels: .mock()))
+
+        viewModel.searchText = "Mateoo"
+        await waitForSearch()
+
+        XCTAssertTrue(viewModel.isEmpty)
+        XCTAssertFalse(viewModel.isLoading)
+        XCTAssertFalse(viewModel.isFailed)
+    }
+
+    func test_screenState_whenTheRequestFails_isFailed() async {
+        unifiedSearch.searchResult = .failure(ClientError("Offline"))
+
+        viewModel.searchText = "Mateo"
+        await waitForSearch()
+
+        XCTAssertTrue(viewModel.isFailed)
+        XCTAssertFalse(viewModel.isLoading)
+        XCTAssertFalse(viewModel.isEmpty)
+    }
+
+    func test_screenState_whenTheAppHasResults_showsTheList() async {
+        let viewModel = AppContentUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.appResults = true
+        self.viewModel = viewModel
+        let gate = Gate()
+        unifiedSearch.searchHandler = { _ in
+            await gate.wait()
+            return .mock(messages: .mock(), channels: .mock())
+        }
+
+        viewModel.searchText = "Mateo"
+
+        XCTAssertEqual(viewModel.viewState, .loading)
+        XCTAssertFalse(viewModel.isLoading)
+        XCTAssertFalse(viewModel.isEmpty)
+
+        await gate.open()
+        await waitForSearch()
+        XCTAssertEqual(viewModel.viewState, .noResults)
+        XCTAssertFalse(viewModel.isEmpty)
+        XCTAssertFalse(viewModel.isLoading)
+        XCTAssertFalse(viewModel.isFailed)
+    }
+
+    func test_screenState_whenTheAppHasResultsAndTheRequestFails_showsTheList() async {
+        let viewModel = AppContentUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.appResults = true
+        self.viewModel = viewModel
+        unifiedSearch.searchResult = .failure(ClientError("Offline"))
+
+        viewModel.searchText = "Mateo"
+        await waitForSearch()
+
+        XCTAssertEqual(viewModel.viewState, .failed)
+        XCTAssertFalse(viewModel.isFailed)
+        XCTAssertFalse(viewModel.isLoading)
+    }
+
+    func test_screenState_whenTheAppIsLoading_keepsTheLoadingScreenAfterAnEmptyResult() async {
+        let viewModel = AppContentUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.appLoading = true
+        self.viewModel = viewModel
+        unifiedSearch.searchResult = .success(.mock(messages: .mock(), channels: .mock()))
+
+        viewModel.searchText = "Mateo"
+        await waitForSearch()
+
+        XCTAssertEqual(viewModel.viewState, .noResults)
+        XCTAssertTrue(viewModel.isLoading)
+        XCTAssertFalse(viewModel.isEmpty)
+    }
+
+    func test_screenState_whenTheAppIsLoading_keepsTheLoadingScreenAfterAFailure() async {
+        let viewModel = AppContentUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.appLoading = true
+        self.viewModel = viewModel
+        unifiedSearch.searchResult = .failure(ClientError("Offline"))
+
+        viewModel.searchText = "Mateo"
+        await waitForSearch()
+
+        XCTAssertEqual(viewModel.viewState, .failed)
+        XCTAssertTrue(viewModel.isLoading)
+        XCTAssertFalse(viewModel.isFailed)
+    }
+
+    func test_screenState_whenTheBuiltInSectionsHaveResults_showsTheListWhileTheAppIsLoading() async {
+        let viewModel = AppContentUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.appLoading = true
+        self.viewModel = viewModel
+        unifiedSearch.searchResult = .success(.mock(channels: .mock(items: [.mock(cid: .unique)])))
+
+        viewModel.searchText = "Mateo"
+        await waitForSearch()
+
+        XCTAssertFalse(viewModel.isLoading)
+        XCTAssertFalse(viewModel.isEmpty)
+        XCTAssertEqual(viewModel.viewState, .results)
+    }
+
+    func test_screenState_whenTheQueryIsEmpty_ignoresTheApp() {
+        let viewModel = AppContentUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.appResults = true
+        viewModel.appLoading = true
+
+        XCTAssertTrue(viewModel.isEmptyQuery)
+        XCTAssertFalse(viewModel.isLoading)
+        XCTAssertFalse(viewModel.isEmpty)
+        XCTAssertFalse(viewModel.isFailed)
+    }
+
     func test_search_whenNoSectionHasResults_showsNoResults() async {
         unifiedSearch.searchResult = .success(.mock(messages: .mock(), channels: .mock()))
 
@@ -794,6 +929,14 @@ import XCTest
         await fulfillment(of: [expectation], timeout: defaultTimeout)
         cancellable.cancel()
     }
+}
+
+@MainActor private final class AppContentUnifiedSearchViewModel: UnifiedSearchViewModel {
+    var appResults = false
+    var appLoading = false
+
+    override var hasAppResults: Bool { appResults }
+    override var isAppLoading: Bool { appLoading }
 }
 
 private actor Counter {

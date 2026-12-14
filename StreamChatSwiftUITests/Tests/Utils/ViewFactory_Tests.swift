@@ -1474,6 +1474,32 @@ import XCTest
         XCTAssert(String(describing: type(of: view)).contains("EmptyContentView"))
     }
 
+    func test_viewFactory_makeUnifiedSearchTopSectionsView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeUnifiedSearchTopSectionsView(
+            options: UnifiedSearchAppSectionsViewOptions(query: "Mateo", viewModel: UnifiedSearchViewModel())
+        )
+
+        // Then
+        XCTAssert(view is EmptyView)
+    }
+
+    func test_viewFactory_makeUnifiedSearchBottomSectionsView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeUnifiedSearchBottomSectionsView(
+            options: UnifiedSearchAppSectionsViewOptions(query: "Mateo", viewModel: UnifiedSearchViewModel())
+        )
+
+        // Then
+        XCTAssert(view is EmptyView)
+    }
+
     func test_viewFactory_makeUnifiedSearchLoadingView() {
         // Given
         let viewFactory = DefaultViewFactory.shared

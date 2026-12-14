@@ -7,7 +7,10 @@ import Foundation
 import StreamChat
 import UIKit
 
-/// The state of the content shown by the `UnifiedSearchView`.
+/// The state of the built-in sections of the unified search.
+///
+/// The screen reads `UnifiedSearchViewModel.isEmptyQuery`, `isLoading`, `isFailed` and `isEmpty`, which combine this
+/// state with the app's own rows.
 public enum UnifiedSearchViewState: Equatable, Sendable {
     /// The search field is empty.
     case emptyQuery
@@ -56,11 +59,59 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
         }
     }
 
-    /// The state of the content.
+    /// The state of the built-in sections.
+    ///
+    /// The screen reads `isEmptyQuery`, `isLoading`, `isFailed` and `isEmpty`, which combine this state with
+    /// `hasAppResults` and `isAppLoading`.
     @Published public private(set) var viewState = UnifiedSearchViewState.emptyQuery
 
     /// The text the shown results, or the lack of them, belong to.
     @Published public private(set) var query = ""
+
+    /// True when the search field is empty.
+    ///
+    /// `hasAppResults` and `isAppLoading` are ignored, so an empty field stays the empty-query screen.
+    public var isEmptyQuery: Bool {
+        viewState == .emptyQuery
+    }
+
+    /// True when nothing is ready to show yet.
+    ///
+    /// True while the built-in request is in flight, and while `isAppLoading` is true, unless `hasAppResults` is true or
+    /// the built-in sections already have something to show. The loading screen stays up when the built-in sections come
+    /// back empty or failed while the app is still looking, so the no-results and error screens do not flash.
+    public var isLoading: Bool {
+        guard !isEmptyQuery else { return false }
+        if hasAppResults || viewState == .results { return false }
+        if isAppLoading { return true }
+        return viewState == .loading
+    }
+
+    /// True when the built-in request failed and the app has nothing to show.
+    public var isFailed: Bool {
+        guard !isEmptyQuery, !isLoading, !hasAppResults else { return false }
+        return viewState == .failed
+    }
+
+    /// True when the built-in sections and the app both have nothing to show.
+    public var isEmpty: Bool {
+        guard !isEmptyQuery, !isLoading, !isFailed, !hasAppResults else { return false }
+        return viewState == .noResults
+    }
+
+    /// True when the app has its own rows for the current search.
+    ///
+    /// The default is false. Override it in a subclass and back it with a `@Published` property, so the screen shows the
+    /// results list when the app has rows even if the built-in sections are empty, still loading, or failed. Load the
+    /// rows from `search()`, which runs for each new search text, and update the published property before `search()`
+    /// returns.
+    open var hasAppResults: Bool { false }
+
+    /// True when the app is still looking for its own rows.
+    ///
+    /// The default is false. Override it in a subclass and back it with a `@Published` property. While this is true and
+    /// `hasAppResults` is false, the loading screen stays up after the built-in sections come back empty or failed.
+    open var isAppLoading: Bool { false }
 
     /// The users section, `nil` when users were not requested.
     @Published public private(set) var users: UnifiedSearchSection<ChatUser>?
@@ -91,7 +142,7 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     private var isCappingSearchText = false
     private var didRejectSearchText = false
     private var loadMoreWithoutNewItemsCount = [UnifiedSearchEntity: Int]()
-    private var requestedText = ""
+    private(set) var requestedText = ""
     private var cancellables = Set<AnyCancellable>()
 
     /// Creates the view model.

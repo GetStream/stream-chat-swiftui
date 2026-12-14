@@ -307,3 +307,38 @@ public final class ChannelListUnifiedSearchViewOptions: Sendable {
         self.onPushedViewChange = onPushedViewChange
     }
 }
+
+/// Options for creating the sections an app adds above or below the built-in sections of the unified search.
+///
+/// The SDK does not search the content of these sections. The app searches its own content for `query` and draws it
+/// here. The slots are inside the results list, which is shown when the app has rows or a built-in section does.
+public final class UnifiedSearchAppSectionsViewOptions: Sendable {
+    /// The searched text, without leading and trailing whitespace.
+    ///
+    /// This is the text whose built-in results are loading or shown.
+    public let query: String
+    /// The view model of the search.
+    public let viewModel: UnifiedSearchViewModel
+    /// Opens a channel outside of the search, for example in the detail column of a split view.
+    /// When `nil`, the search pushes a channel on the navigation stack from its own rows.
+    public let onChannelSelected: (@MainActor (ChannelSelectionInfo) -> Void)?
+    /// Opens a user outside of the search, for example in the detail column of a split view.
+    /// When `nil`, the search pushes the destination of a user on the navigation stack from its own rows.
+    public let onUserSelected: (@MainActor (UnifiedSearchUserDestinationOptions) -> Void)?
+    /// Called before the search pushes a channel on the navigation stack.
+    public let onChannelWillBePushed: (@MainActor (ChannelSelectionInfo) -> Void)?
+
+    public init(
+        query: String,
+        viewModel: UnifiedSearchViewModel,
+        onChannelSelected: (@MainActor (ChannelSelectionInfo) -> Void)? = nil,
+        onUserSelected: (@MainActor (UnifiedSearchUserDestinationOptions) -> Void)? = nil,
+        onChannelWillBePushed: (@MainActor (ChannelSelectionInfo) -> Void)? = nil
+    ) {
+        self.query = query
+        self.viewModel = viewModel
+        self.onChannelSelected = onChannelSelected
+        self.onUserSelected = onUserSelected
+        self.onChannelWillBePushed = onChannelWillBePushed
+    }
+}
