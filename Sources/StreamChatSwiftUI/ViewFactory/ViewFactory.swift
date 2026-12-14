@@ -790,10 +790,43 @@ import SwiftUI
         options: UnifiedSearchSectionErrorViewOptions
     ) -> UnifiedSearchSectionErrorViewType
 
+    associatedtype UnifiedSearchLimitNoticeViewType: View
+    /// Creates the notice shown above the unified search results when the search text reached its maximum length.
+    /// - Parameter options: the options for creating the notice, with the maximum length of the search text.
+    func makeUnifiedSearchLimitNoticeView(
+        options: UnifiedSearchLimitNoticeViewOptions
+    ) -> UnifiedSearchLimitNoticeViewType
+
+    associatedtype UnifiedSearchSectionListViewType: View
+    /// Creates the full list of a section of the unified search, opened with "See all".
+    /// - Parameter options: the options for creating the list, with the section, the view model and how the results are opened.
+    /// - Returns: view pushed on the navigation stack, by default the paginated list of the section.
+    func makeUnifiedSearchSectionListView(
+        options: UnifiedSearchSectionListViewOptions
+    ) -> UnifiedSearchSectionListViewType
+
+    associatedtype UnifiedSearchChannelDestinationType: View
+    /// Creates the view opened when a channel is selected in the unified search.
+    /// - Parameter options: the options for creating the view, with the channel.
+    /// - Returns: view pushed on the navigation stack, or shown in the detail column of a split view. By default the channel.
+    func makeUnifiedSearchChannelDestination(
+        options: UnifiedSearchChannelDestinationOptions
+    ) -> UnifiedSearchChannelDestinationType
+
+    associatedtype UnifiedSearchMessageDestinationType: View
+    /// Creates the view opened when a message is selected in the unified search.
+    /// - Parameter options: the options for creating the view, with the message and its channel.
+    /// - Returns: view pushed on the navigation stack, or shown in the detail column of a split view. By default the
+    /// channel of the message, scrolled to it.
+    func makeUnifiedSearchMessageDestination(
+        options: UnifiedSearchMessageDestinationOptions
+    ) -> UnifiedSearchMessageDestinationType
+
     associatedtype UnifiedSearchUserDestinationType: View
     /// Creates the view opened when a user is selected in the unified search.
     /// - Parameter options: the options for creating the view, with the user and the direct message channel with them.
-    /// - Returns: view pushed on the navigation stack, by default the direct message channel.
+    /// - Returns: view pushed on the navigation stack, or shown in the detail column of a split view. By default the direct
+    /// message channel.
     func makeUnifiedSearchUserDestination(
         options: UnifiedSearchUserDestinationOptions
     ) -> UnifiedSearchUserDestinationType

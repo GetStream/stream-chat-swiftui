@@ -160,6 +160,19 @@ import XCTest
         AssertSnapshot(makeView(), size: size)
     }
 
+    func test_unifiedSearchView_sectionFailed_whenTheErrorCannotBeRetried() async {
+        await search(
+            "Mateo",
+            results: .mock(
+                messages: .mock(error: .init(code: .internalError, message: "Internal")),
+                users: users,
+                channels: channels
+            )
+        )
+
+        AssertSnapshot(makeView(), variants: [.defaultLight], size: size)
+    }
+
     func test_unifiedSearchView_queryTooLong() async {
         await search(
             "Mateo said the Q4 numbers are in the deck we shared on Monday with the growth team",

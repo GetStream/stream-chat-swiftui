@@ -63,9 +63,10 @@ import UIKit
             hideTabBar = newValue != nil
             if newValue != nil {
                 shouldPreselectChannel = false
-                if unifiedSearchSelectedUser != nil {
-                    unifiedSearchSelectedUser = nil
-                }
+            }
+            // A channel or a message opened from the search goes away with its channel. A user is shown without one.
+            if let unifiedSearchDestination, newValue != nil || !unifiedSearchDestination.isUser {
+                self.unifiedSearchDestination = nil
             }
             if selectedChannel != nil && newValue == nil {
                 // pop happened, apply the queued changes.
@@ -150,8 +151,8 @@ import UIKit
     @Published public var loadingSearchResults = false
     @Published public var searchResults = [ChannelSelectionInfo]()
     @Published var hideTabBar = false
-    // The user opened from the unified search in the detail column of the split view, in place of a channel.
-    @Published var unifiedSearchSelectedUser: UnifiedSearchUserDestinationOptions?
+    // What the unified search opened in the detail column of the split view.
+    @Published var unifiedSearchDestination: UnifiedSearchDestination?
     @Published public var searchText = "" {
         didSet {
             if searchText != oldValue {

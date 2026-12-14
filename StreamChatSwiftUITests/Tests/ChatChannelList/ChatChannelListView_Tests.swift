@@ -246,16 +246,42 @@ import XCTest
 
         // When
         viewModel.selectedChannel = nil
-        viewModel.unifiedSearchSelectedUser = UnifiedSearchUserDestinationOptions(
-            user: .mock(id: "leia"),
-            channelController: nil,
-            isInSplitView: true
+        viewModel.unifiedSearchDestination = .user(
+            UnifiedSearchUserDestinationOptions(user: .mock(id: "leia"), channelController: nil, isInSplitView: true)
         )
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
 
         // Then
         XCTAssertEqual(factory.shownUser?.user.id, "leia")
         XCTAssertEqual(factory.shownUser?.isInSplitView, true)
+    }
+
+    func test_channelListView_splitView_showsTheUnifiedSearchMessageDestinationInTheDetailColumn() {
+        // Given
+        let controller = makeChannelListController()
+        let viewModel = ChatChannelListViewModel(channelListController: controller)
+        let factory = UserDestinationRecordingFactory()
+        _ = showView(
+            ChannelListSizeClassHost(driver: ChannelListSizeClassDriver(.regular)) {
+                ChatChannelListView(viewFactory: factory, viewModel: viewModel, channelListController: controller)
+            },
+            size: CGSize(width: 1024, height: 768)
+        )
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+        let selectionInfo = ChannelSelectionInfo(
+            channel: .mockDMChannel(),
+            message: .mock(id: "message"),
+            searchType: .messages
+        )
+
+        // When
+        viewModel.selectedChannel = selectionInfo
+        viewModel.unifiedSearchDestination = UnifiedSearchDestination(selectionInfo, isInSplitView: true)
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+
+        // Then
+        XCTAssertEqual(factory.shownMessage?.message.id, "message")
+        XCTAssertEqual(factory.shownMessage?.isInSplitView, true)
     }
 
     private func makeChannelListController() -> ChatChannelListController_Mock {
@@ -278,10 +304,16 @@ private final class UserDestinationRecordingFactory: ViewFactory {
     @Injected(\.chatClient) var chatClient
     var styles = LiquidGlassStyles()
     var shownUser: UnifiedSearchUserDestinationOptions?
+    var shownMessage: UnifiedSearchMessageDestinationOptions?
 
     func makeUnifiedSearchUserDestination(options: UnifiedSearchUserDestinationOptions) -> some View {
         Text(options.user.id)
             .onAppear { self.shownUser = options }
+    }
+
+    func makeUnifiedSearchMessageDestination(options: UnifiedSearchMessageDestinationOptions) -> some View {
+        Text(options.message.id)
+            .onAppear { self.shownMessage = options }
     }
 }
 

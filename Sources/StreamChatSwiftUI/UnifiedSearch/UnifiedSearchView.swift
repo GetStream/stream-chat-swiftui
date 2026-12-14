@@ -146,13 +146,9 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
     var body: some View {
         VStack(spacing: 0) {
             if viewModel.isSearchTextAtLimit {
-                InlineNotificationView(
-                    style: .warning,
-                    title: L10n.UnifiedSearch.LimitNotice.title(UnifiedSearchQuery.maximumTextLength)
+                factory.makeUnifiedSearchLimitNoticeView(
+                    options: UnifiedSearchLimitNoticeViewOptions(maximumTextLength: UnifiedSearchQuery.maximumTextLength)
                 )
-                .padding(.horizontal, tokens.spacingMd)
-                .padding(.bottom, tokens.spacingSm)
-                .accessibilityIdentifier("UnifiedSearchLimitNotice")
             }
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -162,11 +158,14 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
         .background(
             UnifiedSearchNavigationLink(state: $sectionNavigation, isDetailLink: false) { section in
                 LazyView(
-                    UnifiedSearchSectionListView(
-                        factory: factory,
-                        viewModel: viewModel,
-                        section: section,
-                        navigation: navigation
+                    factory.makeUnifiedSearchSectionListView(
+                        options: UnifiedSearchSectionListViewOptions(
+                            section: section,
+                            viewModel: viewModel,
+                            onChannelSelected: navigation.onChannelSelected,
+                            onUserSelected: navigation.onUserSelected,
+                            onChannelWillBePushed: navigation.onWillPushChannel
+                        )
                     )
                 )
             }
@@ -201,7 +200,10 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
             factory.makeUnifiedSearchNoResultsView(options: UnifiedSearchNoResultsViewOptions(query: viewModel.query))
         case .failed:
             factory.makeUnifiedSearchErrorView(
-                options: UnifiedSearchErrorViewOptions(onRetry: { viewModel.retrySearch() })
+                options: UnifiedSearchErrorViewOptions(
+                    sectionErrors: viewModel.sectionErrors,
+                    onRetry: { viewModel.retrySearch() }
+                )
             )
         }
     }
@@ -220,7 +222,7 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
     }
 
     private func sectionView(_ section: UnifiedSearchEntity) -> some View {
-        let hasError = viewModel.error(for: section) != nil
+        let error = viewModel.error(for: section)
         var onSeeAll: (@MainActor () -> Void)?
         if viewModel.showsSeeAll(for: section) {
             onSeeAll = { sectionNavigation.show(section) }
@@ -235,15 +237,8 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
             )
             if viewModel.reloadingSections.contains(section) {
                 UnifiedSearchSkeletonRows(factory: factory, section: section, count: viewModel.config.previewItemsCount)
-            } else if hasError {
-                factory.makeUnifiedSearchSectionErrorView(
-                    options: UnifiedSearchSectionErrorViewOptions(
-                        section: section,
-                        title: viewModel.errorTitle(for: section),
-                        message: viewModel.errorMessage(for: section),
-                        onRetry: { viewModel.retry(section) }
-                    )
-                )
+            } else if let error {
+                sectionErrorView(section, error: error)
             } else {
                 UnifiedSearchSectionRows(
                     factory: factory,
@@ -257,8 +252,24 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
         }
     }
 
+    private func sectionErrorView(_ section: UnifiedSearchEntity, error: UnifiedSearchSectionError) -> some View {
+        var onRetry: (@MainActor () -> Void)?
+        if error.isRetryable {
+            onRetry = { viewModel.retry(section) }
+        }
+        return factory.makeUnifiedSearchSectionErrorView(
+            options: UnifiedSearchSectionErrorViewOptions(
+                section: section,
+                error: error,
+                title: viewModel.errorTitle(for: section, error: error),
+                message: viewModel.errorMessage(for: section, error: error),
+                onRetry: onRetry
+            )
+        )
+    }
+
     private func titles(for sections: [UnifiedSearchEntity]) -> [UnifiedSearchEntity: String] {
-        Dictionary(uniqueKeysWithValues: sections.map { ($0, viewModel.title(for: $0)) })
+        Dictionary(sections.map { ($0, viewModel.title(for: $0)) }, uniquingKeysWith: { first, _ in first })
     }
 }
 
@@ -495,18 +506,20 @@ struct UnifiedSearchSectionErrorView: View {
     let title: String
     let message: String?
     let retryAccessibilityIdentifier: String
-    let onRetry: @MainActor () -> Void
+    let onRetry: (@MainActor () -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: tokens.spacingSm) {
             InlineNotificationView(style: .error, title: title, subtitle: message)
-            UnifiedSearchRetryButton(accessibilityIdentifier: retryAccessibilityIdentifier, onRetry: onRetry)
-                .background(
-                    Color.clear
-                        .contentShape(Rectangle())
-                        .onTapGesture(perform: onRetry)
-                        .accessibilityHidden(true)
-                )
+            if let onRetry {
+                UnifiedSearchRetryButton(accessibilityIdentifier: retryAccessibilityIdentifier, onRetry: onRetry)
+                    .background(
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .onTapGesture(perform: onRetry)
+                            .accessibilityHidden(true)
+                    )
+            }
         }
         .padding(.horizontal, tokens.spacingMd)
         .padding(.vertical, tokens.spacingSm)
@@ -530,6 +543,19 @@ struct UnifiedSearchRetryButton: View {
         }
         .accessibilityIdentifier(accessibilityIdentifier)
         .frame(minHeight: tokens.buttonHitTargetMinHeight)
+    }
+}
+
+struct UnifiedSearchLimitNoticeView: View {
+    @Injected(\.tokens) private var tokens
+
+    let maximumTextLength: Int
+
+    var body: some View {
+        InlineNotificationView(style: .warning, title: L10n.UnifiedSearch.LimitNotice.title(maximumTextLength))
+            .padding(.horizontal, tokens.spacingMd)
+            .padding(.bottom, tokens.spacingSm)
+            .accessibilityIdentifier("UnifiedSearchLimitNotice")
     }
 }
 
@@ -586,6 +612,58 @@ struct UnifiedSearchUserDestinationView<Factory: ViewFactory>: View {
                 descriptionMaxWidth: UnifiedSearchMetrics.emptyStateDescriptionWidth
             )
             .accessibilityIdentifier("UnifiedSearchUserDestinationErrorView")
+        }
+    }
+}
+
+// A view opened from the results, created by the slot of its kind.
+enum UnifiedSearchDestination {
+    case user(UnifiedSearchUserDestinationOptions)
+    case channel(UnifiedSearchChannelDestinationOptions)
+    case message(UnifiedSearchMessageDestinationOptions)
+
+    init(_ selectionInfo: ChannelSelectionInfo, isInSplitView: Bool) {
+        if let message = selectionInfo.message {
+            self = .message(
+                UnifiedSearchMessageDestinationOptions(
+                    message: message,
+                    channel: selectionInfo.channel,
+                    isInSplitView: isInSplitView
+                )
+            )
+        } else {
+            self = .channel(
+                UnifiedSearchChannelDestinationOptions(channel: selectionInfo.channel, isInSplitView: isInSplitView)
+            )
+        }
+    }
+
+    var id: String {
+        switch self {
+        case let .user(options): "user-\(options.user.id)"
+        case let .channel(options): "channel-\(options.channel.cid.rawValue)"
+        case let .message(options): "message-\(options.channel.cid.rawValue)-\(options.message.id)"
+        }
+    }
+
+    var isUser: Bool {
+        if case .user = self { return true }
+        return false
+    }
+}
+
+struct UnifiedSearchDestinationView<Factory: ViewFactory>: View {
+    let factory: Factory
+    let destination: UnifiedSearchDestination
+
+    var body: some View {
+        switch destination {
+        case let .user(options):
+            factory.makeUnifiedSearchUserDestination(options: options)
+        case let .channel(options):
+            factory.makeUnifiedSearchChannelDestination(options: options)
+        case let .message(options):
+            factory.makeUnifiedSearchMessageDestination(options: options)
         }
     }
 }
@@ -700,7 +778,12 @@ struct UnifiedSearchDestinationsModifier<Factory: ViewFactory>: ViewModifier {
         content
             .background(
                 UnifiedSearchNavigationLink(state: $selection.channelNavigation) { selectionInfo in
-                    LazyView(factory.makeChannelDestination(options: ChannelDestinationOptions())(selectionInfo))
+                    LazyView(
+                        UnifiedSearchDestinationView(
+                            factory: factory,
+                            destination: UnifiedSearchDestination(selectionInfo, isInSplitView: false)
+                        )
+                    )
                 }
             )
             .background(

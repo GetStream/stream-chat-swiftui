@@ -221,8 +221,8 @@ public struct ChatChannelListView<Factory: ViewFactory>: View {
     @ViewBuilder
     private func splitViewDetail() -> some View {
         NavigationStack {
-            if let selectedUser = viewModel.unifiedSearchSelectedUser {
-                viewFactory.makeUnifiedSearchUserDestination(options: selectedUser)
+            if let destination = viewModel.unifiedSearchDestination {
+                UnifiedSearchDestinationView(factory: viewFactory, destination: destination)
             } else if let selectedChannel = viewModel.selectedChannel {
                 splitViewChannelDestination(selectedChannel)
             } else {
@@ -236,8 +236,8 @@ public struct ChatChannelListView<Factory: ViewFactory>: View {
     }
 
     private var splitViewDetailId: String? {
-        if let selectedUser = viewModel.unifiedSearchSelectedUser {
-            return "user-\(selectedUser.user.id)"
+        if let destination = viewModel.unifiedSearchDestination {
+            return "unified-search-\(destination.id)"
         }
         return viewModel.selectedChannel?.id
     }
@@ -294,14 +294,20 @@ public struct ChatChannelListContentView<Factory: ViewFactory>: View {
         if channelDestination == nil {
             return ChannelListUnifiedSearchViewOptions(
                 searchText: viewModel.searchText,
-                onChannelSelected: { [weak viewModel] in viewModel?.selectedChannel = $0 },
+                onChannelSelected: { [weak viewModel] selectionInfo in
+                    guard let viewModel else { return }
+                    viewModel.selectedChannel = selectionInfo
+                    viewModel.unifiedSearchDestination = UnifiedSearchDestination(selectionInfo, isInSplitView: true)
+                },
                 onUserSelected: { [weak viewModel] destination in
                     guard let viewModel else { return }
                     viewModel.selectedChannel = nil
-                    viewModel.unifiedSearchSelectedUser = UnifiedSearchUserDestinationOptions(
-                        user: destination.user,
-                        channelController: destination.channelController,
-                        isInSplitView: true
+                    viewModel.unifiedSearchDestination = .user(
+                        UnifiedSearchUserDestinationOptions(
+                            user: destination.user,
+                            channelController: destination.channelController,
+                            isInSplitView: true
+                        )
                     )
                 }
             )

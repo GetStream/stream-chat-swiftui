@@ -1571,6 +1571,7 @@ import XCTest
         let view = viewFactory.makeUnifiedSearchSectionErrorView(
             options: UnifiedSearchSectionErrorViewOptions(
                 section: .messages,
+                error: UnifiedSearchSectionError(code: .backendTimeout, message: "Timeout"),
                 title: "Couldn't load messages",
                 message: "Your other results are still available.",
                 onRetry: {}
@@ -1579,6 +1580,58 @@ import XCTest
 
         // Then
         XCTAssert(view is UnifiedSearchSectionErrorView)
+    }
+
+    func test_viewFactory_makeUnifiedSearchLimitNoticeView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeUnifiedSearchLimitNoticeView(
+            options: UnifiedSearchLimitNoticeViewOptions(maximumTextLength: 100)
+        )
+
+        // Then
+        XCTAssertEqual((view as? UnifiedSearchLimitNoticeView)?.maximumTextLength, 100)
+    }
+
+    func test_viewFactory_makeUnifiedSearchSectionListView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeUnifiedSearchSectionListView(
+            options: UnifiedSearchSectionListViewOptions(section: .messages, viewModel: UnifiedSearchViewModel())
+        )
+
+        // Then
+        XCTAssert(view is UnifiedSearchSectionListView<DefaultViewFactory>)
+    }
+
+    func test_viewFactory_makeUnifiedSearchChannelDestination() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeUnifiedSearchChannelDestination(
+            options: UnifiedSearchChannelDestinationOptions(channel: .mockDMChannel(), isInSplitView: true)
+        )
+
+        // Then
+        XCTAssertEqual((view as? ChatChannelView<DefaultViewFactory>)?.isInSplitView, true)
+    }
+
+    func test_viewFactory_makeUnifiedSearchMessageDestination() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeUnifiedSearchMessageDestination(
+            options: UnifiedSearchMessageDestinationOptions(message: .mock(), channel: .mockDMChannel())
+        )
+
+        // Then
+        XCTAssertEqual((view as? ChatChannelView<DefaultViewFactory>)?.isInSplitView, false)
     }
 
     func test_viewFactory_makeUnifiedSearchUserDestination() {

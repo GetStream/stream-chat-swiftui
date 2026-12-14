@@ -142,10 +142,16 @@ public final class UnifiedSearchNoResultsViewOptions: Sendable {
 
 /// Options for creating the view shown when the whole unified search request failed.
 public final class UnifiedSearchErrorViewOptions: Sendable {
+    /// The errors of the sections, when every requested section failed. Empty when the request itself failed.
+    public let sectionErrors: [UnifiedSearchEntity: UnifiedSearchSectionError]
     /// Called when the retry button is tapped.
     public let onRetry: @MainActor () -> Void
 
-    public init(onRetry: @escaping @MainActor () -> Void) {
+    public init(
+        sectionErrors: [UnifiedSearchEntity: UnifiedSearchSectionError] = [:],
+        onRetry: @escaping @MainActor () -> Void
+    ) {
+        self.sectionErrors = sectionErrors
         self.onRetry = onRetry
     }
 }
@@ -154,23 +160,67 @@ public final class UnifiedSearchErrorViewOptions: Sendable {
 public final class UnifiedSearchSectionErrorViewOptions: Sendable {
     /// The section which failed.
     public let section: UnifiedSearchEntity
-    /// The title of the error.
+    /// The error of the section.
+    public let error: UnifiedSearchSectionError
+    /// The title of the error, from `UnifiedSearchViewModel.errorTitle(for:error:)`.
     public let title: String
-    /// The description of the error, `nil` when there is no subtitle.
+    /// The description of the error, from `UnifiedSearchViewModel.errorMessage(for:error:)`. `nil` when there is no subtitle.
     public let message: String?
-    /// Called when the retry button is tapped. It requests only this section again.
-    public let onRetry: @MainActor () -> Void
+    /// Requests only this section again. `nil` when the error can't be fixed by requesting it again.
+    public let onRetry: (@MainActor () -> Void)?
 
     public init(
         section: UnifiedSearchEntity,
+        error: UnifiedSearchSectionError,
         title: String,
         message: String?,
-        onRetry: @escaping @MainActor () -> Void
+        onRetry: (@MainActor () -> Void)?
     ) {
         self.section = section
+        self.error = error
         self.title = title
         self.message = message
         self.onRetry = onRetry
+    }
+}
+
+/// Options for creating the notice shown when the search text reached its maximum length.
+public final class UnifiedSearchLimitNoticeViewOptions: Sendable {
+    /// The maximum number of Unicode scalars of the search text.
+    public let maximumTextLength: Int
+
+    public init(maximumTextLength: Int) {
+        self.maximumTextLength = maximumTextLength
+    }
+}
+
+/// Options for creating the full list of a section, opened with "See all".
+public final class UnifiedSearchSectionListViewOptions: Sendable {
+    /// The section which is listed.
+    public let section: UnifiedSearchEntity
+    /// The view model of the search, with the results of the section and the actions loading more of them.
+    public let viewModel: UnifiedSearchViewModel
+    /// Opens a channel or a message outside of the search, for example in the detail column of a split view.
+    /// When `nil`, the list pushes the destination on the navigation stack.
+    public let onChannelSelected: (@MainActor (ChannelSelectionInfo) -> Void)?
+    /// Opens a user outside of the search, for example in the detail column of a split view.
+    /// When `nil`, the list pushes the destination of the user on the navigation stack.
+    public let onUserSelected: (@MainActor (UnifiedSearchUserDestinationOptions) -> Void)?
+    /// Called before the list pushes a channel or a message on the navigation stack.
+    public let onChannelWillBePushed: (@MainActor (ChannelSelectionInfo) -> Void)?
+
+    public init(
+        section: UnifiedSearchEntity,
+        viewModel: UnifiedSearchViewModel,
+        onChannelSelected: (@MainActor (ChannelSelectionInfo) -> Void)? = nil,
+        onUserSelected: (@MainActor (UnifiedSearchUserDestinationOptions) -> Void)? = nil,
+        onChannelWillBePushed: (@MainActor (ChannelSelectionInfo) -> Void)? = nil
+    ) {
+        self.section = section
+        self.viewModel = viewModel
+        self.onChannelSelected = onChannelSelected
+        self.onUserSelected = onUserSelected
+        self.onChannelWillBePushed = onChannelWillBePushed
     }
 }
 
@@ -191,6 +241,39 @@ public final class UnifiedSearchUserDestinationOptions: Sendable {
     public init(user: ChatUser, channelController: ChatChannelController?, isInSplitView: Bool = false) {
         self.user = user
         self.channelController = channelController
+        self.isInSplitView = isInSplitView
+    }
+}
+
+/// Options for creating the view opened when a channel is selected in the unified search.
+///
+/// The default view is the channel.
+public final class UnifiedSearchChannelDestinationOptions: Sendable {
+    /// The selected channel.
+    public let channel: ChatChannel
+    /// True, if the view is shown in the detail column of a split view.
+    public let isInSplitView: Bool
+
+    public init(channel: ChatChannel, isInSplitView: Bool = false) {
+        self.channel = channel
+        self.isInSplitView = isInSplitView
+    }
+}
+
+/// Options for creating the view opened when a message is selected in the unified search.
+///
+/// The default view is the channel of the message, scrolled to it.
+public final class UnifiedSearchMessageDestinationOptions: Sendable {
+    /// The selected message.
+    public let message: ChatMessage
+    /// The channel of the message.
+    public let channel: ChatChannel
+    /// True, if the view is shown in the detail column of a split view.
+    public let isInSplitView: Bool
+
+    public init(message: ChatMessage, channel: ChatChannel, isInSplitView: Bool = false) {
+        self.message = message
+        self.channel = channel
         self.isInSplitView = isInSplitView
     }
 }

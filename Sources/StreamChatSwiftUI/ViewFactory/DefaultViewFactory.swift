@@ -1252,6 +1252,35 @@ extension ViewFactory {
         .accessibilityIdentifier("UnifiedSearchErrorView")
     }
 
+    public func makeUnifiedSearchLimitNoticeView(options: UnifiedSearchLimitNoticeViewOptions) -> some View {
+        UnifiedSearchLimitNoticeView(maximumTextLength: options.maximumTextLength)
+    }
+
+    public func makeUnifiedSearchSectionListView(options: UnifiedSearchSectionListViewOptions) -> some View {
+        UnifiedSearchSectionListView(
+            factory: self,
+            viewModel: options.viewModel,
+            section: options.section,
+            navigation: UnifiedSearchNavigationHandlers(
+                onChannelSelected: options.onChannelSelected,
+                onUserSelected: options.onUserSelected,
+                onWillPushChannel: options.onChannelWillBePushed
+            )
+        )
+    }
+
+    public func makeUnifiedSearchChannelDestination(options: UnifiedSearchChannelDestinationOptions) -> some View {
+        makeChannelDestination(options: ChannelDestinationOptions(isInSplitView: options.isInSplitView))(
+            ChannelSelectionInfo(channel: options.channel, message: nil, searchType: .channels)
+        )
+    }
+
+    public func makeUnifiedSearchMessageDestination(options: UnifiedSearchMessageDestinationOptions) -> some View {
+        makeChannelDestination(options: ChannelDestinationOptions(isInSplitView: options.isInSplitView))(
+            ChannelSelectionInfo(channel: options.channel, message: options.message, searchType: .messages)
+        )
+    }
+
     public func makeUnifiedSearchSectionErrorView(options: UnifiedSearchSectionErrorViewOptions) -> some View {
         UnifiedSearchSectionErrorView(
             title: options.title,

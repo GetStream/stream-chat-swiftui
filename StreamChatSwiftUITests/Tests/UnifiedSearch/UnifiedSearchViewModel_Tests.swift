@@ -417,10 +417,28 @@ import XCTest
         viewModel.searchText = "Mateo"
         await waitForSearch()
 
-        XCTAssertEqual(viewModel.errorMessage(for: .messages), "Your other results are still available.")
-        XCTAssertEqual(viewModel.errorMessage(for: .channels), "Your other results are still available.")
-        XCTAssertEqual(viewModel.errorTitle(for: .messages), "Couldn't load messages")
-        XCTAssertEqual(viewModel.errorTitle(for: .channels), "Couldn't load channels")
+        XCTAssertEqual(viewModel.errorMessage(for: .messages, error: error), "Your other results are still available.")
+        XCTAssertEqual(viewModel.errorMessage(for: .channels, error: error), "Your other results are still available.")
+        XCTAssertEqual(viewModel.errorTitle(for: .messages, error: error), "Couldn't load messages")
+        XCTAssertEqual(viewModel.errorTitle(for: .channels, error: error), "Couldn't load channels")
+    }
+
+    func test_sectionErrors_areTheErrorsOfTheFailedSections() async {
+        viewModel = makeViewModel(config: UnifiedSearchConfig(isUserSearchEnabled: true))
+        let timeout = UnifiedSearchSectionError(code: .backendTimeout, message: "Timeout")
+        let internalError = UnifiedSearchSectionError(code: .internalError, message: "Internal")
+        unifiedSearch.searchResult = .success(
+            .mock(
+                messages: .mock(error: internalError),
+                users: .mock(items: [.mock(id: "u1")]),
+                channels: .mock(error: timeout)
+            )
+        )
+
+        viewModel.searchText = "Mateo"
+        await waitForSearch()
+
+        XCTAssertEqual(viewModel.sectionErrors, [.channels: timeout, .messages: internalError])
     }
 
     // MARK: - Section Retry
@@ -733,9 +751,10 @@ import XCTest
     // MARK: - Texts
 
     func test_errorTitles() {
-        XCTAssertEqual(viewModel.errorTitle(for: .users), "Couldn't load people")
-        XCTAssertEqual(viewModel.errorTitle(for: .channels), "Couldn't load channels")
-        XCTAssertEqual(viewModel.errorTitle(for: .messages), "Couldn't load messages")
+        let error = UnifiedSearchSectionError(code: .internalError, message: "Internal")
+        XCTAssertEqual(viewModel.errorTitle(for: .users, error: error), "Couldn't load people")
+        XCTAssertEqual(viewModel.errorTitle(for: .channels, error: error), "Couldn't load channels")
+        XCTAssertEqual(viewModel.errorTitle(for: .messages, error: error), "Couldn't load messages")
     }
 
     func test_handle_isTheUserIdWithAnAtSign() {

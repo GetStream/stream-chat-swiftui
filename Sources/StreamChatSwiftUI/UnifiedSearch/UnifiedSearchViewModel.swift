@@ -107,15 +107,16 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
 
     // MARK: - Sections
 
-    /// The sections which are requested, in the order they are shown.
-    open var requestedSections: [UnifiedSearchEntity] {
+    /// The sections which are requested, in the order they are shown: People, when enabled in `UnifiedSearchConfig`,
+    /// then Channels and Messages.
+    public var requestedSections: [UnifiedSearchEntity] {
         config.isUserSearchEnabled ? [.users, .channels, .messages] : [.channels, .messages]
     }
 
     /// The sections which have something to show, in the order they are shown.
     ///
-    /// A section is shown when it has results, or when it failed and can be requested again.
-    open var sections: [UnifiedSearchEntity] {
+    /// A section is shown when it has results, or when it failed for a reason other than being unsupported.
+    public var sections: [UnifiedSearchEntity] {
         requestedSections.filter(isSectionVisible)
     }
 
@@ -157,8 +158,15 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
         L10n.UnifiedSearch.LoadMore.error
     }
 
+    /// The errors of the requested sections which failed and have no results to show.
+    public var sectionErrors: [UnifiedSearchEntity: UnifiedSearchSectionError] {
+        requestedSections.reduce(into: [:]) { errors, section in
+            errors[section] = error(for: section)
+        }
+    }
+
     /// The title of the error shown when a section failed.
-    open func errorTitle(for section: UnifiedSearchEntity) -> String {
+    open func errorTitle(for section: UnifiedSearchEntity, error: UnifiedSearchSectionError) -> String {
         switch section {
         case .users: return L10n.UnifiedSearch.Section.Users.Error.title
         case .channels: return L10n.UnifiedSearch.Section.Channels.Error.title
@@ -167,8 +175,8 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
         }
     }
 
-    /// The description of the error shown when a section failed.
-    open func errorMessage(for section: UnifiedSearchEntity) -> String {
+    /// The description of the error shown when a section failed. `nil` shows no description.
+    open func errorMessage(for section: UnifiedSearchEntity, error: UnifiedSearchSectionError) -> String? {
         L10n.UnifiedSearch.Section.Error.message
     }
 
