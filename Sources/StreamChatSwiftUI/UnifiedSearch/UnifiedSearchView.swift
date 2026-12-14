@@ -273,7 +273,9 @@ struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
     @State private var channelNavigation = UnifiedSearchNavigationState<ChannelSelectionInfo>()
     @State private var userNavigation = UnifiedSearchNavigationState<UnifiedSearchUserSelection>()
     @State private var messageSelectionTask: Task<Void, Never>?
+    @State private var hiddenTabBarBottomInset: CGFloat = 0
     @Environment(\.presentationMode) private var presentationMode
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     private let factory: Factory
     private let section: UnifiedSearchEntity
@@ -304,25 +306,47 @@ struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
                     messageSelectionTask: $messageSelectionTask,
                     navigation: navigation
                 )
-                // After a failed page, the row stays and requests the page again when it reappears.
                 if viewModel.hasMoreItems(in: section) {
-                    UnifiedSearchSkeletonRow(section: section)
-                        .id(viewModel.itemsCount(of: section))
-                        .onAppear {
+                    if !viewModel.failedLoadMoreSections.contains(section) {
+                        UnifiedSearchSkeletonRow(section: section)
+                            .id(viewModel.itemsCount(of: section))
+                            .onAppear {
+                                viewModel.loadMore(section)
+                            }
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(Text(L10n.UnifiedSearch.LoadMore.loading))
+                            .accessibilityIdentifier("UnifiedSearchLoadingMoreView")
+                    } else if !viewModel.isShowingSnackBar {
+                        // The snack bar offers the retry while it shows, so the list offers it once it is gone.
+                        UnifiedSearchLoadMoreRetryView {
                             viewModel.loadMore(section)
                         }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(Text(L10n.UnifiedSearch.LoadMore.loading))
-                        .accessibilityIdentifier("UnifiedSearchLoadingMoreView")
+                    }
                 }
             }
+            .padding(.bottom, hiddenTabBarBottomInset)
         }
         .onDisappear {
             messageSelectionTask?.cancel()
             messageSelectionTask = nil
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .snackBar(text: $viewModel.snackBarText, icon: images.snackBarError, bottomOffset: tokens.spacingMd)
+        .snackBar(
+            text: $viewModel.snackBarText,
+            icon: images.snackBarError,
+            action: viewModel.failedLoadMoreSections.contains(section)
+                ? SnackBarAction(title: L10n.UnifiedSearch.Error.retry) { viewModel.loadMore(section) }
+                : nil,
+            bottomOffset: tokens.spacingMd + hiddenTabBarBottomInset
+        )
+        // A hidden tab bar still takes its space from the safe area, so the list ignores it and keeps the window's own inset.
+        .ignoresSafeArea(.container, edges: hiddenTabBarBottomInset > 0 ? .bottom : [])
+        .background(
+            TabBarAccessor { tabBar in
+                guard horizontalSizeClass != .regular, tabBar.isHidden else { return }
+                hiddenTabBarBottomInset = tabBar.window?.safeAreaInsets.bottom ?? 0
+            }
+        )
         .background(Color(colors.backgroundCoreApp).ignoresSafeArea())
         .modifier(
             UnifiedSearchDestinationsModifier(
@@ -504,6 +528,26 @@ struct UnifiedSearchSectionErrorView: View {
         .padding(.horizontal, tokens.spacingMd)
         .padding(.vertical, tokens.spacingSm)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct UnifiedSearchLoadMoreRetryView: View {
+    @Injected(\.fonts) private var fonts
+    @Injected(\.tokens) private var tokens
+
+    let onRetry: @MainActor () -> Void
+
+    var body: some View {
+        StreamTextButton(role: .secondary, style: .outline, size: .small) {
+            onRetry()
+        } text: {
+            Text(L10n.UnifiedSearch.Error.retry)
+                .font(fonts.bodyBold)
+        }
+        .accessibilityIdentifier("UnifiedSearchLoadMoreRetryButton")
+        .frame(minHeight: tokens.buttonHitTargetMinHeight)
+        .padding(.vertical, tokens.spacingSm)
+        .frame(maxWidth: .infinity)
     }
 }
 

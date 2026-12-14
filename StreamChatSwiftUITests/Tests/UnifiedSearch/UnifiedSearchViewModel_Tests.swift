@@ -569,7 +569,7 @@ import XCTest
         XCTAssertEqual(viewModel.messages?.items.map(\.id), ["m1"])
         XCTAssertTrue(viewModel.hasMoreItems(in: .messages))
         XCTAssertEqual(viewModel.viewState, .results)
-        XCTAssertEqual(viewModel.snackBarText, "Error loading more messages")
+        XCTAssertEqual(viewModel.snackBarText, "Error loading more")
 
         unifiedSearch.loadMoreResult = .success(.mock(messages: .mock(items: [.mock(message: .mock(id: "m2"))])))
         viewModel.loadMore(.messages)
@@ -581,10 +581,10 @@ import XCTest
         XCTAssertTrue(viewModel.failedLoadMoreSections.isEmpty)
     }
 
-    func test_loadMoreErrorText_namesTheSection() {
-        XCTAssertEqual(viewModel.loadMoreErrorText(for: .users), "Error loading more people")
-        XCTAssertEqual(viewModel.loadMoreErrorText(for: .channels), "Error loading more channels")
-        XCTAssertEqual(viewModel.loadMoreErrorText(for: .messages), "Error loading more messages")
+    func test_loadMoreErrorText_isTheSameForEverySection() {
+        XCTAssertEqual(viewModel.loadMoreErrorText(for: .users), "Error loading more")
+        XCTAssertEqual(viewModel.loadMoreErrorText(for: .channels), "Error loading more")
+        XCTAssertEqual(viewModel.loadMoreErrorText(for: .messages), "Error loading more")
     }
 
     func test_loadMore_whileLoadingMore_doesNotLoadAgain() async {

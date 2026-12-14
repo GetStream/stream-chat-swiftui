@@ -83,6 +83,10 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     /// The text of the snack bar shown when the next page of a section failed to load. `nil` hides it.
     @Published public var snackBarText: String?
 
+    var isShowingSnackBar: Bool {
+        snackBarText != nil
+    }
+
     private var searchRequestId = 0
     private var isCappingSearchText = false
     private var didRejectSearchText = false
@@ -150,11 +154,7 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
 
     /// The text of the snack bar shown when the next page of a section failed to load.
     open func loadMoreErrorText(for section: UnifiedSearchEntity) -> String {
-        switch section {
-        case .users: return L10n.UnifiedSearch.LoadMore.Error.users
-        case .channels: return L10n.UnifiedSearch.LoadMore.Error.channels
-        default: return L10n.UnifiedSearch.LoadMore.Error.messages
-        }
+        L10n.UnifiedSearch.LoadMore.error
     }
 
     /// The title of the error shown when a section failed.
@@ -391,7 +391,7 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
         }
         let count = loadMoreWithoutNewItemsCount[section, default: 0]
         guard count < Self.maximumLoadMoreWithoutNewItemsCount else {
-            // The section still has more results, so the next page is left for the user to request.
+            // The section still has more results, so the next page is left for the user to request with Try again.
             failedLoadMoreSections.insert(section)
             return
         }

@@ -159,6 +159,16 @@ import XCTest
         AssertSnapshot(makeSectionListView(.messages), variants: [.defaultLight, .defaultDark], size: size)
     }
 
+    func test_unifiedSearchSectionListView_messages_loadMoreFailed_afterTheSnackBarHides() async {
+        unifiedSearch.loadMoreResult = .failure(UnifiedSearchSectionError(code: .backendTimeout, message: "Timeout"))
+        await search("Mateo", results: .mock(messages: messages(count: 3, hasMoreItems: true)))
+        viewModel.loadMore(.messages)
+        await waitUntil(viewModel.$loadingMoreSections) { !$0.contains(.messages) }
+        viewModel.snackBarText = nil
+
+        AssertSnapshot(makeSectionListView(.messages), variants: [.defaultLight, .defaultDark], size: size)
+    }
+
     func test_unifiedSearchSectionListView_users() async {
         await search("Mateo", results: .mock(users: users))
 
