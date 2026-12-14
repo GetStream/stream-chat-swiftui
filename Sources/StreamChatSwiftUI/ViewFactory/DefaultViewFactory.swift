@@ -1222,11 +1222,7 @@ extension ViewFactory {
             image: InjectedValues[\.images].noContent,
             title: L10n.UnifiedSearch.Error.title,
             description: L10n.UnifiedSearch.Error.message,
-            action: .init(
-                title: L10n.UnifiedSearch.Error.retry,
-                action: options.onRetry,
-                accessibilityIdentifier: "UnifiedSearchRetryButton"
-            ),
+            action: .init(title: L10n.UnifiedSearch.Error.retry, action: options.onRetry),
             descriptionMaxWidth: UnifiedSearchMetrics.emptyStateDescriptionWidth
         )
         .accessibilityIdentifier("UnifiedSearchErrorView")

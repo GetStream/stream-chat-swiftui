@@ -48,7 +48,6 @@ struct EmptyContentView: View {
                             .font(fonts.bodyBold)
                     }
                     .padding(.top, tokens.spacingXs)
-                    .modifier(EmptyContentActionIdentifierModifier(identifier: action.accessibilityIdentifier))
                 }
             }
             .padding(.horizontal, 32)
@@ -67,17 +66,4 @@ struct EmptyContentView: View {
 struct EmptyContentAction {
     let title: String
     let action: @MainActor () -> Void
-    var accessibilityIdentifier: String?
-}
-
-private struct EmptyContentActionIdentifierModifier: ViewModifier {
-    let identifier: String?
-
-    func body(content: Content) -> some View {
-        if let identifier {
-            content.accessibilityIdentifier(identifier)
-        } else {
-            content
-        }
-    }
 }

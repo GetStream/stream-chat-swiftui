@@ -109,7 +109,8 @@ struct SearchBar: View, KeyboardReadable {
                         )
                         .contentShape(Rectangle())
                 }
-                .modifier(SearchBarClearButtonAccessibilityModifier(isEnabled: isSearchScreenBar))
+                .accessibilityLabel(Text(L10n.UnifiedSearch.SearchBar.clear))
+                .accessibilityIdentifier(isSearchScreenBar ? "SearchBarClearButton" : "SearchBar")
             }
         }
         .padding(.leading, tokens.spacingMd)
@@ -125,49 +126,23 @@ struct SearchBar: View, KeyboardReadable {
                 text: $text,
                 isFocused: $isFocused,
                 focusesOnAppear: focusesOnAppear,
-                isSearchScreenField: onCancel != nil
+                isSearchScreenField: isSearchScreenBar
             )
         } else {
             TextField(L10n.Message.Search.title, text: $text)
                 .font(fonts.body)
                 .foregroundColor(Color(colors.inputTextDefault))
-                .modifier(SearchBarTextFieldIdentifierModifier(isEnabled: isSearchScreenBar))
+                .accessibilityIdentifier(isSearchScreenBar ? "SearchBarTextField" : "SearchBar")
         }
     }
 
+    // The elements of the message search are identified as "SearchBar", like their container, which its UI tests rely on.
     private var isSearchScreenBar: Bool {
         onCancel != nil
     }
 
     private var iconColor: UIColor {
         isSearchScreenBar && (isFocused || !text.isEmpty) ? colors.inputTextDefault : colors.inputTextIcon
-    }
-}
-
-// The message search keeps the identifier of its container, which its UI tests rely on.
-private struct SearchBarTextFieldIdentifierModifier: ViewModifier {
-    let isEnabled: Bool
-
-    func body(content: Content) -> some View {
-        if isEnabled {
-            content.accessibilityIdentifier("SearchBarTextField")
-        } else {
-            content
-        }
-    }
-}
-
-private struct SearchBarClearButtonAccessibilityModifier: ViewModifier {
-    let isEnabled: Bool
-
-    func body(content: Content) -> some View {
-        if isEnabled {
-            content
-                .accessibilityLabel(Text(L10n.UnifiedSearch.SearchBar.clear))
-                .accessibilityIdentifier("SearchBarClearButton")
-        } else {
-            content
-        }
     }
 }
 
@@ -273,7 +248,7 @@ private struct FocusableSearchTextField: View {
                 isTextFieldFocused = true
             }
         }
-        .modifier(SearchBarTextFieldIdentifierModifier(isEnabled: isSearchScreenField))
+        .accessibilityIdentifier(isSearchScreenField ? "SearchBarTextField" : "SearchBar")
     }
 }
 

@@ -273,16 +273,8 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
         if let channel = messageResult.channel {
             return ChannelSelectionInfo(channel: channel, message: message, searchType: .messages)
         }
-        guard let cid = message.cid else { return nil }
-        let controller = chatClient.channelController(for: cid)
-        if controller.channel == nil {
-            await withCheckedContinuation { continuation in
-                controller.synchronize { _ in
-                    continuation.resume()
-                }
-            }
-        }
-        guard let channel = controller.channel else { return nil }
+        guard let cid = message.cid,
+              let channel = await loadedChannel(of: chatClient.channelController(for: cid)) else { return nil }
         return ChannelSelectionInfo(channel: channel, message: message, searchType: .messages)
     }
 
@@ -309,7 +301,14 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     ///
     /// The channel is created if it does not exist yet. `nil` is returned when it can't be created or fetched.
     open func channelSelectionInfo(for user: ChatUser) async -> ChannelSelectionInfo? {
-        guard let controller = directMessageChannelController(for: user) else { return nil }
+        guard let controller = directMessageChannelController(for: user),
+              let channel = await loadedChannel(of: controller) else { return nil }
+        return ChannelSelectionInfo(channel: channel, message: nil, searchType: .channels)
+    }
+
+    // MARK: - Private
+
+    private func loadedChannel(of controller: ChatChannelController) async -> ChatChannel? {
         if controller.channel == nil {
             await withCheckedContinuation { continuation in
                 controller.synchronize { _ in
@@ -317,11 +316,8 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
                 }
             }
         }
-        guard let channel = controller.channel else { return nil }
-        return ChannelSelectionInfo(channel: channel, message: nil, searchType: .channels)
+        return controller.channel
     }
-
-    // MARK: - Private
 
     // Typing a space after a word does not change what is searched.
     private func searchTextDidChange() {
