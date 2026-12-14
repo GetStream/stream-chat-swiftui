@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### 🐞 Fixed
 - Fix the keyboard covering the composer after returning from channel info [#1706](https://github.com/GetStream/stream-chat-swiftui/pull/1706)
+- Fix editing a group without a name saving the generated title as its name [#1712](https://github.com/GetStream/stream-chat-swiftui/pull/1712)
 
 ### 🎭 New Localizations
 - Add `message.voice-recording.transcript.*` keys [#1688](https://github.com/GetStream/stream-chat-swiftui/pull/1688)
