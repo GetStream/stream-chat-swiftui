@@ -22,7 +22,7 @@ struct UnifiedSearchLoadingView<Factory: ViewFactory>: View {
                             onSeeAll: nil
                         )
                     )
-                    UnifiedSearchSkeletonRows(section: section, count: itemsCount)
+                    UnifiedSearchSkeletonRows(factory: factory, section: section, count: itemsCount)
                 }
             }
         }
@@ -31,13 +31,14 @@ struct UnifiedSearchLoadingView<Factory: ViewFactory>: View {
     }
 }
 
-struct UnifiedSearchSkeletonRows: View {
+struct UnifiedSearchSkeletonRows<Factory: ViewFactory>: View {
+    let factory: Factory
     let section: UnifiedSearchEntity
     let count: Int
 
     var body: some View {
         ForEach(0..<max(count, 0), id: \.self) { _ in
-            UnifiedSearchSkeletonRow(section: section)
+            factory.makeUnifiedSearchLoadingItem(options: UnifiedSearchLoadingItemOptions(section: section))
                 .accessibilityHidden(true)
         }
     }

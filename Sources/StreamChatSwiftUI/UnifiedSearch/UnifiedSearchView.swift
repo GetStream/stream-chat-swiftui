@@ -54,47 +54,54 @@ public struct UnifiedSearchView<Factory: ViewFactory>: View {
     }
 }
 
-/// The unified search shown by the channel list for its own search field, when searching with `ChannelListSearchType.unified`.
-public struct ChannelListUnifiedSearchView<Factory: ViewFactory>: View {
+/// The results of the unified search for a text typed in a search field of your own, such as the one of the channel list.
+///
+/// Unlike `UnifiedSearchView`, it has no search field. It is shown by the channel list when searching with
+/// `ChannelListSearchType.unified`.
+public struct UnifiedSearchResultsView<Factory: ViewFactory>: View {
     @StateObject private var viewModel: UnifiedSearchViewModel
 
     private let factory: Factory
-    private let options: ChannelListUnifiedSearchViewOptions
+    private let searchText: String
+    private let navigation: UnifiedSearchNavigationHandlers
 
-    /// Creates the unified search of the channel list.
+    /// Creates the results of the unified search.
     /// - Parameters:
     ///   - factory: The factory used for the rows, the states and the views opened from the results.
-    ///   - options: The searched text and how the results are opened.
-    ///   - viewModel: The view model of the search. The default one is created when `nil`.
+    ///   - searchText: The text to search for. Changing it starts a new search.
+    ///   - viewModel: The view model of the search. It is created once, when the view first appears. The default one
+    ///   is created when `nil`.
+    ///   - onChannelSelected: Opens a channel outside of the search, for example in the detail column of a split view.
+    ///   When `nil`, the search pushes the channel on the navigation stack.
+    ///   - onChannelWillBePushed: Called before the search pushes a channel on the navigation stack.
+    ///   - onPushedViewChange: Called when the search starts or stops showing a pushed view, with `true` when one is shown.
     public init(
         factory: Factory = DefaultViewFactory.shared,
-        options: ChannelListUnifiedSearchViewOptions,
-        viewModel: UnifiedSearchViewModel? = nil
+        searchText: String,
+        viewModel: @autoclosure @escaping () -> UnifiedSearchViewModel? = nil,
+        onChannelSelected: (@MainActor (ChannelSelectionInfo) -> Void)? = nil,
+        onChannelWillBePushed: (@MainActor (ChannelSelectionInfo) -> Void)? = nil,
+        onPushedViewChange: (@MainActor (Bool) -> Void)? = nil
     ) {
         self.factory = factory
-        self.options = options
-        _viewModel = StateObject(
-            wrappedValue: viewModel ?? ViewModelsFactory.makeUnifiedSearchViewModel()
+        self.searchText = searchText
+        navigation = UnifiedSearchNavigationHandlers(
+            onChannelSelected: onChannelSelected,
+            onWillPushChannel: onChannelWillBePushed,
+            onPushedChange: onPushedViewChange
         )
+        _viewModel = StateObject(wrappedValue: viewModel() ?? ViewModelsFactory.makeUnifiedSearchViewModel())
     }
 
     public var body: some View {
-        UnifiedSearchContentView(
-            factory: factory,
-            viewModel: viewModel,
-            navigation: UnifiedSearchNavigationHandlers(
-                onChannelSelected: options.onChannelSelected,
-                onWillPushChannel: options.onChannelWillBePushed,
-                onPushedChange: options.onPushedViewChange
-            )
-        )
-        .onAppear {
-            viewModel.searchText = options.searchText
-        }
-        .onChange(of: options.searchText) { newValue in
-            viewModel.searchText = newValue
-        }
-        .accessibilityIdentifier("ChannelListUnifiedSearchView")
+        UnifiedSearchContentView(factory: factory, viewModel: viewModel, navigation: navigation)
+            .onAppear {
+                viewModel.searchText = searchText
+            }
+            .onChange(of: searchText) { newValue in
+                viewModel.searchText = newValue
+            }
+            .accessibilityIdentifier("UnifiedSearchResultsView")
     }
 }
 
@@ -203,7 +210,7 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
         }
         .modifier(UnifiedSearchKeyboardDismissModifier())
         .onDisappear { selection.cancelTask() }
-        .accessibilityIdentifier("UnifiedSearchResultsView")
+        .accessibilityIdentifier("UnifiedSearchResultsList")
     }
 
     private func sectionView(_ section: UnifiedSearchEntity) -> some View {
@@ -221,7 +228,7 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
                 )
             )
             if viewModel.reloadingSections.contains(section) {
-                UnifiedSearchSkeletonRows(section: section, count: viewModel.config.previewItemsCount)
+                UnifiedSearchSkeletonRows(factory: factory, section: section, count: viewModel.config.previewItemsCount)
             } else if hasError {
                 factory.makeUnifiedSearchSectionErrorView(
                     options: UnifiedSearchSectionErrorViewOptions(
@@ -251,7 +258,6 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
 
 struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
     @Injected(\.colors) private var colors
-    @Injected(\.fonts) private var fonts
     @Injected(\.images) private var images
     @Injected(\.tokens) private var tokens
 
@@ -290,7 +296,7 @@ struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
                 )
                 if viewModel.hasMoreItems(in: section) {
                     if !viewModel.failedLoadMoreSections.contains(section) {
-                        UnifiedSearchSkeletonRow(section: section)
+                        factory.makeUnifiedSearchLoadingItem(options: UnifiedSearchLoadingItemOptions(section: section))
                             .id(viewModel.itemsCount(of: section))
                             .onAppear {
                                 viewModel.loadMore(section)
@@ -300,11 +306,11 @@ struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
                             .accessibilityIdentifier("UnifiedSearchLoadingMoreView")
                     } else if !viewModel.isShowingSnackBar {
                         // The snack bar offers the retry while it shows, so the list offers it once it is gone.
-                        UnifiedSearchRetryButton(accessibilityIdentifier: "UnifiedSearchLoadMoreRetryButton") {
-                            viewModel.loadMore(section)
-                        }
-                        .padding(.vertical, tokens.spacingSm)
-                        .frame(maxWidth: .infinity)
+                        factory.makeUnifiedSearchLoadMoreErrorView(
+                            options: UnifiedSearchLoadMoreErrorViewOptions(section: section) {
+                                viewModel.loadMore(section)
+                            }
+                        )
                     }
                 }
             }
@@ -356,17 +362,13 @@ struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
                 }
             }
             ToolbarItem(placement: .principal) {
-                VStack(spacing: tokens.spacingXxs) {
-                    Text(viewModel.title(for: section))
-                        .font(fonts.headline)
-                        .foregroundColor(Color(colors.navigationBarTitle))
-                    Text(L10n.UnifiedSearch.SeeAll.subtitle(viewModel.query))
-                        .font(fonts.subheadline)
-                        .foregroundColor(Color(colors.textSecondary))
-                }
-                .lineLimit(1)
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isHeader)
+                factory.makeUnifiedSearchSeeAllTitleView(
+                    options: UnifiedSearchSeeAllTitleViewOptions(
+                        section: section,
+                        title: viewModel.title(for: section),
+                        query: viewModel.query
+                    )
+                )
             }
         }
         .accessibilityIdentifier("UnifiedSearchSectionListView")
@@ -405,7 +407,9 @@ struct UnifiedSearchSectionRows<Factory: ViewFactory>: View {
                             )
                         )
                     } content: {
-                        factory.makeUnifiedSearchUserItem(options: UnifiedSearchUserItemOptions(user: user))
+                        factory.makeUnifiedSearchUserItem(
+                            options: UnifiedSearchUserItemOptions(user: user, handle: viewModel.handle(for: user))
+                        )
                     }
                 }
             case .channels:
@@ -525,6 +529,41 @@ struct UnifiedSearchRetryButton: View {
         }
         .accessibilityIdentifier(accessibilityIdentifier)
         .frame(minHeight: tokens.buttonHitTargetMinHeight)
+    }
+}
+
+struct UnifiedSearchSeeAllTitleView: View {
+    @Injected(\.colors) private var colors
+    @Injected(\.fonts) private var fonts
+    @Injected(\.tokens) private var tokens
+
+    let title: String
+    let query: String
+
+    var body: some View {
+        VStack(spacing: tokens.spacingXxs) {
+            Text(title)
+                .font(fonts.headline)
+                .foregroundColor(Color(colors.navigationBarTitle))
+            Text(L10n.UnifiedSearch.SeeAll.subtitle(query))
+                .font(fonts.subheadline)
+                .foregroundColor(Color(colors.textSecondary))
+        }
+        .lineLimit(1)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+struct UnifiedSearchLoadMoreErrorView: View {
+    @Injected(\.tokens) private var tokens
+
+    let onRetry: @MainActor () -> Void
+
+    var body: some View {
+        UnifiedSearchRetryButton(accessibilityIdentifier: "UnifiedSearchLoadMoreRetryButton", onRetry: onRetry)
+            .padding(.vertical, tokens.spacingSm)
+            .frame(maxWidth: .infinity)
     }
 }
 

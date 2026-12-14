@@ -14,15 +14,18 @@ public struct UnifiedSearchUserItem<Factory: ViewFactory>: View {
 
     private let factory: Factory
     private let user: ChatUser
+    private let handle: String
 
     /// Creates the row of a user.
     ///
     /// - Parameters:
     ///   - factory: The view factory used for creating the avatar.
     ///   - user: The user to display.
-    public init(factory: Factory = DefaultViewFactory.shared, user: ChatUser) {
+    ///   - handle: The handle shown below the name, such as "@leia".
+    public init(factory: Factory = DefaultViewFactory.shared, user: ChatUser, handle: String) {
         self.factory = factory
         self.user = user
+        self.handle = handle
     }
 
     public var body: some View {
@@ -49,13 +52,6 @@ public struct UnifiedSearchUserItem<Factory: ViewFactory>: View {
 
     private var name: String {
         utils.chatUserNamer.name(forUser: user) ?? user.id
-    }
-
-    private var handle: String {
-        let username = user.extraData["username"]?.stringValue?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        let rawHandle = (username?.isEmpty == false ? username : nil) ?? user.id
-        return rawHandle.hasPrefix("@") ? rawHandle : "@\(rawHandle)"
     }
 }
 

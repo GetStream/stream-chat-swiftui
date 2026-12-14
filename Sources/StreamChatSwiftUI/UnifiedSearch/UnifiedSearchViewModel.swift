@@ -187,6 +187,11 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
         utils.channelNameFormatter.format(channel: channel, forCurrentUserId: chatClient.currentUserId) ?? ""
     }
 
+    /// The handle shown below the name of a user result. The id of the user, prefixed with "@", by default.
+    open func handle(for user: ChatUser) -> String {
+        "@\(user.id)"
+    }
+
     // MARK: - Searching
 
     /// Searches for the current search text.
@@ -219,7 +224,7 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     }
 
     /// Requests a failed section again, leaving the other sections as they are.
-    public func retry(_ section: UnifiedSearchEntity) {
+    open func retry(_ section: UnifiedSearchEntity) {
         guard !reloadingSections.contains(section) else { return }
         reloadingSections.insert(section)
         let requestId = searchRequestId
@@ -231,7 +236,7 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     /// Loads the next page of results of a section.
     ///
     /// Also repeats the request after loading the next page failed.
-    public func loadMore(_ section: UnifiedSearchEntity) {
+    open func loadMore(_ section: UnifiedSearchEntity) {
         guard hasMoreItems(in: section), !loadingMoreSections.contains(section) else { return }
         loadingMoreSections.insert(section)
         failedLoadMoreSections.remove(section)

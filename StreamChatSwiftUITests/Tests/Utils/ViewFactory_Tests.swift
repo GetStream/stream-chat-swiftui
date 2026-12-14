@@ -1414,7 +1414,9 @@ import XCTest
         let viewFactory = DefaultViewFactory.shared
 
         // When
-        let view = viewFactory.makeUnifiedSearchUserItem(options: UnifiedSearchUserItemOptions(user: .mock(id: .unique)))
+        let view = viewFactory.makeUnifiedSearchUserItem(
+            options: UnifiedSearchUserItemOptions(user: .mock(id: .unique), handle: "@leia")
+        )
 
         // Then
         XCTAssert(view is UnifiedSearchUserItem<DefaultViewFactory>)
@@ -1510,7 +1512,44 @@ import XCTest
         )
 
         // Then
-        XCTAssert(view is ChannelListUnifiedSearchView<DefaultViewFactory>)
+        XCTAssert(view is UnifiedSearchResultsView<DefaultViewFactory>)
+    }
+
+    func test_viewFactory_makeUnifiedSearchLoadingItem() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeUnifiedSearchLoadingItem(options: UnifiedSearchLoadingItemOptions(section: .users))
+
+        // Then
+        XCTAssert(view is UnifiedSearchSkeletonRow)
+    }
+
+    func test_viewFactory_makeUnifiedSearchSeeAllTitleView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeUnifiedSearchSeeAllTitleView(
+            options: UnifiedSearchSeeAllTitleViewOptions(section: .channels, title: "Channels", query: "Mateo")
+        )
+
+        // Then
+        XCTAssert(view is UnifiedSearchSeeAllTitleView)
+    }
+
+    func test_viewFactory_makeUnifiedSearchLoadMoreErrorView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeUnifiedSearchLoadMoreErrorView(
+            options: UnifiedSearchLoadMoreErrorViewOptions(section: .messages, onRetry: {})
+        )
+
+        // Then
+        XCTAssert(view is UnifiedSearchLoadMoreErrorView)
     }
 
     func test_viewFactory_makeUnifiedSearchErrorView() {

@@ -480,6 +480,7 @@
 "unified-search.section.messages.error.title" = "Couldn't load messages";
 "unified-search.section.messages.title" = "Messages";
 "unified-search.section.see-all" = "See all";
+"unified-search.section.see-all.accessibility-label" = "See all, %@";
 "unified-search.section.users.error.title" = "Couldn't load people";
 "unified-search.section.users.title" = "People";
 "unified-search.see-all.back" = "Back to search results";

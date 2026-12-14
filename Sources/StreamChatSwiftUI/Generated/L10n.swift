@@ -1425,6 +1425,12 @@ internal enum L10n {
           internal static var title: String { L10n.tr("Localizable", "unified-search.section.messages.error.title") }
         }
       }
+      internal enum SeeAll {
+        /// See all, %@
+        internal static func accessibilityLabel(_ p1: Any) -> String {
+          return L10n.tr("Localizable", "unified-search.section.see-all.accessibility-label", String(describing: p1))
+        }
+      }
       internal enum Users {
         /// People
         internal static var title: String { L10n.tr("Localizable", "unified-search.section.users.title") }

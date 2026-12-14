@@ -1170,7 +1170,7 @@ extension ViewFactory {
     // MARK: - Unified Search
 
     public func makeUnifiedSearchUserItem(options: UnifiedSearchUserItemOptions) -> some View {
-        UnifiedSearchUserItem(factory: self, user: options.user)
+        UnifiedSearchUserItem(factory: self, user: options.user, handle: options.handle)
     }
 
     public func makeUnifiedSearchChannelItem(options: UnifiedSearchChannelItemOptions) -> some View {
@@ -1203,6 +1203,18 @@ extension ViewFactory {
         )
     }
 
+    public func makeUnifiedSearchLoadingItem(options: UnifiedSearchLoadingItemOptions) -> some View {
+        UnifiedSearchSkeletonRow(section: options.section)
+    }
+
+    public func makeUnifiedSearchSeeAllTitleView(options: UnifiedSearchSeeAllTitleViewOptions) -> some View {
+        UnifiedSearchSeeAllTitleView(title: options.title, query: options.query)
+    }
+
+    public func makeUnifiedSearchLoadMoreErrorView(options: UnifiedSearchLoadMoreErrorViewOptions) -> some View {
+        UnifiedSearchLoadMoreErrorView(onRetry: options.onRetry)
+    }
+
     public func makeUnifiedSearchNoResultsView(options: UnifiedSearchNoResultsViewOptions) -> some View {
         EmptyContentView(
             image: InjectedValues[\.images].noContent,
@@ -1214,7 +1226,13 @@ extension ViewFactory {
     }
 
     public func makeChannelListUnifiedSearchView(options: ChannelListUnifiedSearchViewOptions) -> some View {
-        ChannelListUnifiedSearchView(factory: self, options: options)
+        UnifiedSearchResultsView(
+            factory: self,
+            searchText: options.searchText,
+            onChannelSelected: options.onChannelSelected,
+            onChannelWillBePushed: options.onChannelWillBePushed,
+            onPushedViewChange: options.onPushedViewChange
+        )
     }
 
     public func makeUnifiedSearchErrorView(options: UnifiedSearchErrorViewOptions) -> some View {

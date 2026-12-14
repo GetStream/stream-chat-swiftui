@@ -324,6 +324,18 @@ import XCTest
         XCTAssertTrue(viewModel.showsSeeAll(for: .channels))
     }
 
+    func test_showsSeeAll_followsTheConfiguredPreviewItemsCount() async {
+        viewModel = makeViewModel(config: UnifiedSearchConfig(previewItemsCount: 5))
+        unifiedSearch.searchResult = .success(
+            .mock(channels: .mock(items: (0..<5).map { _ in .mock(cid: .unique) }))
+        )
+
+        viewModel.searchText = "Mateo"
+        await waitForSearch()
+
+        XCTAssertFalse(viewModel.showsSeeAll(for: .channels))
+    }
+
     func test_showsSeeAll_whenASectionHasMoreResultsToLoad_isTrue() async {
         unifiedSearch.searchResult = .success(
             .mock(channels: .mock(items: [.mock(cid: .unique)], hasMoreItems: true))
@@ -773,6 +785,10 @@ import XCTest
         XCTAssertEqual(viewModel.errorTitle(for: .users), "Couldn't load people")
         XCTAssertEqual(viewModel.errorTitle(for: .channels), "Couldn't load channels")
         XCTAssertEqual(viewModel.errorTitle(for: .messages), "Couldn't load messages")
+    }
+
+    func test_handle_isTheUserIdWithAnAtSign() {
+        XCTAssertEqual(viewModel.handle(for: .mock(id: "leia", name: "Leia Organa")), "@leia")
     }
 
     func test_titles() {

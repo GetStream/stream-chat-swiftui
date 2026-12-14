@@ -11,16 +11,19 @@ import StreamChat
     ///
     /// - Parameters:
     ///   - isUserSearchEnabled: True, if users are searched and listed in the "People" section.
+    ///   - previewItemsCount: The number of results each section shows before "See all".
     ///   - pageSize: The number of results requested when loading more results of a section.
     ///   - matchesChannelMemberNames: True, if channels are also matched by the names of their members.
     ///   - includesMessageChannelMembers: True, if the channel of a message result includes its members.
     public init(
         isUserSearchEnabled: Bool = false,
+        previewItemsCount: Int = 3,
         pageSize: Int = UnifiedSearchQuery.maximumLimit,
         matchesChannelMemberNames: Bool = false,
         includesMessageChannelMembers: Bool = false
     ) {
         self.isUserSearchEnabled = isUserSearchEnabled
+        self.previewItemsCount = previewItemsCount
         self.pageSize = pageSize
         self.matchesChannelMemberNames = matchesChannelMemberNames
         self.includesMessageChannelMembers = includesMessageChannelMembers
@@ -31,7 +34,8 @@ import StreamChat
     /// Users are not requested when disabled, which is the default.
     public var isUserSearchEnabled: Bool
 
-    let previewItemsCount = 3
+    /// The number of results each section shows before "See all". The default is 3.
+    public var previewItemsCount: Int
 
     /// The number of results requested when loading more results of a section. The maximum is
     /// `UnifiedSearchQuery.maximumLimit`.

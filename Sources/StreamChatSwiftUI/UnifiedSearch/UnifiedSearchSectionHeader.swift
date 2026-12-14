@@ -84,7 +84,7 @@ public struct UnifiedSearchSectionHeader: View {
                     .contentShape(Rectangle())
             }
             .padding(.vertical, -tokens.spacingXs)
-            .accessibilityLabel(Text("\(L10n.UnifiedSearch.Section.seeAll), \(title)"))
+            .accessibilityLabel(Text(L10n.UnifiedSearch.Section.SeeAll.accessibilityLabel(title)))
             .accessibilityIdentifier("UnifiedSearchSeeAllButton-\(section.rawValue)")
         }
     }

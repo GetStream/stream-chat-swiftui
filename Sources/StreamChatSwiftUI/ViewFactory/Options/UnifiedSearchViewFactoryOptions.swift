@@ -9,9 +9,12 @@ import SwiftUI
 public final class UnifiedSearchUserItemOptions: Sendable {
     /// The user to display.
     public let user: ChatUser
+    /// The handle shown below the name of the user, from `UnifiedSearchViewModel.handle(for:)`.
+    public let handle: String
 
-    public init(user: ChatUser) {
+    public init(user: ChatUser, handle: String) {
         self.user = user
+        self.handle = handle
     }
 }
 
@@ -80,6 +83,47 @@ public final class UnifiedSearchLoadingViewOptions: Sendable {
         self.sections = sections
         self.titles = titles
         self.itemsCount = itemsCount
+    }
+}
+
+/// Options for creating one placeholder row of a section while its results load.
+///
+/// Used by the default loading view, while a failed section is requested again, and while "See all" loads the next page.
+public final class UnifiedSearchLoadingItemOptions: Sendable {
+    /// The section whose row is loading.
+    public let section: UnifiedSearchEntity
+
+    public init(section: UnifiedSearchEntity) {
+        self.section = section
+    }
+}
+
+/// Options for creating the title of the "See all" list of a section, shown in its navigation bar.
+public final class UnifiedSearchSeeAllTitleViewOptions: Sendable {
+    /// The section which is listed.
+    public let section: UnifiedSearchEntity
+    /// The title of the section.
+    public let title: String
+    /// The searched text.
+    public let query: String
+
+    public init(section: UnifiedSearchEntity, title: String, query: String) {
+        self.section = section
+        self.title = title
+        self.query = query
+    }
+}
+
+/// Options for creating the view shown at the end of the "See all" list when its next page failed to load.
+public final class UnifiedSearchLoadMoreErrorViewOptions: Sendable {
+    /// The section whose next page failed to load.
+    public let section: UnifiedSearchEntity
+    /// Requests the next page again.
+    public let onRetry: @MainActor () -> Void
+
+    public init(section: UnifiedSearchEntity, onRetry: @escaping @MainActor () -> Void) {
+        self.section = section
+        self.onRetry = onRetry
     }
 }
 
