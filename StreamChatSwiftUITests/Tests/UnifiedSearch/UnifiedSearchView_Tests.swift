@@ -273,6 +273,26 @@ import XCTest
         AssertSnapshot(view, variants: [.defaultLight], size: size)
     }
 
+    // MARK: - App Sections
+
+    func test_unifiedSearchView_results_withAppTopSection() async {
+        await search("Mateo", results: .mock(messages: messages(count: 3), users: users, channels: channels))
+
+        let view = UnifiedSearchView(viewFactory: AppSectionsViewFactory(), viewModel: self.viewModel, onCancel: {})
+            .applySize(size)
+
+        AssertSnapshot(view, variants: [.defaultLight], size: size)
+    }
+
+    func test_unifiedSearchView_noResults_withAppTopSection() async {
+        await search("Mateo", results: .mock(messages: .mock(), users: .mock(), channels: .mock()))
+
+        let view = UnifiedSearchView(viewFactory: AppSectionsViewFactory(), viewModel: self.viewModel, onCancel: {})
+            .applySize(size)
+
+        AssertSnapshot(view, variants: [.defaultLight], size: size)
+    }
+
     // MARK: - Helpers
 
     private func makeView() -> some View {
@@ -390,6 +410,37 @@ import XCTest
 
     private func imageURL(_ name: String) -> URL? {
         URL(string: "https://example.com/\(name).png")
+    }
+}
+
+private final class AppSectionsViewFactory: ViewFactory {
+    @Injected(\.chatClient) var chatClient
+    var styles = RegularStyles()
+
+    func makeUnifiedSearchTopSectionsView(options: UnifiedSearchAppSectionsViewOptions) -> some View {
+        AppTasksSection(query: options.query, viewState: options.viewState)
+    }
+}
+
+private struct AppTasksSection: View {
+    @Injected(\.colors) private var colors
+    @Injected(\.fonts) private var fonts
+    @Injected(\.tokens) private var tokens
+
+    let query: String
+    let viewState: UnifiedSearchViewState
+
+    var body: some View {
+        if viewState != .loading {
+            UnifiedSearchSectionHeader(section: "tasks", title: "Tasks", onSeeAll: nil)
+            ForEach(["Plan the farewell for \(query)", "Send the Q4 deck to \(query)"], id: \.self) { task in
+                Text(task)
+                    .font(fonts.body)
+                    .foregroundColor(Color(colors.textPrimary))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(tokens.spacingMd)
+            }
+        }
     }
 }
 

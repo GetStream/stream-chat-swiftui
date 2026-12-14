@@ -187,38 +187,60 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
                 options: UnifiedSearchEmptyQueryViewOptions(sections: viewModel.requestedSections)
             )
         case .loading:
-            factory.makeUnifiedSearchLoadingView(
-                options: UnifiedSearchLoadingViewOptions(
-                    sections: viewModel.requestedSections,
-                    titles: titles(for: viewModel.requestedSections),
-                    itemsCount: viewModel.config.previewItemsCount
+            betweenAppSections {
+                factory.makeUnifiedSearchLoadingView(
+                    options: UnifiedSearchLoadingViewOptions(
+                        sections: viewModel.requestedSections,
+                        titles: titles(for: viewModel.requestedSections),
+                        itemsCount: viewModel.config.previewItemsCount
+                    )
                 )
-            )
+            }
         case .results:
             results
         case .noResults:
-            factory.makeUnifiedSearchNoResultsView(options: UnifiedSearchNoResultsViewOptions(query: viewModel.query))
+            betweenAppSections {
+                factory.makeUnifiedSearchNoResultsView(options: UnifiedSearchNoResultsViewOptions(query: viewModel.query))
+            }
         case .failed:
-            factory.makeUnifiedSearchErrorView(
-                options: UnifiedSearchErrorViewOptions(
-                    sectionErrors: viewModel.sectionErrors,
-                    onRetry: { viewModel.retrySearch() }
+            betweenAppSections {
+                factory.makeUnifiedSearchErrorView(
+                    options: UnifiedSearchErrorViewOptions(
+                        sectionErrors: viewModel.sectionErrors,
+                        onRetry: { viewModel.retrySearch() }
+                    )
                 )
-            )
+            }
         }
     }
 
     private var results: some View {
         ScrollView {
             LazyVStack(spacing: 0) {
+                factory.makeUnifiedSearchTopSectionsView(options: appSectionsOptions)
                 ForEach(viewModel.sections, id: \.self) { section in
                     sectionView(section)
                 }
+                factory.makeUnifiedSearchBottomSectionsView(options: appSectionsOptions)
             }
         }
         .modifier(UnifiedSearchKeyboardDismissModifier())
         .onDisappear { selection.cancelTask() }
         .accessibilityIdentifier("UnifiedSearchResultsList")
+    }
+
+    private var appSectionsOptions: UnifiedSearchAppSectionsViewOptions {
+        UnifiedSearchAppSectionsViewOptions(query: viewModel.requestedText, viewState: viewModel.viewState)
+    }
+
+    // The state view keeps the whole height, so the app sections only take the space they need.
+    private func betweenAppSections<StateView: View>(@ViewBuilder _ stateView: () -> StateView) -> some View {
+        VStack(spacing: 0) {
+            factory.makeUnifiedSearchTopSectionsView(options: appSectionsOptions)
+            stateView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            factory.makeUnifiedSearchBottomSectionsView(options: appSectionsOptions)
+        }
     }
 
     private func sectionView(_ section: UnifiedSearchEntity) -> some View {

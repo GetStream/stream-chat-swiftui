@@ -91,7 +91,7 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     private var isCappingSearchText = false
     private var didRejectSearchText = false
     private var loadMoreWithoutNewItemsCount = [UnifiedSearchEntity: Int]()
-    private var requestedText = ""
+    private(set) var requestedText = ""
     private var cancellables = Set<AnyCancellable>()
 
     /// Creates the view model.

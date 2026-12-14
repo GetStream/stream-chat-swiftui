@@ -307,3 +307,19 @@ public final class ChannelListUnifiedSearchViewOptions: Sendable {
         self.onPushedViewChange = onPushedViewChange
     }
 }
+
+/// Options for creating the sections an app adds above or below the built-in sections of the unified search.
+///
+/// The SDK does not search the content of these sections. The app searches its own content for `query` and shows it
+/// in any state except `.emptyQuery`.
+public final class UnifiedSearchAppSectionsViewOptions: Sendable {
+    /// The searched text, without leading and trailing whitespace. While loading, the text whose results are loading.
+    public let query: String
+    /// The state of the built-in sections.
+    public let viewState: UnifiedSearchViewState
+
+    public init(query: String, viewState: UnifiedSearchViewState) {
+        self.query = query
+        self.viewState = viewState
+    }
+}

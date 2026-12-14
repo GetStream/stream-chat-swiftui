@@ -1190,6 +1190,14 @@ extension ViewFactory {
         UnifiedSearchSectionHeader(section: options.section, title: options.title, onSeeAll: options.onSeeAll)
     }
 
+    public func makeUnifiedSearchTopSectionsView(options: UnifiedSearchAppSectionsViewOptions) -> some View {
+        EmptyView()
+    }
+
+    public func makeUnifiedSearchBottomSectionsView(options: UnifiedSearchAppSectionsViewOptions) -> some View {
+        EmptyView()
+    }
+
     public func makeUnifiedSearchEmptyQueryView(options: UnifiedSearchEmptyQueryViewOptions) -> some View {
         EmptyContentView(
             image: InjectedValues[\.images].noContent,

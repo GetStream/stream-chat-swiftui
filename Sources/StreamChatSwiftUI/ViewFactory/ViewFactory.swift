@@ -744,6 +744,22 @@ import SwiftUI
     /// - Parameter options: the options for creating the header, with the title and what opens the full list.
     func makeUnifiedSearchSectionHeader(options: UnifiedSearchSectionHeaderOptions) -> UnifiedSearchSectionHeaderType
 
+    associatedtype UnifiedSearchTopSectionsViewType: View
+    /// Creates the sections an app adds above the built-in sections of the unified search.
+    ///
+    /// Shown with the results, and above the loading, no results and error views. Nothing is shown by default.
+    /// - Parameter options: the options for creating the sections, with the searched text and the state of the search.
+    func makeUnifiedSearchTopSectionsView(options: UnifiedSearchAppSectionsViewOptions) -> UnifiedSearchTopSectionsViewType
+
+    associatedtype UnifiedSearchBottomSectionsViewType: View
+    /// Creates the sections an app adds below the built-in sections of the unified search.
+    ///
+    /// Shown with the results, and below the loading, no results and error views. Nothing is shown by default.
+    /// - Parameter options: the options for creating the sections, with the searched text and the state of the search.
+    func makeUnifiedSearchBottomSectionsView(
+        options: UnifiedSearchAppSectionsViewOptions
+    ) -> UnifiedSearchBottomSectionsViewType
+
     associatedtype UnifiedSearchEmptyQueryViewType: View
     /// Creates the view shown by the unified search before anything is typed.
     /// - Parameter options: the options for creating the view.
