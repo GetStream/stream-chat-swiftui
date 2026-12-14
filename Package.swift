@@ -16,7 +16,7 @@ let package = Package(
         )
     ],
     dependencies: [
-        .package(url: "https://github.com/GetStream/stream-chat-swift.git", branch: "gif-renderer-display-link")
+        .package(url: "https://github.com/GetStream/stream-chat-swift.git", revision: "a5b247239134c282e209cf746d7514fe606a9f5b")
     ],
     targets: [
         .target(
