@@ -8,6 +8,8 @@ import SwiftUI
 ///
 /// The snack bar automatically triggers `onDismiss` after `duration` seconds, or after at least 5 seconds while
 /// VoiceOver is running. Tapping the action also triggers it.
+///
+/// Without a `duration`, it stays 5 seconds, or 8 seconds when it has an action, which gives time to read it and reach the button.
 public struct SnackBarView: View {
     @Injected(\.colors) private var colors
     @Injected(\.fonts) private var fonts
@@ -28,14 +30,14 @@ public struct SnackBarView: View {
         text: String,
         icon: UIImage? = nil,
         showsSpinner: Bool = false,
-        duration: TimeInterval = 3,
+        duration: TimeInterval? = nil,
         onDismiss: (() -> Void)? = nil,
         action: SnackBarAction? = nil
     ) {
         self.text = text
         self.icon = icon
         self.showsSpinner = showsSpinner
-        self.duration = duration
+        self.duration = duration ?? (action == nil ? 5 : 8)
         self.onDismiss = onDismiss
         self.action = action
     }
@@ -55,7 +57,7 @@ public struct SnackBarView: View {
             .padding(.leading, -tokens.spacingXxs)
             .accessibilityHidden(true)
             Text(text)
-                .font(fonts.body)
+                .font(fonts.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.vertical, tokens.spacingSm)
             if let action {
@@ -120,6 +122,7 @@ extension View {
     /// Presents a floating snack bar above this view.
     ///
     /// The snack bar auto-dismisses after `duration` seconds.
+    /// Without a `duration`, it stays 5 seconds, or 8 seconds when it has an action.
     /// - Parameters:
     ///   - text: A binding to the text. Set to a non-nil value to show;
     ///     the modifier resets it to `nil` when the snack bar dismisses.
@@ -132,7 +135,7 @@ extension View {
         text: Binding<String?>,
         icon: UIImage? = nil,
         showsSpinner: Bool = false,
-        duration: TimeInterval = 3,
+        duration: TimeInterval? = nil,
         action: SnackBarAction? = nil,
         bottomOffset: CGFloat = 0
     ) -> some View {
