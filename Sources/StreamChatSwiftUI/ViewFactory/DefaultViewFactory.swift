@@ -1235,6 +1235,7 @@ extension ViewFactory {
             factory: self,
             searchText: options.searchText,
             onChannelSelected: options.onChannelSelected,
+            onUserSelected: options.onUserSelected,
             onChannelWillBePushed: options.onChannelWillBePushed,
             onPushedViewChange: options.onPushedViewChange
         )
@@ -1261,7 +1262,11 @@ extension ViewFactory {
     }
 
     public func makeUnifiedSearchUserDestination(options: UnifiedSearchUserDestinationOptions) -> some View {
-        UnifiedSearchUserDestinationView(factory: self, channelController: options.channelController)
+        UnifiedSearchUserDestinationView(
+            factory: self,
+            channelController: options.channelController,
+            isInSplitView: options.isInSplitView
+        )
     }
 
     // MARK: - Deprecated

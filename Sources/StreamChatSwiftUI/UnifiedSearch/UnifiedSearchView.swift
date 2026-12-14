@@ -73,6 +73,8 @@ public struct UnifiedSearchResultsView<Factory: ViewFactory>: View {
     ///   is created when `nil`.
     ///   - onChannelSelected: Opens a channel outside of the search, for example in the detail column of a split view.
     ///   When `nil`, the search pushes the channel on the navigation stack.
+    ///   - onUserSelected: Opens a user outside of the search, for example in the detail column of a split view.
+    ///   When `nil`, the search pushes the destination of the user on the navigation stack.
     ///   - onChannelWillBePushed: Called before the search pushes a channel on the navigation stack.
     ///   - onPushedViewChange: Called when the search starts or stops showing a pushed view, with `true` when one is shown.
     public init(
@@ -80,6 +82,7 @@ public struct UnifiedSearchResultsView<Factory: ViewFactory>: View {
         searchText: String,
         viewModel: @autoclosure @escaping () -> UnifiedSearchViewModel? = nil,
         onChannelSelected: (@MainActor (ChannelSelectionInfo) -> Void)? = nil,
+        onUserSelected: (@MainActor (UnifiedSearchUserDestinationOptions) -> Void)? = nil,
         onChannelWillBePushed: (@MainActor (ChannelSelectionInfo) -> Void)? = nil,
         onPushedViewChange: (@MainActor (Bool) -> Void)? = nil
     ) {
@@ -87,6 +90,7 @@ public struct UnifiedSearchResultsView<Factory: ViewFactory>: View {
         self.searchText = searchText
         navigation = UnifiedSearchNavigationHandlers(
             onChannelSelected: onChannelSelected,
+            onUserSelected: onUserSelected,
             onWillPushChannel: onChannelWillBePushed,
             onPushedChange: onPushedViewChange
         )
@@ -109,6 +113,8 @@ public struct UnifiedSearchResultsView<Factory: ViewFactory>: View {
 struct UnifiedSearchNavigationHandlers {
     // Opens the channel instead of pushing it, for example in the detail column of a split view.
     var onChannelSelected: (@MainActor (ChannelSelectionInfo) -> Void)?
+    // Opens the user instead of pushing its destination.
+    var onUserSelected: (@MainActor (UnifiedSearchUserDestinationOptions) -> Void)?
     // Called before the search pushes a channel.
     var onWillPushChannel: (@MainActor (ChannelSelectionInfo) -> Void)?
     // Called when the search starts or stops showing a pushed view.
@@ -387,17 +393,16 @@ struct UnifiedSearchSectionRows<Factory: ViewFactory>: View {
                 ForEach(limited(viewModel.users?.items ?? []), id: \.id) { user in
                     row(identifier: "UnifiedSearchUserItem") {
                         guard viewModel.canSelect(user) else { return }
-                        if navigation.onChannelSelected != nil {
-                            showWhenLoaded { await viewModel.channelSelectionInfo(for: user) }
-                            return
-                        }
                         selection.cancelTask()
-                        selection.userNavigation.show(
-                            UnifiedSearchUserSelection(
-                                user: user,
-                                channelController: viewModel.directMessageChannelController(for: user)
-                            )
+                        let destination = UnifiedSearchUserDestinationOptions(
+                            user: user,
+                            channelController: viewModel.directMessageChannelController(for: user)
                         )
+                        if let onUserSelected = navigation.onUserSelected {
+                            onUserSelected(destination)
+                        } else {
+                            selection.userNavigation.show(destination)
+                        }
                     } content: {
                         factory.makeUnifiedSearchUserItem(
                             options: UnifiedSearchUserItemOptions(user: user, handle: viewModel.handle(for: user))
@@ -568,10 +573,11 @@ struct UnifiedSearchUserDestinationView<Factory: ViewFactory>: View {
 
     let factory: Factory
     let channelController: ChatChannelController?
+    var isInSplitView = false
 
     var body: some View {
         if let channelController {
-            ChatChannelView(viewFactory: factory, channelController: channelController)
+            ChatChannelView(viewFactory: factory, channelController: channelController, isInSplitView: isInSplitView)
         } else {
             EmptyContentView(
                 image: images.noContent,
@@ -584,11 +590,6 @@ struct UnifiedSearchUserDestinationView<Factory: ViewFactory>: View {
     }
 }
 
-struct UnifiedSearchUserSelection {
-    let user: ChatUser
-    let channelController: ChatChannelController?
-}
-
 // What the rows of a list opened, and the task loading the channel of the last selected row.
 struct UnifiedSearchSelection {
     enum Opening {
@@ -597,7 +598,7 @@ struct UnifiedSearchSelection {
     }
 
     var channelNavigation = UnifiedSearchNavigationState<ChannelSelectionInfo>()
-    var userNavigation = UnifiedSearchNavigationState<UnifiedSearchUserSelection>()
+    var userNavigation = UnifiedSearchNavigationState<UnifiedSearchUserDestinationOptions>()
     var task: Task<Void, Never>?
     var opening: Opening?
 
@@ -703,15 +704,8 @@ struct UnifiedSearchDestinationsModifier<Factory: ViewFactory>: ViewModifier {
                 }
             )
             .background(
-                UnifiedSearchNavigationLink(state: $selection.userNavigation) { userSelection in
-                    LazyView(
-                        factory.makeUnifiedSearchUserDestination(
-                            options: UnifiedSearchUserDestinationOptions(
-                                user: userSelection.user,
-                                channelController: userSelection.channelController
-                            )
-                        )
-                    )
+                UnifiedSearchNavigationLink(state: $selection.userNavigation) { destination in
+                    LazyView(factory.makeUnifiedSearchUserDestination(options: destination))
                 }
             )
     }

@@ -63,6 +63,9 @@ import UIKit
             hideTabBar = newValue != nil
             if newValue != nil {
                 shouldPreselectChannel = false
+                if unifiedSearchSelectedUser != nil {
+                    unifiedSearchSelectedUser = nil
+                }
             }
             if selectedChannel != nil && newValue == nil {
                 // pop happened, apply the queued changes.
@@ -147,6 +150,8 @@ import UIKit
     @Published public var loadingSearchResults = false
     @Published public var searchResults = [ChannelSelectionInfo]()
     @Published var hideTabBar = false
+    // The user opened from the unified search in the detail column of the split view, in place of a channel.
+    @Published var unifiedSearchSelectedUser: UnifiedSearchUserDestinationOptions?
     @Published public var searchText = "" {
         didSet {
             if searchText != oldValue {

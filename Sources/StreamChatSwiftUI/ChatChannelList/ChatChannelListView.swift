@@ -221,7 +221,9 @@ public struct ChatChannelListView<Factory: ViewFactory>: View {
     @ViewBuilder
     private func splitViewDetail() -> some View {
         NavigationStack {
-            if let selectedChannel = viewModel.selectedChannel {
+            if let selectedUser = viewModel.unifiedSearchSelectedUser {
+                viewFactory.makeUnifiedSearchUserDestination(options: selectedUser)
+            } else if let selectedChannel = viewModel.selectedChannel {
                 splitViewChannelDestination(selectedChannel)
             } else {
                 viewFactory.makeMessageListBackground(
@@ -230,7 +232,14 @@ public struct ChatChannelListView<Factory: ViewFactory>: View {
                 .accessibilityIdentifier("ChatChannelListSplitDetailPlaceholder")
             }
         }
-        .id(viewModel.selectedChannel?.id)
+        .id(splitViewDetailId)
+    }
+
+    private var splitViewDetailId: String? {
+        if let selectedUser = viewModel.unifiedSearchSelectedUser {
+            return "user-\(selectedUser.user.id)"
+        }
+        return viewModel.selectedChannel?.id
     }
 }
 
@@ -279,13 +288,22 @@ public struct ChatChannelListContentView<Factory: ViewFactory>: View {
         }
     }
 
-    // In a split view the channel opens in the detail column. Otherwise the search pushes it,
+    // In a split view the channel or the user opens in the detail column. Otherwise the search pushes it,
     // and the tab bar is hidden while a pushed view is shown, like when a channel is opened from the list.
     private var unifiedSearchOptions: ChannelListUnifiedSearchViewOptions {
         if channelDestination == nil {
             return ChannelListUnifiedSearchViewOptions(
                 searchText: viewModel.searchText,
-                onChannelSelected: { [weak viewModel] in viewModel?.selectedChannel = $0 }
+                onChannelSelected: { [weak viewModel] in viewModel?.selectedChannel = $0 },
+                onUserSelected: { [weak viewModel] destination in
+                    guard let viewModel else { return }
+                    viewModel.selectedChannel = nil
+                    viewModel.unifiedSearchSelectedUser = UnifiedSearchUserDestinationOptions(
+                        user: destination.user,
+                        channelController: destination.channelController,
+                        isInSplitView: true
+                    )
+                }
             )
         }
         return ChannelListUnifiedSearchViewOptions(

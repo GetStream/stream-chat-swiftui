@@ -175,15 +175,23 @@ public final class UnifiedSearchSectionErrorViewOptions: Sendable {
 }
 
 /// Options for creating the view opened when a user is selected in the unified search.
+///
+/// The default view is the direct message channel with the user. Return your own view, such as the profile of the user,
+/// to open it instead.
 public final class UnifiedSearchUserDestinationOptions: Sendable {
     /// The selected user.
     public let user: ChatUser
     /// The controller of the direct message channel with the user, `nil` when it can't be created.
+    ///
+    /// The channel is created when the controller is synchronized, if it does not exist yet.
     public let channelController: ChatChannelController?
+    /// True, if the view is shown in the detail column of a split view.
+    public let isInSplitView: Bool
 
-    public init(user: ChatUser, channelController: ChatChannelController?) {
+    public init(user: ChatUser, channelController: ChatChannelController?, isInSplitView: Bool = false) {
         self.user = user
         self.channelController = channelController
+        self.isInSplitView = isInSplitView
     }
 }
 
@@ -194,6 +202,9 @@ public final class ChannelListUnifiedSearchViewOptions: Sendable {
     /// Opens a channel outside of the search, for example in the detail column of a split view.
     /// When `nil`, the search pushes the channel on the navigation stack.
     public let onChannelSelected: (@MainActor (ChannelSelectionInfo) -> Void)?
+    /// Opens a user outside of the search, for example in the detail column of a split view.
+    /// When `nil`, the search pushes the destination of the user on the navigation stack.
+    public let onUserSelected: (@MainActor (UnifiedSearchUserDestinationOptions) -> Void)?
     /// Called before the search pushes a channel on the navigation stack.
     public let onChannelWillBePushed: (@MainActor (ChannelSelectionInfo) -> Void)?
     /// Called when the search starts or stops showing a pushed view, with `true` when one is shown.
@@ -202,11 +213,13 @@ public final class ChannelListUnifiedSearchViewOptions: Sendable {
     public init(
         searchText: String,
         onChannelSelected: (@MainActor (ChannelSelectionInfo) -> Void)? = nil,
+        onUserSelected: (@MainActor (UnifiedSearchUserDestinationOptions) -> Void)? = nil,
         onChannelWillBePushed: (@MainActor (ChannelSelectionInfo) -> Void)? = nil,
         onPushedViewChange: (@MainActor (Bool) -> Void)? = nil
     ) {
         self.searchText = searchText
         self.onChannelSelected = onChannelSelected
+        self.onUserSelected = onUserSelected
         self.onChannelWillBePushed = onChannelWillBePushed
         self.onPushedViewChange = onPushedViewChange
     }
