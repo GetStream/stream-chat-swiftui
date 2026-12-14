@@ -428,7 +428,7 @@ private final class TopSectionViewFactory: ViewFactory {
     @Injected(\.chatClient) var chatClient
     var styles = RegularStyles()
 
-    func makeUnifiedSearchTopSectionsView(options: UnifiedSearchResultsViewOptions) -> some View {
+    func makeUnifiedSearchTopSectionsView(options: UnifiedSearchExtraSectionsViewOptions) -> some View {
         TasksSection(query: options.query, viewModel: options.viewModel)
     }
 }
@@ -436,7 +436,7 @@ private final class TopSectionViewFactory: ViewFactory {
 @MainActor private final class TasksSearchViewModel: UnifiedSearchViewModel {
     @Published var tasks: [String] = []
 
-    override var hasResults: Bool { !tasks.isEmpty }
+    override var hasExtraSectionResults: Bool { !tasks.isEmpty }
 }
 
 private struct TasksSection: View {

@@ -172,8 +172,8 @@ import XCTest
     }
 
     func test_screenState_whenHasResults_showsTheList() async {
-        let viewModel = ResultsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
-        viewModel.showsResults = true
+        let viewModel = ExtraSectionsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.showsExtraSectionResults = true
         self.viewModel = viewModel
         let gate = Gate()
         unifiedSearch.searchHandler = { _ in
@@ -196,8 +196,8 @@ import XCTest
     }
 
     func test_screenState_whenHasResultsAndTheRequestFails_showsTheList() async {
-        let viewModel = ResultsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
-        viewModel.showsResults = true
+        let viewModel = ExtraSectionsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.showsExtraSectionResults = true
         self.viewModel = viewModel
         unifiedSearch.searchResult = .failure(ClientError("Offline"))
 
@@ -210,8 +210,8 @@ import XCTest
     }
 
     func test_screenState_whenLoadingResults_keepsTheLoadingScreenAfterAnEmptyResult() async {
-        let viewModel = ResultsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
-        viewModel.loadingResults = true
+        let viewModel = ExtraSectionsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.loadingExtraSections = true
         self.viewModel = viewModel
         unifiedSearch.searchResult = .success(.mock(messages: .mock(), channels: .mock()))
 
@@ -224,8 +224,8 @@ import XCTest
     }
 
     func test_screenState_whenLoadingResults_keepsTheLoadingScreenAfterAFailure() async {
-        let viewModel = ResultsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
-        viewModel.loadingResults = true
+        let viewModel = ExtraSectionsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.loadingExtraSections = true
         self.viewModel = viewModel
         unifiedSearch.searchResult = .failure(ClientError("Offline"))
 
@@ -238,8 +238,8 @@ import XCTest
     }
 
     func test_screenState_whenTheBuiltInSectionsHaveResults_showsTheListWhileLoadingResults() async {
-        let viewModel = ResultsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
-        viewModel.loadingResults = true
+        let viewModel = ExtraSectionsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.loadingExtraSections = true
         self.viewModel = viewModel
         unifiedSearch.searchResult = .success(.mock(channels: .mock(items: [.mock(cid: .unique)])))
 
@@ -252,9 +252,9 @@ import XCTest
     }
 
     func test_screenState_whenTheQueryIsEmpty_ignoresTheExtraSections() {
-        let viewModel = ResultsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
-        viewModel.showsResults = true
-        viewModel.loadingResults = true
+        let viewModel = ExtraSectionsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.showsExtraSectionResults = true
+        viewModel.loadingExtraSections = true
 
         XCTAssertTrue(viewModel.isEmptyQuery)
         XCTAssertFalse(viewModel.isLoading)
@@ -931,12 +931,12 @@ import XCTest
     }
 }
 
-@MainActor private final class ResultsUnifiedSearchViewModel: UnifiedSearchViewModel {
-    var showsResults = false
-    var loadingResults = false
+@MainActor private final class ExtraSectionsUnifiedSearchViewModel: UnifiedSearchViewModel {
+    var showsExtraSectionResults = false
+    var loadingExtraSections = false
 
-    override var hasResults: Bool { showsResults }
-    override var isLoadingResults: Bool { loadingResults }
+    override var hasExtraSectionResults: Bool { showsExtraSectionResults }
+    override var isLoadingExtraSections: Bool { loadingExtraSections }
 }
 
 private actor Counter {

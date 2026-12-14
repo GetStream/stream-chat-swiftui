@@ -10,7 +10,7 @@ import UIKit
 /// The state of the built-in sections of the unified search.
 ///
 /// The screen reads `UnifiedSearchViewModel.isEmptyQuery`, `isLoading`, `isFailed` and `isEmpty`, which combine this
-/// state with `hasResults` and `isLoadingResults`.
+/// state with `hasExtraSectionResults` and `isLoadingExtraSections`.
 public enum UnifiedSearchViewState: Equatable, Sendable {
     /// The search field is empty.
     case emptyQuery
@@ -62,7 +62,7 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     /// The state of the built-in sections.
     ///
     /// The screen reads `isEmptyQuery`, `isLoading`, `isFailed` and `isEmpty`, which combine this state with
-    /// `hasResults` and `isLoadingResults`.
+    /// `hasExtraSectionResults` and `isLoadingExtraSections`.
     @Published public private(set) var viewState = UnifiedSearchViewState.emptyQuery
 
     /// The text the shown results, or the lack of them, belong to.
@@ -70,33 +70,33 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
 
     /// True when the search field is empty.
     ///
-    /// `hasResults` and `isLoadingResults` are ignored, so an empty field stays the empty-query screen.
+    /// `hasExtraSectionResults` and `isLoadingExtraSections` are ignored, so an empty field stays the empty-query screen.
     public var isEmptyQuery: Bool {
         viewState == .emptyQuery
     }
 
     /// True when nothing is ready to show yet.
     ///
-    /// True while the built-in request is in flight, and while `isLoadingResults` is true, unless `hasResults` is true or
+    /// True while the built-in request is in flight, and while `isLoadingExtraSections` is true, unless `hasExtraSectionResults` is true or
     /// the built-in sections already have something to show. The loading screen stays up when the built-in sections come
     /// back empty or failed while the top or bottom sections are still loading, so the no-results and error screens do
     /// not flash.
     public var isLoading: Bool {
         guard !isEmptyQuery else { return false }
-        if hasResults || viewState == .results { return false }
-        if isLoadingResults { return true }
+        if hasExtraSectionResults || viewState == .results { return false }
+        if isLoadingExtraSections { return true }
         return viewState == .loading
     }
 
     /// True when the built-in request failed and the top and bottom sections have nothing to show.
     public var isFailed: Bool {
-        guard !isEmptyQuery, !isLoading, !hasResults else { return false }
+        guard !isEmptyQuery, !isLoading, !hasExtraSectionResults else { return false }
         return viewState == .failed
     }
 
     /// True when the built-in sections and the top and bottom sections have nothing to show.
     public var isEmpty: Bool {
-        guard !isEmptyQuery, !isLoading, !isFailed, !hasResults else { return false }
+        guard !isEmptyQuery, !isLoading, !isFailed, !hasExtraSectionResults else { return false }
         return viewState == .noResults
     }
 
@@ -106,13 +106,13 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     /// results list when those sections have rows even if the built-in sections are empty, still loading, or failed.
     /// Load the rows from `search()`, which runs for each new search text, and update the published property before
     /// `search()` returns.
-    open var hasResults: Bool { false }
+    open var hasExtraSectionResults: Bool { false }
 
     /// True when the sections above or below the built-in sections are still loading.
     ///
     /// The default is false. Override it in a subclass and back it with a `@Published` property. While this is true and
-    /// `hasResults` is false, the loading screen stays up after the built-in sections come back empty or failed.
-    open var isLoadingResults: Bool { false }
+    /// `hasExtraSectionResults` is false, the loading screen stays up after the built-in sections come back empty or failed.
+    open var isLoadingExtraSections: Bool { false }
 
     /// The users section, `nil` when users were not requested.
     @Published public private(set) var users: UnifiedSearchSection<ChatUser>?

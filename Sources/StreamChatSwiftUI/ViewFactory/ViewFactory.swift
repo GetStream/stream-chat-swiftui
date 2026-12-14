@@ -747,10 +747,10 @@ import SwiftUI
     associatedtype UnifiedSearchTopSectionsViewType: View
     /// Creates the sections shown above the built-in sections of the unified search.
     ///
-    /// Shown inside the results list. Nothing is shown by default. The list is on screen when `hasResults` is true,
+    /// Shown inside the results list. Nothing is shown by default. The list is on screen when `hasExtraSectionResults` is true,
     /// including when the built-in sections are empty, still loading, or failed.
     /// - Parameter options: the options for creating the sections, with the searched text and the view model.
-    func makeUnifiedSearchTopSectionsView(options: UnifiedSearchResultsViewOptions) -> UnifiedSearchTopSectionsViewType
+    func makeUnifiedSearchTopSectionsView(options: UnifiedSearchExtraSectionsViewOptions) -> UnifiedSearchTopSectionsViewType
 
     associatedtype UnifiedSearchBottomSectionsViewType: View
     /// Creates the sections shown below the built-in sections of the unified search.
@@ -758,7 +758,7 @@ import SwiftUI
     /// Shown inside the results list. Nothing is shown by default.
     /// - Parameter options: the options for creating the sections, with the searched text and the view model.
     func makeUnifiedSearchBottomSectionsView(
-        options: UnifiedSearchResultsViewOptions
+        options: UnifiedSearchExtraSectionsViewOptions
     ) -> UnifiedSearchBottomSectionsViewType
 
     associatedtype UnifiedSearchEmptyQueryViewType: View

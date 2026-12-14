@@ -208,7 +208,7 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
     }
 
     private var results: some View {
-        let options = resultsOptions
+        let options = extraSectionsOptions
         return ScrollView {
             LazyVStack(spacing: 0) {
                 factory.makeUnifiedSearchTopSectionsView(options: options)
@@ -227,8 +227,8 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
         .accessibilityIdentifier("UnifiedSearchResultsList")
     }
 
-    private var resultsOptions: UnifiedSearchResultsViewOptions {
-        UnifiedSearchResultsViewOptions(
+    private var extraSectionsOptions: UnifiedSearchExtraSectionsViewOptions {
+        UnifiedSearchExtraSectionsViewOptions(
             query: viewModel.requestedText,
             viewModel: viewModel,
             onChannelSelected: navigation.onChannelSelected,
@@ -237,7 +237,7 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
         )
     }
 
-    // The list is already on screen because `hasResults` is true, while this built-in section has not returned.
+    // The list is already on screen because `hasExtraSectionResults` is true, while this built-in section has not returned.
     private func loadingSection(_ section: UnifiedSearchEntity) -> some View {
         Group {
             factory.makeUnifiedSearchSectionHeader(
