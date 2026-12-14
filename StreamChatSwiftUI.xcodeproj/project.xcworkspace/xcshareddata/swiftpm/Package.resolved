@@ -25,7 +25,7 @@
       "location" : "https://github.com/GetStream/stream-chat-swift.git",
       "state" : {
         "branch" : "gif-renderer-display-link",
-        "revision" : "d9e681c065928d19effaface2f46d78b64ae4bce"
+        "revision" : "f56d0a5fd3be29b122a0b4591c98600d16575ba8"
       }
     },
     {
