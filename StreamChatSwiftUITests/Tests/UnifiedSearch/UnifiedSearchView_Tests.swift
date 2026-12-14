@@ -290,6 +290,15 @@ import XCTest
         AssertSnapshot(makeTasksView(tasksViewModel), variants: [.defaultLight], size: size)
     }
 
+    func test_unifiedSearchView_topSection_whenTheRequestFailed() async {
+        let tasksViewModel = makeTasksViewModel()
+        unifiedSearch.searchResult = .failure(ClientError("Offline"))
+        viewModel.searchText = "Mateo"
+        await waitUntil(viewModel.$viewState) { $0 == .failed }
+
+        AssertSnapshot(makeTasksView(tasksViewModel), variants: [.defaultLight], size: size)
+    }
+
     // MARK: - Channel List
 
     func test_unifiedSearchResultsView_results() async {

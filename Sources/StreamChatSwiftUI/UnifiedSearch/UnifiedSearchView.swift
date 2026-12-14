@@ -212,6 +212,16 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
         return ScrollView {
             LazyVStack(spacing: 0) {
                 factory.makeUnifiedSearchTopSectionsView(options: options)
+                if viewModel.viewState == .failed && viewModel.sections.isEmpty {
+                    // The extra sections keep the list on screen, so the failed request is told here.
+                    UnifiedSearchSectionErrorView(
+                        title: L10n.UnifiedSearch.Error.title,
+                        message: L10n.UnifiedSearch.Error.message,
+                        retryAccessibilityIdentifier: "UnifiedSearchRetryButton",
+                        onRetry: { viewModel.retrySearch() }
+                    )
+                    .accessibilityIdentifier("UnifiedSearchRequestErrorView")
+                }
                 ForEach(viewModel.requestedSections, id: \.self) { section in
                     // The controller keeps the results of the previous text until the new ones arrive.
                     if viewModel.viewState == .loading {
