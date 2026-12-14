@@ -276,6 +276,20 @@ import XCTest
         AssertSnapshot(makeTasksView(tasksViewModel), variants: [.defaultLight], size: size)
     }
 
+    func test_unifiedSearchView_topSection_whileTheNextSearchLoads() async {
+        let tasksViewModel = makeTasksViewModel()
+        await search("Mateo", results: .mock(messages: messages(count: 3), users: users, channels: channels))
+        let pendingGate = pendingGate
+        unifiedSearch.searchHandler = { _ in
+            await pendingGate.wait()
+            return .mock()
+        }
+
+        viewModel.searchText = "Mateo R"
+
+        AssertSnapshot(makeTasksView(tasksViewModel), variants: [.defaultLight], size: size)
+    }
+
     // MARK: - Channel List
 
     func test_unifiedSearchResultsView_results() async {

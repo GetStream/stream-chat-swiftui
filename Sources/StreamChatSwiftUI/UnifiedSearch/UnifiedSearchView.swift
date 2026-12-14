@@ -213,10 +213,11 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
             LazyVStack(spacing: 0) {
                 factory.makeUnifiedSearchTopSectionsView(options: options)
                 ForEach(viewModel.requestedSections, id: \.self) { section in
-                    if viewModel.sections.contains(section) {
-                        sectionView(section)
-                    } else if viewModel.viewState == .loading {
+                    // The controller keeps the results of the previous text until the new ones arrive.
+                    if viewModel.viewState == .loading {
                         loadingSection(section)
+                    } else if viewModel.sections.contains(section) {
+                        sectionView(section)
                     }
                 }
                 factory.makeUnifiedSearchBottomSectionsView(options: options)
@@ -237,7 +238,7 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
         )
     }
 
-    // The list is already on screen because `hasExtraSectionResults` is true, while this built-in section has not returned.
+    // The list is already on screen because `hasExtraSectionResults` is true, while the built-in sections load.
     private func loadingSection(_ section: UnifiedSearchEntity) -> some View {
         Group {
             factory.makeUnifiedSearchSectionHeader(
