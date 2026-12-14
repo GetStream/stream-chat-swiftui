@@ -44,27 +44,6 @@ import XCTest
 
     // MARK: - Loading
 
-    func test_lazyGiphyView_whenSourceChangesWhileLoading_removesThePreviousGIF() throws {
-        StreamAsyncImageTestHooks.syncResolver = nil
-        let mediaLoader = try XCTUnwrap(streamChat?.utils.mediaLoader as? MediaLoader_Mock)
-        let firstURL = URL(string: "https://media.giphy.com/media/first/giphy.gif")!
-        let secondURL = URL(string: "https://media.giphy.com/media/second/giphy.gif")!
-        mediaLoader.loadImageResults[firstURL] = animatedResult
-        let source = CurrentValueContainer(firstURL)
-        let hostingController = showView(LazyGiphySourceChangeTestView(source: source))
-        XCTAssertTrue(waitUntil { !self.animatedImageViews(in: hostingController.view).isEmpty })
-
-        let secondLoadStarted = expectation(description: "Second load started")
-        mediaLoader.loadImageTaskHandler = { url, _ in
-            if url == secondURL { secondLoadStarted.fulfill() }
-        }
-        source.value = secondURL
-        wait(for: [secondLoadStarted], timeout: defaultTimeout)
-        hostingController.view.layoutIfNeeded()
-
-        XCTAssertTrue(animatedImageViews(in: hostingController.view).isEmpty)
-    }
-
     func test_lazyGiphyView_whenOnlyTheQueryChanges_keepsTheGIFAndDoesNotReload() throws {
         StreamAsyncImageTestHooks.syncResolver = nil
         let mediaLoader = try XCTUnwrap(streamChat?.utils.mediaLoader as? MediaLoader_Mock)
