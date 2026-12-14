@@ -63,7 +63,9 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     ///
     /// The screen reads `isEmptyQuery`, `isLoading`, `isFailed` and `isEmpty`, which combine this state with
     /// `hasExtraSectionResults` and `isLoadingExtraSections`.
-    @Published public private(set) var viewState = UnifiedSearchViewState.emptyQuery
+    @Published public private(set) var viewState = UnifiedSearchViewState.emptyQuery {
+        didSet { updateScreenState() }
+    }
 
     /// The text the shown results, or the lack of them, belong to.
     @Published public private(set) var query = ""
@@ -71,48 +73,39 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     /// True when the search field is empty.
     ///
     /// `hasExtraSectionResults` and `isLoadingExtraSections` are ignored, so an empty field stays the empty-query screen.
-    public var isEmptyQuery: Bool {
-        viewState == .emptyQuery
-    }
+    @Published public private(set) var isEmptyQuery = true
 
     /// True when nothing is ready to show yet.
     ///
-    /// True while the built-in request is in flight, and while `isLoadingExtraSections` is true, unless `hasExtraSectionResults` is true or
-    /// the built-in sections already have something to show. The loading screen stays up when the built-in sections come
-    /// back empty or failed while the top or bottom sections are still loading, so the no-results and error screens do
-    /// not flash.
-    public var isLoading: Bool {
-        guard !isEmptyQuery else { return false }
-        if hasExtraSectionResults || viewState == .results { return false }
-        if isLoadingExtraSections { return true }
-        return viewState == .loading
-    }
+    /// True while the built-in request is in flight, and while `isLoadingExtraSections` is true, unless
+    /// `hasExtraSectionResults` is true or the built-in sections already have something to show. The loading screen
+    /// stays up when the built-in sections come back empty or failed while the extra sections are still loading, so the
+    /// no-results and error screens do not flash.
+    @Published public private(set) var isLoading = false
 
-    /// True when the built-in request failed and the top and bottom sections have nothing to show.
-    public var isFailed: Bool {
-        guard !isEmptyQuery, !isLoading, !hasExtraSectionResults else { return false }
-        return viewState == .failed
-    }
+    /// True when the built-in request failed and the extra sections have nothing to show.
+    @Published public private(set) var isFailed = false
 
-    /// True when the built-in sections and the top and bottom sections have nothing to show.
-    public var isEmpty: Bool {
-        guard !isEmptyQuery, !isLoading, !isFailed, !hasExtraSectionResults else { return false }
-        return viewState == .noResults
-    }
+    /// True when the built-in sections and the extra sections have nothing to show.
+    @Published public private(set) var isEmpty = false
 
     /// True when the sections above or below the built-in sections have rows for the current search.
     ///
-    /// The default is false. Override it in a subclass and back it with a `@Published` property, so the screen shows the
-    /// results list when those sections have rows even if the built-in sections are empty, still loading, or failed.
-    /// Load the rows from `search()`, which runs for each new search text, and update the published property before
-    /// `search()` returns.
-    open var hasExtraSectionResults: Bool { false }
+    /// When true, the screen shows the results list even if the built-in sections are empty, still loading, or failed.
+    /// `search()` sets it to false for each new search, so set it after calling `super.search()` in a subclass, or
+    /// when the rows of the extra sections arrive.
+    @Published public var hasExtraSectionResults = false {
+        didSet { updateScreenState() }
+    }
 
     /// True when the sections above or below the built-in sections are still loading.
     ///
-    /// The default is false. Override it in a subclass and back it with a `@Published` property. While this is true and
-    /// `hasExtraSectionResults` is false, the loading screen stays up after the built-in sections come back empty or failed.
-    open var isLoadingExtraSections: Bool { false }
+    /// While this is true and `hasExtraSectionResults` is false, the loading screen stays up after the built-in sections
+    /// come back empty or failed. `search()` sets it to false for each new search, so set it after calling
+    /// `super.search()` in a subclass.
+    @Published public var isLoadingExtraSections = false {
+        didSet { updateScreenState() }
+    }
 
     /// The users section, `nil` when users were not requested.
     @Published public private(set) var users: UnifiedSearchSection<ChatUser>?
@@ -257,7 +250,10 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     /// Searches for the current search text.
     ///
     /// Called when the search text changes. The search is debounced by `ChatUnifiedSearchController`.
+    /// It sets `hasExtraSectionResults` and `isLoadingExtraSections` to false first.
     open func search() {
+        hasExtraSectionResults = false
+        isLoadingExtraSections = false
         searchRequestId += 1
         let requestId = searchRequestId
         let text = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -446,6 +442,19 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
         }
         loadMoreWithoutNewItemsCount[section] = count + 1
         loadMore(section)
+    }
+
+    private func updateScreenState() {
+        let isEmptyQuery = viewState == .emptyQuery
+        let showsResults = hasExtraSectionResults || viewState == .results
+        let isLoading = !isEmptyQuery && !showsResults && (isLoadingExtraSections || viewState == .loading)
+        let isSettled = !isEmptyQuery && !isLoading && !showsResults
+        let isFailed = isSettled && viewState == .failed
+        let isEmpty = isSettled && viewState == .noResults
+        if self.isEmptyQuery != isEmptyQuery { self.isEmptyQuery = isEmptyQuery }
+        if self.isLoading != isLoading { self.isLoading = isLoading }
+        if self.isFailed != isFailed { self.isFailed = isFailed }
+        if self.isEmpty != isEmpty { self.isEmpty = isEmpty }
     }
 
     private func updateResultsState() {

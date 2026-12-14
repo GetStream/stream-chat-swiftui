@@ -436,7 +436,10 @@ private final class TopSectionViewFactory: ViewFactory {
 @MainActor private final class TasksSearchViewModel: UnifiedSearchViewModel {
     @Published var tasks: [String] = []
 
-    override var hasExtraSectionResults: Bool { !tasks.isEmpty }
+    override func search() {
+        super.search()
+        hasExtraSectionResults = !tasks.isEmpty
+    }
 }
 
 private struct TasksSection: View {

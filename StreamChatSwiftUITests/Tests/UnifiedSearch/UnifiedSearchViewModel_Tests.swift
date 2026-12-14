@@ -252,14 +252,42 @@ import XCTest
     }
 
     func test_screenState_whenTheQueryIsEmpty_ignoresTheExtraSections() {
-        let viewModel = ExtraSectionsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
-        viewModel.showsExtraSectionResults = true
-        viewModel.loadingExtraSections = true
+        viewModel.hasExtraSectionResults = true
+        viewModel.isLoadingExtraSections = true
 
         XCTAssertTrue(viewModel.isEmptyQuery)
         XCTAssertFalse(viewModel.isLoading)
         XCTAssertFalse(viewModel.isEmpty)
         XCTAssertFalse(viewModel.isFailed)
+    }
+
+    func test_screenState_whenTheExtraSectionsChange_isPublished() async {
+        unifiedSearch.searchResult = .success(.mock(messages: .mock(), channels: .mock()))
+        viewModel.searchText = "Mateo"
+        await waitForSearch()
+        XCTAssertTrue(viewModel.isEmpty)
+        var published = [Bool]()
+        let cancellable = viewModel.$isEmpty.dropFirst().sink { published.append($0) }
+
+        viewModel.hasExtraSectionResults = true
+
+        XCTAssertEqual(published, [false])
+        XCTAssertFalse(viewModel.isEmpty)
+        cancellable.cancel()
+    }
+
+    func test_search_resetsTheExtraSections() async {
+        viewModel.hasExtraSectionResults = true
+        viewModel.isLoadingExtraSections = true
+        unifiedSearch.searchResult = .success(.mock(messages: .mock(), channels: .mock()))
+
+        viewModel.searchText = "Mateo"
+
+        XCTAssertFalse(viewModel.hasExtraSectionResults)
+        XCTAssertFalse(viewModel.isLoadingExtraSections)
+        XCTAssertTrue(viewModel.isLoading)
+        await waitForSearch()
+        XCTAssertTrue(viewModel.isEmpty)
     }
 
     func test_search_whenNoSectionHasResults_showsNoResults() async {
@@ -935,8 +963,11 @@ import XCTest
     var showsExtraSectionResults = false
     var loadingExtraSections = false
 
-    override var hasExtraSectionResults: Bool { showsExtraSectionResults }
-    override var isLoadingExtraSections: Bool { loadingExtraSections }
+    override func search() {
+        super.search()
+        hasExtraSectionResults = showsExtraSectionResults
+        isLoadingExtraSections = loadingExtraSections
+    }
 }
 
 private actor Counter {
