@@ -83,6 +83,38 @@ import XCTest
         AssertSnapshot(makeView(), variants: [.defaultLight], size: size)
     }
 
+    func test_unifiedSearchView_results_whenChannelIsDirectChatAndMessageIsSystemMessage() async {
+        let currentUser: ChatChannelMember = .mock(id: chatClient.currentUserId!, name: "Leia Organa")
+        let mateo: ChatChannelMember = .mock(id: "mateo", name: "Mateo Alvarez", imageURL: imageURL("vader"), isOnline: true)
+        let directChat = ChatChannel.mock(
+            cid: ChannelId(type: .messaging, id: "!members-mateo"),
+            name: "Mateo Alvarez",
+            lastActiveMembers: [currentUser, mateo],
+            memberCount: 2
+        )
+        let farewell = channel(name: "Mateo's Farewell", memberCount: 12)
+        let systemMessage = UnifiedSearchMessageResult.mock(
+            message: .mock(
+                id: "message-system",
+                cid: farewell.cid,
+                text: "Mateo Alvarez joined the channel",
+                type: .system,
+                author: mateo,
+                createdAt: Date(timeIntervalSince1970: 2)
+            ),
+            channel: farewell
+        )
+        await search(
+            "Mateo",
+            results: .mock(
+                messages: .mock(items: messages(count: 2).items + [systemMessage]),
+                channels: .mock(items: [farewell, directChat])
+            )
+        )
+
+        AssertSnapshot(makeView(), variants: [.defaultLight, .defaultDark], size: size)
+    }
+
     func test_unifiedSearchView_results_accessibilityExtraExtraExtraLarge() async {
         await search("Mateo", results: .mock(messages: messages(count: 3, hasMoreItems: true), channels: channels))
 
@@ -137,6 +169,39 @@ import XCTest
         AssertSnapshot(makeView(), size: size)
     }
 
+    // MARK: - Opening
+
+    func test_unifiedSearchView_results_whenTheChannelOfAResultFailsToLoad() async {
+        await search("Mateo", results: .mock(messages: messages(count: 3), users: users, channels: channels))
+        var selection = UnifiedSearchSelection()
+        selection.opening = .failed(retry: {})
+
+        AssertSnapshot(makeView(opening: selection), variants: [.defaultLight, .defaultDark], size: size)
+    }
+
+    func test_selectionOpeningText_isTheOneOfTheOpeningState() {
+        var selection = UnifiedSearchSelection()
+        XCTAssertNil(selection.openingText)
+
+        selection.opening = .loading
+        XCTAssertEqual(selection.openingText, "Opening…")
+
+        selection.opening = .failed(retry: {})
+        XCTAssertEqual(selection.openingText, "Couldn't open")
+
+        selection.openingText = nil
+        XCTAssertNil(selection.opening)
+    }
+
+    func test_selectionCancelTask_hidesTheOpeningState() {
+        var selection = UnifiedSearchSelection()
+        selection.opening = .loading
+
+        selection.cancelTask()
+
+        XCTAssertNil(selection.opening)
+    }
+
     // MARK: - See All
 
     func test_unifiedSearchSectionListView_messages_loadingMore() async {
@@ -150,20 +215,21 @@ import XCTest
         AssertSnapshot(makeSectionListView(.messages), size: size)
     }
 
+    // Each appearance is its own test, since the list hides its snack bar when it disappears.
     func test_unifiedSearchSectionListView_messages_loadMoreFailed() async {
-        unifiedSearch.loadMoreResult = .failure(UnifiedSearchSectionError(code: .backendTimeout, message: "Timeout"))
-        await search("Mateo", results: .mock(messages: messages(count: 3, hasMoreItems: true)))
-        viewModel.loadMore(.messages)
-        await waitUntil(viewModel.$loadingMoreSections) { !$0.contains(.messages) }
+        await failToLoadMoreMessages()
 
-        AssertSnapshot(makeSectionListView(.messages), variants: [.defaultLight, .defaultDark], size: size)
+        AssertSnapshot(makeSectionListView(.messages), variants: [.defaultLight], size: size)
+    }
+
+    func test_unifiedSearchSectionListView_messages_loadMoreFailed_dark() async {
+        await failToLoadMoreMessages()
+
+        AssertSnapshot(makeSectionListView(.messages), variants: [.defaultDark], size: size)
     }
 
     func test_unifiedSearchSectionListView_messages_loadMoreFailed_afterTheSnackBarHides() async {
-        unifiedSearch.loadMoreResult = .failure(UnifiedSearchSectionError(code: .backendTimeout, message: "Timeout"))
-        await search("Mateo", results: .mock(messages: messages(count: 3, hasMoreItems: true)))
-        viewModel.loadMore(.messages)
-        await waitUntil(viewModel.$loadingMoreSections) { !$0.contains(.messages) }
+        await failToLoadMoreMessages()
         viewModel.snackBarText = nil
 
         AssertSnapshot(makeSectionListView(.messages), variants: [.defaultLight, .defaultDark], size: size)
@@ -204,6 +270,13 @@ import XCTest
             .applySize(size)
     }
 
+    // The snack bar is shown over the results the way the results show it, since the selection is the view's own state.
+    private func makeView(opening selection: UnifiedSearchSelection) -> some View {
+        UnifiedSearchView(viewModel: self.viewModel, onCancel: {})
+            .modifier(UnifiedSearchOpeningSnackBarModifier(selection: .constant(selection), bottomOffset: 16))
+            .applySize(size)
+    }
+
     private func makeSectionListView(_ section: UnifiedSearchEntity) -> some View {
         NavigationContainerView(embedInNavigationView: true) {
             UnifiedSearchSectionListView(factory: DefaultViewFactory.shared, viewModel: self.viewModel, section: section)
@@ -219,6 +292,13 @@ import XCTest
         let cancellable = publisher.first(where: isExpected).sink { _ in expectation.fulfill() }
         await fulfillment(of: [expectation], timeout: defaultTimeout)
         cancellable.cancel()
+    }
+
+    private func failToLoadMoreMessages() async {
+        unifiedSearch.loadMoreResult = .failure(UnifiedSearchSectionError(code: .backendTimeout, message: "Timeout"))
+        await search("Mateo", results: .mock(messages: messages(count: 3, hasMoreItems: true)))
+        viewModel.loadMore(.messages)
+        await waitUntil(viewModel.$loadingMoreSections) { !$0.contains(.messages) }
     }
 
     private func search(_ text: String, results: UnifiedSearchResults) async {

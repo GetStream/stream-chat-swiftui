@@ -144,6 +144,7 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .modifier(UnifiedSearchOpeningSnackBarModifier(selection: $selection, bottomOffset: tokens.spacingMd))
         .background(Color(colors.backgroundCoreApp).ignoresSafeArea())
         .background(
             UnifiedSearchNavigationLink(state: $sectionNavigation, isDetailLink: false) { section in
@@ -309,15 +310,24 @@ struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
             }
             .padding(.bottom, hiddenTabBarBottomInset)
         }
-        .onDisappear { selection.cancelTask() }
+        .onDisappear {
+            selection.cancelTask()
+            viewModel.snackBarText = nil
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // The snack bar of this list only tells that its next page failed. Its button stays while it hides,
+        // which starts as soon as the button loads the page again.
         .snackBar(
             text: $viewModel.snackBarText,
             icon: images.snackBarError,
-            action: viewModel.failedLoadMoreSections.contains(section)
-                ? SnackBarAction(title: L10n.UnifiedSearch.Error.retry) { viewModel.loadMore(section) }
-                : nil,
+            action: SnackBarAction(title: L10n.UnifiedSearch.Error.retry) { viewModel.loadMore(section) },
             bottomOffset: tokens.spacingMd + hiddenTabBarBottomInset
+        )
+        .modifier(
+            UnifiedSearchOpeningSnackBarModifier(
+                selection: $selection,
+                bottomOffset: tokens.spacingMd + hiddenTabBarBottomInset
+            )
         )
         // A hidden tab bar still takes its space from the safe area, so the list ignores it and keeps the window's own inset.
         .ignoresSafeArea(.container, edges: hiddenTabBarBottomInset > 0 ? .bottom : [])
@@ -440,8 +450,16 @@ struct UnifiedSearchSectionRows<Factory: ViewFactory>: View {
     // The channel is shown once loaded, unless another row was selected or the list went away meanwhile.
     private func showWhenLoaded(_ loadInfo: @escaping @MainActor () async -> ChannelSelectionInfo?) {
         selection.cancelTask()
+        viewModel.snackBarText = nil
+        selection.opening = .loading
         selection.task = Task {
-            guard let info = await loadInfo(), !Task.isCancelled else { return }
+            let info = await loadInfo()
+            guard !Task.isCancelled else { return }
+            guard let info else {
+                selection.opening = .failed(retry: { showWhenLoaded(loadInfo) })
+                return
+            }
+            selection.opening = nil
             show(info)
         }
     }
@@ -538,13 +556,63 @@ struct UnifiedSearchUserSelection {
 
 // What the rows of a list opened, and the task loading the channel of the last selected row.
 struct UnifiedSearchSelection {
+    enum Opening {
+        case loading
+        case failed(retry: @MainActor () -> Void)
+    }
+
     var channelNavigation = UnifiedSearchNavigationState<ChannelSelectionInfo>()
     var userNavigation = UnifiedSearchNavigationState<UnifiedSearchUserSelection>()
     var task: Task<Void, Never>?
+    var opening: Opening?
+
+    var openingText: String? {
+        get {
+            switch opening {
+            case .loading: L10n.UnifiedSearch.Open.loading
+            case .failed: L10n.UnifiedSearch.Open.error
+            case nil: nil
+            }
+        }
+        set {
+            guard newValue == nil else { return }
+            opening = nil
+        }
+    }
 
     mutating func cancelTask() {
         task?.cancel()
         task = nil
+        opening = nil
+    }
+}
+
+// Shows that the channel of the selected row is loading, or that it failed to load.
+struct UnifiedSearchOpeningSnackBarModifier: ViewModifier {
+    @Injected(\.images) private var images
+
+    @Binding var selection: UnifiedSearchSelection
+    let bottomOffset: CGFloat
+
+    func body(content: Content) -> some View {
+        content.snackBar(
+            text: $selection.openingText,
+            icon: images.snackBarError,
+            showsSpinner: isLoading,
+            duration: isLoading ? .infinity : nil,
+            action: retryAction,
+            bottomOffset: bottomOffset
+        )
+    }
+
+    private var isLoading: Bool {
+        if case .loading = selection.opening { return true }
+        return false
+    }
+
+    private var retryAction: SnackBarAction? {
+        guard case let .failed(retry) = selection.opening else { return nil }
+        return SnackBarAction(title: L10n.UnifiedSearch.Error.retry, action: retry)
     }
 }
 

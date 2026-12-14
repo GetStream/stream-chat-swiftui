@@ -1353,6 +1353,8 @@ internal enum L10n {
 
   internal enum UnifiedSearch {
     internal enum Channel {
+      /// Direct message
+      internal static var directMessage: String { L10n.tr("Localizable", "unified-search.channel.direct-message") }
       /// Plural format key: "%#@members@"
       internal static func members(_ p1: Int) -> String {
         return L10n.tr("Localizable", "unified-search.channel.members", p1)
@@ -1389,6 +1391,12 @@ internal enum L10n {
       internal static func title(_ p1: Any) -> String {
         return L10n.tr("Localizable", "unified-search.no-results.title", String(describing: p1))
       }
+    }
+    internal enum Open {
+      /// Couldn't open
+      internal static var error: String { L10n.tr("Localizable", "unified-search.open.error") }
+      /// Opening…
+      internal static var loading: String { L10n.tr("Localizable", "unified-search.open.loading") }
     }
     internal enum SearchBar {
       /// Clear search

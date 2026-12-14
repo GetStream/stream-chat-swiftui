@@ -735,6 +735,25 @@ import XCTest
         XCTAssertEqual(info?.searchType, .channels)
     }
 
+    func test_channelSelectionInfo_forAUser_whenTheChannelFailsToLoad_returnsNil() async throws {
+        let channelController = ChatChannelController_Mock.mock(
+            channelQuery: .init(cid: .unique),
+            channelListQuery: nil,
+            client: chatClient
+        )
+        let viewModel = DirectMessageViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.directMessageController = channelController
+
+        let selection = Task { await viewModel.channelSelectionInfo(for: .mock(id: "mateo")) }
+        for _ in 0..<500 where channelController.synchronize_callCount == 0 {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        channelController.synchronize_completion?(ClientError("Offline"))
+        let info = await selection.value
+
+        XCTAssertNil(info)
+    }
+
     func test_channelSelectionInfo_forTheCurrentUser_returnsNil() async {
         let info = await viewModel.channelSelectionInfo(for: .mock(id: chatClient.currentUserId!))
 

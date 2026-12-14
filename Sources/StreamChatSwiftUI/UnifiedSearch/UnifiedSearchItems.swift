@@ -86,15 +86,14 @@ public struct UnifiedSearchChannelItem<Factory: ViewFactory>: View {
             factory.makeChannelAvatarView(
                 options: ChannelAvatarViewOptions(
                     channel: channel,
-                    size: AvatarSize.extraLarge,
-                    showsIndicator: false
+                    size: AvatarSize.extraLarge
                 )
             )
             VStack(alignment: .leading, spacing: tokens.spacingXxs) {
                 Text(channelName)
                     .font(fonts.headline)
                     .foregroundColor(Color(colors.textPrimary))
-                Text(L10n.UnifiedSearch.Channel.members(channel.memberCount))
+                Text(subtitle)
                     .font(fonts.subheadline)
                     .foregroundColor(Color(colors.textSecondary))
             }
@@ -104,6 +103,10 @@ public struct UnifiedSearchChannelItem<Factory: ViewFactory>: View {
         .padding(.all, tokens.spacingMd)
         .overlay(UnifiedSearchDivider(), alignment: .bottom)
         .accessibilityElement(children: .combine)
+    }
+
+    private var subtitle: String {
+        channel.isOneToOneChat ? L10n.UnifiedSearch.Channel.directMessage : L10n.UnifiedSearch.Channel.members(channel.memberCount)
     }
 }
 
@@ -138,21 +141,15 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
 
     public var body: some View {
         HStack(spacing: tokens.spacingMd) {
-            factory.makeUserAvatarView(
-                options: UserAvatarViewOptions(
-                    user: message.author,
-                    size: AvatarSize.extraLarge,
-                    showsIndicator: false
-                )
-            )
+            avatar
             VStack(alignment: .leading, spacing: tokens.spacingXxs) {
                 if sizeCategory.isAccessibilityCategory {
-                    authorText
+                    nameText
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
                     HStack(spacing: tokens.spacingMd) {
-                        (usesLargeTextLayout ? authorText : titleText)
+                        (usesLargeTextLayout ? nameText : titleText)
                             .lineLimit(1)
                         Spacer(minLength: 0)
                         timestampText
@@ -182,8 +179,37 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
         messageResult.message
     }
 
-    private var authorName: String {
-        utils.chatUserNamer.name(forUser: message.author) ?? message.author.id
+    // A system message has no sender to show, so like in the channel list, its row shows its channel instead.
+    private var systemMessageChannel: ChatChannel? {
+        guard message.type == .system else { return nil }
+        return messageResult.channel
+    }
+
+    @ViewBuilder private var avatar: some View {
+        if let systemMessageChannel {
+            factory.makeChannelAvatarView(
+                options: ChannelAvatarViewOptions(
+                    channel: systemMessageChannel,
+                    size: AvatarSize.extraLarge,
+                    showsIndicator: false
+                )
+            )
+        } else {
+            factory.makeUserAvatarView(
+                options: UserAvatarViewOptions(
+                    user: message.author,
+                    size: AvatarSize.extraLarge,
+                    showsIndicator: false
+                )
+            )
+        }
+    }
+
+    private var name: String {
+        if let systemMessageChannel, let channelName = formattedName(of: systemMessageChannel) {
+            return channelName
+        }
+        return utils.chatUserNamer.name(forUser: message.author) ?? message.author.id
     }
 
     // At large text sizes the channel moves below the sender and the message wraps, so less is truncated.
@@ -199,15 +225,15 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
             .lineLimit(1)
     }
 
-    private var authorText: Text {
-        Text(authorName)
+    private var nameText: Text {
+        Text(name)
             .font(fonts.headline)
             .foregroundColor(Color(colors.textPrimary))
     }
 
     private var titleText: Text {
-        guard let channelName else { return authorText }
-        return authorText + channelText(" · \(channelName)")
+        guard let channelName else { return nameText }
+        return nameText + channelText(" · \(channelName)")
     }
 
     private func channelText(_ text: String) -> Text {
@@ -216,10 +242,13 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
             .foregroundColor(Color(colors.textSecondary))
     }
 
-    // A message from a one to one chat shows only its sender. Such a chat is a DM, or an unnamed channel of two people.
+    // A message from a one to one chat shows only its sender.
     private var channelName: String? {
-        guard let channel = messageResult.channel,
-              !(channel.memberCount <= 2 && (channel.isDirectMessageChannel || (channel.name ?? "").isEmpty)) else { return nil }
+        guard systemMessageChannel == nil, let channel = messageResult.channel, !channel.isOneToOneChat else { return nil }
+        return formattedName(of: channel)
+    }
+
+    private func formattedName(of channel: ChatChannel) -> String? {
         let name = utils.channelNameFormatter.format(channel: channel, forCurrentUserId: chatClient.currentUserId)
         guard let name, !name.isEmpty else { return nil }
         return name
@@ -229,6 +258,13 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
         // The row renders a single line, so cap long messages before highlighting to avoid large `Text` trees.
         let previewText = String(message.text.prefix(UnifiedSearchMetrics.maximumMessagePreviewLength))
         return UnifiedSearchTextHighlighter.highlightedText(of: previewText, matching: query)
+    }
+}
+
+extension ChatChannel {
+    // A DM, or an unnamed channel of two people.
+    var isOneToOneChat: Bool {
+        memberCount <= 2 && (isDirectMessageChannel || (name ?? "").isEmpty)
     }
 }
 
