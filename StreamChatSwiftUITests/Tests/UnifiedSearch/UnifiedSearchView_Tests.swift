@@ -260,16 +260,16 @@ import XCTest
         AssertSnapshot(makeSectionListView(.channels), variants: [.defaultLight], size: size)
     }
 
-    // MARK: - App Sections
+    // MARK: - Extra Sections
 
-    func test_unifiedSearchView_results_withAppTopSection() async {
+    func test_unifiedSearchView_results_withTopSection() async {
         let tasksViewModel = makeTasksViewModel()
         await search("Mateo", results: .mock(messages: messages(count: 3), users: users, channels: channels))
 
         AssertSnapshot(makeTasksView(tasksViewModel), variants: [.defaultLight], size: size)
     }
 
-    func test_unifiedSearchView_appTopSection_whenTheBuiltInSectionsAreEmpty() async {
+    func test_unifiedSearchView_topSection_whenTheBuiltInSectionsAreEmpty() async {
         let tasksViewModel = makeTasksViewModel()
         await search("Mateo", results: .mock(messages: .mock(), users: .mock(), channels: .mock()))
 
@@ -302,7 +302,7 @@ import XCTest
     }
 
     private func makeTasksView(_ viewModel: TasksSearchViewModel) -> some View {
-        UnifiedSearchView(viewFactory: AppSectionsViewFactory(), viewModel: viewModel, onCancel: {})
+        UnifiedSearchView(viewFactory: TopSectionViewFactory(), viewModel: viewModel, onCancel: {})
             .applySize(size)
     }
 
@@ -424,22 +424,22 @@ import XCTest
     }
 }
 
-private final class AppSectionsViewFactory: ViewFactory {
+private final class TopSectionViewFactory: ViewFactory {
     @Injected(\.chatClient) var chatClient
     var styles = RegularStyles()
 
-    func makeUnifiedSearchTopSectionsView(options: UnifiedSearchAppSectionsViewOptions) -> some View {
-        AppTasksSection(query: options.query, viewModel: options.viewModel)
+    func makeUnifiedSearchTopSectionsView(options: UnifiedSearchResultsViewOptions) -> some View {
+        TasksSection(query: options.query, viewModel: options.viewModel)
     }
 }
 
 @MainActor private final class TasksSearchViewModel: UnifiedSearchViewModel {
     @Published var tasks: [String] = []
 
-    override var hasAppResults: Bool { !tasks.isEmpty }
+    override var hasResults: Bool { !tasks.isEmpty }
 }
 
-private struct AppTasksSection: View {
+private struct TasksSection: View {
     @Injected(\.colors) private var colors
     @Injected(\.fonts) private var fonts
     @Injected(\.tokens) private var tokens

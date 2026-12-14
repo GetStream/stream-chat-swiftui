@@ -171,9 +171,9 @@ import XCTest
         XCTAssertFalse(viewModel.isEmpty)
     }
 
-    func test_screenState_whenTheAppHasResults_showsTheList() async {
-        let viewModel = AppContentUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
-        viewModel.appResults = true
+    func test_screenState_whenHasResults_showsTheList() async {
+        let viewModel = ResultsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.showsResults = true
         self.viewModel = viewModel
         let gate = Gate()
         unifiedSearch.searchHandler = { _ in
@@ -195,9 +195,9 @@ import XCTest
         XCTAssertFalse(viewModel.isFailed)
     }
 
-    func test_screenState_whenTheAppHasResultsAndTheRequestFails_showsTheList() async {
-        let viewModel = AppContentUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
-        viewModel.appResults = true
+    func test_screenState_whenHasResultsAndTheRequestFails_showsTheList() async {
+        let viewModel = ResultsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.showsResults = true
         self.viewModel = viewModel
         unifiedSearch.searchResult = .failure(ClientError("Offline"))
 
@@ -209,9 +209,9 @@ import XCTest
         XCTAssertFalse(viewModel.isLoading)
     }
 
-    func test_screenState_whenTheAppIsLoading_keepsTheLoadingScreenAfterAnEmptyResult() async {
-        let viewModel = AppContentUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
-        viewModel.appLoading = true
+    func test_screenState_whenLoadingResults_keepsTheLoadingScreenAfterAnEmptyResult() async {
+        let viewModel = ResultsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.loadingResults = true
         self.viewModel = viewModel
         unifiedSearch.searchResult = .success(.mock(messages: .mock(), channels: .mock()))
 
@@ -223,9 +223,9 @@ import XCTest
         XCTAssertFalse(viewModel.isEmpty)
     }
 
-    func test_screenState_whenTheAppIsLoading_keepsTheLoadingScreenAfterAFailure() async {
-        let viewModel = AppContentUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
-        viewModel.appLoading = true
+    func test_screenState_whenLoadingResults_keepsTheLoadingScreenAfterAFailure() async {
+        let viewModel = ResultsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.loadingResults = true
         self.viewModel = viewModel
         unifiedSearch.searchResult = .failure(ClientError("Offline"))
 
@@ -237,9 +237,9 @@ import XCTest
         XCTAssertFalse(viewModel.isFailed)
     }
 
-    func test_screenState_whenTheBuiltInSectionsHaveResults_showsTheListWhileTheAppIsLoading() async {
-        let viewModel = AppContentUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
-        viewModel.appLoading = true
+    func test_screenState_whenTheBuiltInSectionsHaveResults_showsTheListWhileLoadingResults() async {
+        let viewModel = ResultsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.loadingResults = true
         self.viewModel = viewModel
         unifiedSearch.searchResult = .success(.mock(channels: .mock(items: [.mock(cid: .unique)])))
 
@@ -251,10 +251,10 @@ import XCTest
         XCTAssertEqual(viewModel.viewState, .results)
     }
 
-    func test_screenState_whenTheQueryIsEmpty_ignoresTheApp() {
-        let viewModel = AppContentUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
-        viewModel.appResults = true
-        viewModel.appLoading = true
+    func test_screenState_whenTheQueryIsEmpty_ignoresTheExtraSections() {
+        let viewModel = ResultsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.showsResults = true
+        viewModel.loadingResults = true
 
         XCTAssertTrue(viewModel.isEmptyQuery)
         XCTAssertFalse(viewModel.isLoading)
@@ -931,12 +931,12 @@ import XCTest
     }
 }
 
-@MainActor private final class AppContentUnifiedSearchViewModel: UnifiedSearchViewModel {
-    var appResults = false
-    var appLoading = false
+@MainActor private final class ResultsUnifiedSearchViewModel: UnifiedSearchViewModel {
+    var showsResults = false
+    var loadingResults = false
 
-    override var hasAppResults: Bool { appResults }
-    override var isAppLoading: Bool { appLoading }
+    override var hasResults: Bool { showsResults }
+    override var isLoadingResults: Bool { loadingResults }
 }
 
 private actor Counter {

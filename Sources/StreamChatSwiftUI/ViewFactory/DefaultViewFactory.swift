@@ -1190,11 +1190,11 @@ extension ViewFactory {
         UnifiedSearchSectionHeader(section: options.section, title: options.title, onSeeAll: options.onSeeAll)
     }
 
-    public func makeUnifiedSearchTopSectionsView(options: UnifiedSearchAppSectionsViewOptions) -> some View {
+    public func makeUnifiedSearchTopSectionsView(options: UnifiedSearchResultsViewOptions) -> some View {
         EmptyView()
     }
 
-    public func makeUnifiedSearchBottomSectionsView(options: UnifiedSearchAppSectionsViewOptions) -> some View {
+    public func makeUnifiedSearchBottomSectionsView(options: UnifiedSearchResultsViewOptions) -> some View {
         EmptyView()
     }
 

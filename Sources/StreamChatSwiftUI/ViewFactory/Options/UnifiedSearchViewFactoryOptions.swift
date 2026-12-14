@@ -308,11 +308,11 @@ public final class ChannelListUnifiedSearchViewOptions: Sendable {
     }
 }
 
-/// Options for creating the sections an app adds above or below the built-in sections of the unified search.
+/// Options for the sections shown above or below the built-in sections of the unified search.
 ///
-/// The SDK does not search the content of these sections. The app searches its own content for `query` and draws it
-/// here. The slots are inside the results list, which is shown when the app has rows or a built-in section does.
-public final class UnifiedSearchAppSectionsViewOptions: Sendable {
+/// The SDK does not search the content of these sections. Search `query` and draw the rows here. The slots are inside
+/// the results list, which is shown when `hasResults` is true or a built-in section has rows.
+public final class UnifiedSearchResultsViewOptions: Sendable {
     /// The searched text, without leading and trailing whitespace.
     ///
     /// This is the text whose built-in results are loading or shown.
