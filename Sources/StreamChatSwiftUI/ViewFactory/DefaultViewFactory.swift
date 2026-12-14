@@ -1178,7 +1178,12 @@ extension ViewFactory {
     }
 
     public func makeUnifiedSearchMessageItem(options: UnifiedSearchMessageItemOptions) -> some View {
-        UnifiedSearchMessageItem(factory: self, messageResult: options.messageResult, query: options.query)
+        UnifiedSearchMessageItem(
+            factory: self,
+            messageResult: options.messageResult,
+            query: options.query,
+            channelName: options.channelName
+        )
     }
 
     public func makeUnifiedSearchSectionHeader(options: UnifiedSearchSectionHeaderOptions) -> some View {

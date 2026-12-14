@@ -109,7 +109,6 @@ public struct UnifiedSearchChannelItem<Factory: ViewFactory>: View {
 /// The row of a message in the unified search.
 public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
     @Environment(\.sizeCategory) private var sizeCategory
-    @Injected(\.chatClient) private var chatClient
     @Injected(\.colors) private var colors
     @Injected(\.fonts) private var fonts
     @Injected(\.tokens) private var tokens
@@ -118,6 +117,7 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
     private let factory: Factory
     private let messageResult: UnifiedSearchMessageResult
     private let query: String
+    private let formattedChannelName: String?
 
     /// Creates the row of a message.
     ///
@@ -125,14 +125,17 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
     ///   - factory: The view factory used for creating the avatar.
     ///   - messageResult: The message to display.
     ///   - query: The searched text, which is emphasized in the text of the message.
+    ///   - channelName: The name of the channel of the message, `nil` when the channel is not known.
     public init(
         factory: Factory = DefaultViewFactory.shared,
         messageResult: UnifiedSearchMessageResult,
-        query: String
+        query: String,
+        channelName: String?
     ) {
         self.factory = factory
         self.messageResult = messageResult
         self.query = query
+        formattedChannelName = channelName?.isEmpty == false ? channelName : nil
     }
 
     public var body: some View {
@@ -202,8 +205,8 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
     }
 
     private var name: String {
-        if let systemMessageChannel, let channelName = formattedName(of: systemMessageChannel) {
-            return channelName
+        if systemMessageChannel != nil, let formattedChannelName {
+            return formattedChannelName
         }
         return utils.chatUserNamer.name(forUser: message.author) ?? message.author.id
     }
@@ -240,14 +243,8 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
 
     // A message from a one to one chat shows only its sender.
     private var channelName: String? {
-        guard systemMessageChannel == nil, let channel = messageResult.channel, !channel.isOneToOneChat else { return nil }
-        return formattedName(of: channel)
-    }
-
-    private func formattedName(of channel: ChatChannel) -> String? {
-        let name = utils.channelNameFormatter.format(channel: channel, forCurrentUserId: chatClient.currentUserId)
-        guard let name, !name.isEmpty else { return nil }
-        return name
+        guard systemMessageChannel == nil, messageResult.channel?.isOneToOneChat == false else { return nil }
+        return formattedChannelName
     }
 
     private var highlightedText: Text {

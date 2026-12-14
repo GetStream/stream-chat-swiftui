@@ -549,12 +549,7 @@ import SwiftUI
     }
 
     func directMessageChannelController(for participant: ParticipantInfo) -> ChatChannelController? {
-        guard let currentUserId = chatClient.currentUserId else { return nil }
-        return try? chatClient.channelController(
-            createDirectMessageChannelWith: [currentUserId, participant.id],
-            team: channel.team,
-            extraData: [:]
-        )
+        chatClient.directMessageChannelController(with: participant.id, team: channel.team)
     }
 
     public func muteAction(

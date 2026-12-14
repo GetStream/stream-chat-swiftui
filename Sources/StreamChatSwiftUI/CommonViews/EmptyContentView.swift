@@ -57,10 +57,6 @@ struct EmptyContentView: View {
         .frame(maxWidth: .infinity)
         .background(Color(colors.backgroundCoreApp))
     }
-
-    private var bottomButtonPadding: CGFloat {
-        bottomSafeArea + 40
-    }
 }
 
 struct EmptyContentAction {

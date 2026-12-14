@@ -37,10 +37,13 @@ public final class UnifiedSearchMessageItemOptions: Sendable {
     public let messageResult: UnifiedSearchMessageResult
     /// The searched text, which is emphasized in the text of the message.
     public let query: String
+    /// The name of the channel of the message, from `UnifiedSearchViewModel.name(for:)`. `nil` when the channel is not known.
+    public let channelName: String?
 
-    public init(messageResult: UnifiedSearchMessageResult, query: String) {
+    public init(messageResult: UnifiedSearchMessageResult, query: String, channelName: String?) {
         self.messageResult = messageResult
         self.query = query
+        self.channelName = channelName
     }
 }
 

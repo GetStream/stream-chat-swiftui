@@ -265,7 +265,6 @@ struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
     @State private var selection = UnifiedSearchSelection()
     @State private var hiddenTabBarBottomInset: CGFloat = 0
     @Environment(\.presentationMode) private var presentationMode
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     private let factory: Factory
     private let section: UnifiedSearchEntity
@@ -335,14 +334,7 @@ struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
                 bottomOffset: tokens.spacingMd + hiddenTabBarBottomInset
             )
         )
-        // A hidden tab bar still takes its space from the safe area, so the list ignores it and keeps the window's own inset.
-        .ignoresSafeArea(.container, edges: hiddenTabBarBottomInset > 0 ? .bottom : [])
-        .background(
-            TabBarAccessor { tabBar in
-                guard horizontalSizeClass != .regular, tabBar.isHidden else { return }
-                hiddenTabBarBottomInset = tabBar.window?.safeAreaInsets.bottom ?? 0
-            }
-        )
+        .modifier(HiddenTabBarBottomInsetModifier(bottomInset: $hiddenTabBarBottomInset))
         .background(Color(colors.backgroundCoreApp).ignoresSafeArea())
         .modifier(UnifiedSearchDestinationsModifier(factory: factory, selection: $selection))
         .background(UnifiedSearchInertNavigationLink())
@@ -432,7 +424,11 @@ struct UnifiedSearchSectionRows<Factory: ViewFactory>: View {
                         showWhenLoaded { await viewModel.channelSelectionInfo(for: messageResult) }
                     } content: {
                         factory.makeUnifiedSearchMessageItem(
-                            options: UnifiedSearchMessageItemOptions(messageResult: messageResult, query: viewModel.query)
+                            options: UnifiedSearchMessageItemOptions(
+                                messageResult: messageResult,
+                                query: viewModel.query,
+                                channelName: messageResult.channel.map { viewModel.name(for: $0) }
+                            )
                         )
                     }
                 }

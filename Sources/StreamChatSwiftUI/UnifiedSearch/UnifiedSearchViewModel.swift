@@ -295,11 +295,8 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     /// The channel is created when the controller is synchronized, if it does not exist yet.
     /// Returns `nil` when there is no current user or when the selected user is the current user.
     open func directMessageChannelController(for user: ChatUser) -> ChatChannelController? {
-        guard let currentUserId = chatClient.currentUserId, user.id != currentUserId else { return nil }
-        return try? chatClient.channelController(
-            createDirectMessageChannelWith: [currentUserId, user.id],
-            extraData: [:]
-        )
+        guard user.id != chatClient.currentUserId else { return nil }
+        return chatClient.directMessageChannelController(with: user.id)
     }
 
     /// The direct message channel to open when a user result is selected outside the search's own navigation.

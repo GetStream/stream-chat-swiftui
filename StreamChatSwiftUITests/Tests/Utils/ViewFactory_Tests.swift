@@ -1441,7 +1441,7 @@ import XCTest
 
         // When
         let view = viewFactory.makeUnifiedSearchMessageItem(
-            options: UnifiedSearchMessageItemOptions(messageResult: .mock(message: message), query: "Mateo")
+            options: UnifiedSearchMessageItemOptions(messageResult: .mock(message: message), query: "Mateo", channelName: nil)
         )
 
         // Then
