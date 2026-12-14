@@ -319,26 +319,22 @@ public final class UnifiedSearchExtraSectionsViewOptions: Sendable {
     public let query: String
     /// The view model of the search.
     public let viewModel: UnifiedSearchViewModel
-    /// Opens a channel outside of the search, for example in the detail column of a split view.
-    /// When `nil`, the search pushes a channel on the navigation stack from its own rows.
-    public let onChannelSelected: (@MainActor (ChannelSelectionInfo) -> Void)?
-    /// Opens a user outside of the search, for example in the detail column of a split view.
-    /// When `nil`, the search pushes the destination of a user on the navigation stack from its own rows.
-    public let onUserSelected: (@MainActor (UnifiedSearchUserDestinationOptions) -> Void)?
-    /// Called before the search pushes a channel on the navigation stack.
-    public let onChannelWillBePushed: (@MainActor (ChannelSelectionInfo) -> Void)?
+    /// Opens a channel, or a message in its channel, the way the built-in rows do: in the detail column of a split view,
+    /// or pushed on the navigation stack.
+    public let onChannelSelected: @MainActor (ChannelSelectionInfo) -> Void
+    /// Opens the destination of a user the way the built-in rows do: in the detail column of a split view, or pushed on
+    /// the navigation stack. Create its channel controller with `UnifiedSearchViewModel.directMessageChannelController(for:)`.
+    public let onUserSelected: @MainActor (UnifiedSearchUserDestinationOptions) -> Void
 
     public init(
         query: String,
         viewModel: UnifiedSearchViewModel,
-        onChannelSelected: (@MainActor (ChannelSelectionInfo) -> Void)? = nil,
-        onUserSelected: (@MainActor (UnifiedSearchUserDestinationOptions) -> Void)? = nil,
-        onChannelWillBePushed: (@MainActor (ChannelSelectionInfo) -> Void)? = nil
+        onChannelSelected: @escaping @MainActor (ChannelSelectionInfo) -> Void = { _ in },
+        onUserSelected: @escaping @MainActor (UnifiedSearchUserDestinationOptions) -> Void = { _ in }
     ) {
         self.query = query
         self.viewModel = viewModel
         self.onChannelSelected = onChannelSelected
         self.onUserSelected = onUserSelected
-        self.onChannelWillBePushed = onChannelWillBePushed
     }
 }

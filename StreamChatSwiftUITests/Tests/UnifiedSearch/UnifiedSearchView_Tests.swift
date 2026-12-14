@@ -299,6 +299,53 @@ import XCTest
         AssertSnapshot(makeTasksView(tasksViewModel), variants: [.defaultLight], size: size)
     }
 
+    func test_extraSections_onChannelSelected_whenInSplitView_usesTheSplitViewHandler() async {
+        let factory = ExtraSectionsOptionsRecorderFactory()
+        let selected = Recorder<ChannelId>()
+        let channel = channel(name: "Team Mateo", memberCount: 5)
+        await search("Mateo", results: .mock(channels: .mock(items: [channel])))
+        showView(
+            UnifiedSearchResultsView(
+                factory: factory,
+                searchText: "Mateo",
+                viewModel: self.viewModel,
+                onChannelSelected: { selected.values.append($0.channel.cid) }
+            ),
+            size: size
+        )
+
+        factory.options?.onChannelSelected(ChannelSelectionInfo(channel: channel, message: nil, searchType: .channels))
+
+        XCTAssertEqual(selected.values, [channel.cid])
+    }
+
+    func test_extraSections_onChannelSelected_whenInNavigationStack_pushesTheChannel() async {
+        let factory = ExtraSectionsOptionsRecorderFactory()
+        let willPush = Recorder<ChannelId>()
+        let pushed = expectation(description: "The channel is pushed")
+        let channel = channel(name: "Team Mateo", memberCount: 5)
+        await search("Mateo", results: .mock(channels: .mock(items: [channel])))
+        showView(
+            NavigationContainerView(embedInNavigationView: true) {
+                UnifiedSearchResultsView(
+                    factory: factory,
+                    searchText: "Mateo",
+                    viewModel: self.viewModel,
+                    onChannelWillBePushed: { willPush.values.append($0.channel.cid) },
+                    onPushedViewChange: { isPushed in
+                        if isPushed { pushed.fulfill() }
+                    }
+                )
+            },
+            size: size
+        )
+
+        factory.options?.onChannelSelected(ChannelSelectionInfo(channel: channel, message: nil, searchType: .channels))
+
+        XCTAssertEqual(willPush.values, [channel.cid])
+        await fulfillment(of: [pushed], timeout: defaultTimeout)
+    }
+
     // MARK: - Channel List
 
     func test_unifiedSearchResultsView_results() async {
@@ -445,6 +492,21 @@ import XCTest
     private func imageURL(_ name: String) -> URL? {
         URL(string: "https://example.com/\(name).png")
     }
+}
+
+@MainActor private final class ExtraSectionsOptionsRecorderFactory: ViewFactory {
+    @Injected(\.chatClient) var chatClient
+    var styles = RegularStyles()
+    var options: UnifiedSearchExtraSectionsViewOptions?
+
+    func makeUnifiedSearchTopSectionsView(options: UnifiedSearchExtraSectionsViewOptions) -> some View {
+        self.options = options
+        return EmptyView()
+    }
+}
+
+@MainActor private final class Recorder<Value> {
+    var values = [Value]()
 }
 
 private final class TopSectionViewFactory: ViewFactory {

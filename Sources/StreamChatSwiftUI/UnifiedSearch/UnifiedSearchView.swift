@@ -242,9 +242,23 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
         UnifiedSearchExtraSectionsViewOptions(
             query: viewModel.requestedText,
             viewModel: viewModel,
-            onChannelSelected: navigation.onChannelSelected,
-            onUserSelected: navigation.onUserSelected,
-            onChannelWillBePushed: navigation.onWillPushChannel
+            onChannelSelected: { info in
+                selection.cancelTask()
+                if let onChannelSelected = navigation.onChannelSelected {
+                    onChannelSelected(info)
+                } else {
+                    navigation.onWillPushChannel?(info)
+                    selection.channelNavigation.show(info)
+                }
+            },
+            onUserSelected: { destination in
+                selection.cancelTask()
+                if let onUserSelected = navigation.onUserSelected {
+                    onUserSelected(destination)
+                } else {
+                    selection.userNavigation.show(destination)
+                }
+            }
         )
     }
 
