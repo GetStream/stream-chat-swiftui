@@ -6,7 +6,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### ✅ Added
 - Add voice message transcription support [#1688](https://github.com/GetStream/stream-chat-swiftui/pull/1688)
 - Add scheduled messages UI components: schedule a message from the composer, and see, edit, reschedule, send or delete scheduled messages [#1690](https://github.com/GetStream/stream-chat-swiftui/pull/1690) [#1691](https://github.com/GetStream/stream-chat-swiftui/pull/1691) [#1692](https://github.com/GetStream/stream-chat-swiftui/pull/1692) [#1693](https://github.com/GetStream/stream-chat-swiftui/pull/1693) [#1694](https://github.com/GetStream/stream-chat-swiftui/pull/1694)
-- Let apps add their own sections to the unified search [#1716](https://github.com/GetStream/stream-chat-swiftui/pull/1716)
 
 ### 🐞 Fixed
 - Fix the keyboard covering the composer after returning from channel info [#1706](https://github.com/GetStream/stream-chat-swiftui/pull/1706)
