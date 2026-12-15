@@ -23,9 +23,6 @@ Agents should prioritize accessibility and high test coverage when changing code
 ### Dependencies
 
 - **StreamChat** and **StreamChatCommonUI** from [`stream-chat-swift`](https://github.com/GetStream/stream-chat-swift) (version requirement in `Package.swift`)
-- **Vendored libraries** (do not edit directly):
-  - `Sources/StreamChatSwiftUI/StreamSwiftyGif/` — vendored SwiftyGif
-  - Update these via `make update_swiftygif version=X.Y.Z`
 
 ### Project layout (high level)
 
@@ -40,7 +37,6 @@ Sources/
     CommonViews/             # Shared/reusable SwiftUI views
     Generated/               # Auto-generated (L10n.swift, version) — do not edit manually
     Resources/               # Localization files (en.lproj, etc.)
-    StreamSwiftyGif/         # Vendored — do not edit
     Utils/                   # Utilities, common helpers
     ViewFactory/             # ViewFactory protocol & default implementation
 

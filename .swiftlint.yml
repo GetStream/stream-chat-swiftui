@@ -3,7 +3,6 @@ included:
   - DemoAppSwiftUI
 excluded:
   - Sources/StreamChatSwiftUI/Generated
-  - Sources/StreamChatSwiftUI/StreamSwiftyGif
   - vendor/bundle
 
 only_rules:
