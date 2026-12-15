@@ -478,6 +478,30 @@ import XCTest
         await waitUntil(viewModel.$searchText) { $0 == "Mateo" }
     }
 
+    func test_unifiedSearchResultsView_whenTheSearchTextIsOverTheLimit_searchesTheCappedTextOnce() async {
+        let text = String(repeating: "a", count: UnifiedSearchQuery.maximumTextLength + 10)
+        let cappedText = UnifiedSearchViewModel.cappedSearchText(text)
+        let source = SearchTextSource()
+        source.text = text
+        var cappedTextSetCount = 0
+        let cancellable = viewModel.$searchText
+            .filter { $0 == cappedText }
+            .sink { _ in
+                cappedTextSetCount += 1
+                // Setting the text again would never return to the run loop, so the test would hang instead of failing.
+                if cappedTextSetCount > 1 {
+                    source.text = cappedText
+                }
+            }
+
+        showView(SearchTextSourceView(source: source, viewModel: viewModel), size: size)
+        try? await Task.sleep(nanoseconds: 300_000_000)
+
+        XCTAssertEqual(cappedTextSetCount, 1)
+        XCTAssertEqual(viewModel.searchText, cappedText)
+        cancellable.cancel()
+    }
+
     // MARK: - Helpers
 
     private func makeTasksViewModel() -> TasksSearchViewModel {

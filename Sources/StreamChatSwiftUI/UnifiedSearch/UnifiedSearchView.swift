@@ -102,9 +102,10 @@ public struct UnifiedSearchResultsView<Factory: ViewFactory>: View {
     public var body: some View {
         UnifiedSearchContentView(factory: factory, viewModel: viewModel, navigation: navigation)
             // `onChange(of:)` runs at most once per frame, so it would lose a keystroke typed in the same frame as the
-            // one before. The text is compared on every update instead.
+            // one before. The text is compared on every update instead. It is compared once capped, since the view model
+            // caps a text over the limit, and writing it again would update the view again, forever.
             .onReceive(Just(searchText)) { searchText in
-                if viewModel.searchText != searchText {
+                if viewModel.searchText != UnifiedSearchViewModel.cappedSearchText(searchText) {
                     viewModel.searchText = searchText
                 }
             }
