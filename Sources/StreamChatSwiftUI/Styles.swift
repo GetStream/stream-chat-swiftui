@@ -470,18 +470,85 @@ public struct DefaultSearchableModifier: ViewModifier {
 
     public func body(content: Content) -> some View {
         if #available(iOS 17.1, *) {
+            // The display mode stays .automatic. Reading it from the text makes a new placement on every
+            // binding write, and the search session is rebuilt the first time the field is focused.
             content
                 .searchable(
                     text: $searchText,
-                    placement: .navigationBarDrawer(displayMode: searchText.isEmpty ? .automatic : .always),
+                    placement: .navigationBarDrawer(displayMode: .automatic),
                     prompt: Text(prompt)
                 )
                 .searchPresentationToolbarBehavior(.avoidHidingContent)
+                .background(SearchBarScrollVisibilityReader(text: $searchText))
         } else {
             VStack(spacing: 0) {
                 SearchBar(text: $searchText)
                 content
             }
+        }
+    }
+}
+
+private struct SearchBarScrollVisibilityReader: View {
+    @Binding var text: String
+
+    var body: some View {
+        SearchBarScrollVisibility(hidesWhenScrolling: text.isEmpty)
+    }
+}
+
+private struct SearchBarScrollVisibility: UIViewControllerRepresentable {
+    var hidesWhenScrolling: Bool
+
+    func makeUIViewController(context: Context) -> ViewController {
+        let controller = ViewController()
+        controller.hidesWhenScrolling = hidesWhenScrolling
+        return controller
+    }
+
+    func updateUIViewController(_ controller: ViewController, context: Context) {
+        controller.hidesWhenScrolling = hidesWhenScrolling
+    }
+
+    final class ViewController: UIViewController {
+        var hidesWhenScrolling = true {
+            didSet {
+                guard hidesWhenScrolling != oldValue else { return }
+                apply()
+            }
+        }
+
+        override func viewDidLoad() {
+            super.viewDidLoad()
+            view.isUserInteractionEnabled = false
+            view.isHidden = true
+        }
+
+        override func didMove(toParent parent: UIViewController?) {
+            super.didMove(toParent: parent)
+            apply()
+        }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            apply()
+        }
+
+        private func apply() {
+            guard let item = searchNavigationItem,
+                  item.hidesSearchBarWhenScrolling != hidesWhenScrolling else { return }
+            item.hidesSearchBarWhenScrolling = hidesWhenScrolling
+        }
+
+        private var searchNavigationItem: UINavigationItem? {
+            var current: UIViewController? = self
+            while let controller = current {
+                if controller.navigationItem.searchController != nil {
+                    return controller.navigationItem
+                }
+                current = controller.parent
+            }
+            return nil
         }
     }
 }
