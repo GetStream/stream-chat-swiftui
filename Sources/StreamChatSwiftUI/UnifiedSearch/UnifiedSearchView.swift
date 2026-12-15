@@ -181,12 +181,11 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
     }
 
     @ViewBuilder private var content: some View {
-        switch viewModel.viewState {
-        case .emptyQuery:
+        if viewModel.isEmptyQuery {
             factory.makeUnifiedSearchEmptyQueryView(
                 options: UnifiedSearchEmptyQueryViewOptions(sections: viewModel.requestedSections)
             )
-        case .loading:
+        } else if viewModel.isLoading {
             factory.makeUnifiedSearchLoadingView(
                 options: UnifiedSearchLoadingViewOptions(
                     sections: viewModel.requestedSections,
@@ -194,31 +193,87 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
                     itemsCount: viewModel.config.previewItemsCount
                 )
             )
-        case .results:
-            results
-        case .noResults:
-            factory.makeUnifiedSearchNoResultsView(options: UnifiedSearchNoResultsViewOptions(query: viewModel.query))
-        case .failed:
+        } else if viewModel.isFailed {
             factory.makeUnifiedSearchErrorView(
                 options: UnifiedSearchErrorViewOptions(
                     sectionErrors: viewModel.sectionErrors,
                     onRetry: { viewModel.retrySearch() }
                 )
             )
+        } else if viewModel.isEmpty {
+            factory.makeUnifiedSearchNoResultsView(options: UnifiedSearchNoResultsViewOptions(query: viewModel.query))
+        } else {
+            results
         }
     }
 
     private var results: some View {
-        ScrollView {
+        let options = customSectionsOptions
+        return ScrollView {
             LazyVStack(spacing: 0) {
-                ForEach(viewModel.sections, id: \.self) { section in
-                    sectionView(section)
+                factory.makeUnifiedSearchTopSectionsView(options: options)
+                if viewModel.viewState == .failed && viewModel.sections.isEmpty {
+                    // The custom sections keep the list on screen, so the failed request is told here.
+                    UnifiedSearchSectionErrorView(
+                        title: L10n.UnifiedSearch.Error.title,
+                        message: L10n.UnifiedSearch.Error.message,
+                        retryAccessibilityIdentifier: "UnifiedSearchRetryButton",
+                        onRetry: { viewModel.retrySearch() }
+                    )
+                    .accessibilityIdentifier("UnifiedSearchRequestErrorView")
                 }
+                ForEach(viewModel.requestedSections, id: \.self) { section in
+                    // The controller keeps the results of the previous text until the new ones arrive.
+                    if viewModel.viewState == .loading {
+                        loadingSection(section)
+                    } else if viewModel.sections.contains(section) {
+                        sectionView(section)
+                    }
+                }
+                factory.makeUnifiedSearchBottomSectionsView(options: options)
             }
         }
         .modifier(UnifiedSearchKeyboardDismissModifier())
         .onDisappear { selection.cancelTask() }
         .accessibilityIdentifier("UnifiedSearchResultsList")
+    }
+
+    private var customSectionsOptions: UnifiedSearchCustomSectionsViewOptions {
+        UnifiedSearchCustomSectionsViewOptions(
+            query: viewModel.requestedText,
+            viewModel: viewModel,
+            onChannelSelected: { info in
+                selection.cancelTask()
+                if let onChannelSelected = navigation.onChannelSelected {
+                    onChannelSelected(info)
+                } else {
+                    navigation.onWillPushChannel?(info)
+                    selection.channelNavigation.show(info)
+                }
+            },
+            onUserSelected: { destination in
+                selection.cancelTask()
+                if let onUserSelected = navigation.onUserSelected {
+                    onUserSelected(destination)
+                } else {
+                    selection.userNavigation.show(destination)
+                }
+            }
+        )
+    }
+
+    // The list is already on screen because `hasCustomSectionResults` is true, while the built-in sections load.
+    private func loadingSection(_ section: UnifiedSearchEntity) -> some View {
+        Group {
+            factory.makeUnifiedSearchSectionHeader(
+                options: UnifiedSearchSectionHeaderOptions(
+                    section: section,
+                    title: viewModel.title(for: section),
+                    onSeeAll: nil
+                )
+            )
+            UnifiedSearchSkeletonRows(factory: factory, section: section, count: viewModel.config.previewItemsCount)
+        }
     }
 
     private func sectionView(_ section: UnifiedSearchEntity) -> some View {

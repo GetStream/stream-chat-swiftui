@@ -7,18 +7,37 @@ import Foundation
 import StreamChat
 import UIKit
 
-/// The state of the content shown by the `UnifiedSearchView`.
-public enum UnifiedSearchViewState: Equatable, Sendable {
+/// The state of the built-in sections of the unified search.
+///
+/// The screen reads `UnifiedSearchViewModel.isEmptyQuery`, `isLoading`, `isFailed` and `isEmpty`, which combine this
+/// state with `hasCustomSectionResults` and `isLoadingCustomSections`.
+///
+/// More states may be added in later versions, so compare with the constants, such as `viewState == .loading`, instead
+/// of assuming these are all of them.
+public struct UnifiedSearchViewState: Hashable, Sendable, CustomStringConvertible {
+    /// The name of the state.
+    public let rawValue: String
+
+    init(rawValue: String) {
+        self.rawValue = rawValue
+    }
+
+    public var description: String {
+        rawValue
+    }
+}
+
+public extension UnifiedSearchViewState {
     /// The search field is empty.
-    case emptyQuery
+    static let emptyQuery = Self(rawValue: "emptyQuery")
     /// The results of the search text are being loaded.
-    case loading
+    static let loading = Self(rawValue: "loading")
     /// At least one section has something to show.
-    case results
+    static let results = Self(rawValue: "results")
     /// No section has results for the search text.
-    case noResults
+    static let noResults = Self(rawValue: "noResults")
     /// The whole search request failed.
-    case failed
+    static let failed = Self(rawValue: "failed")
 }
 
 /// The view model of the `UnifiedSearchView`.
@@ -56,11 +75,53 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
         }
     }
 
-    /// The state of the content.
-    @Published public private(set) var viewState = UnifiedSearchViewState.emptyQuery
+    /// The state of the built-in sections.
+    ///
+    /// The screen reads `isEmptyQuery`, `isLoading`, `isFailed` and `isEmpty`, which combine this state with
+    /// `hasCustomSectionResults` and `isLoadingCustomSections`.
+    @Published public private(set) var viewState = UnifiedSearchViewState.emptyQuery {
+        didSet { updateScreenState() }
+    }
 
     /// The text the shown results, or the lack of them, belong to.
     @Published public private(set) var query = ""
+
+    /// True when the search field is empty.
+    ///
+    /// `hasCustomSectionResults` and `isLoadingCustomSections` are ignored, so an empty field stays the empty-query screen.
+    @Published public private(set) var isEmptyQuery = true
+
+    /// True when nothing is ready to show yet.
+    ///
+    /// True while the built-in request is in flight, and while `isLoadingCustomSections` is true, unless
+    /// `hasCustomSectionResults` is true or the built-in sections already have something to show. The loading screen
+    /// stays up when the built-in sections come back empty or failed while the custom sections are still loading, so the
+    /// no-results and error screens do not flash.
+    @Published public private(set) var isLoading = false
+
+    /// True when the built-in request failed and the custom sections have nothing to show.
+    @Published public private(set) var isFailed = false
+
+    /// True when the built-in sections and the custom sections have nothing to show.
+    @Published public private(set) var isEmpty = false
+
+    /// True when the sections above or below the built-in sections have rows for the current search.
+    ///
+    /// When true, the screen shows the results list even if the built-in sections are empty, still loading, or failed.
+    /// `search()` sets it to false for each new search, so set it after calling `super.search()` in a subclass, or
+    /// when the rows of the custom sections arrive.
+    @Published public var hasCustomSectionResults = false {
+        didSet { updateScreenState() }
+    }
+
+    /// True when the sections above or below the built-in sections are still loading.
+    ///
+    /// While this is true and `hasCustomSectionResults` is false, the loading screen stays up after the built-in sections
+    /// come back empty or failed. `search()` sets it to false for each new search, so set it after calling
+    /// `super.search()` in a subclass.
+    @Published public var isLoadingCustomSections = false {
+        didSet { updateScreenState() }
+    }
 
     /// The users section, `nil` when users were not requested.
     @Published public private(set) var users: UnifiedSearchSection<ChatUser>?
@@ -91,7 +152,7 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     private var isCappingSearchText = false
     private var didRejectSearchText = false
     private var loadMoreWithoutNewItemsCount = [UnifiedSearchEntity: Int]()
-    private var requestedText = ""
+    private(set) var requestedText = ""
     private var cancellables = Set<AnyCancellable>()
 
     /// Creates the view model.
@@ -205,7 +266,10 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     /// Searches for the current search text.
     ///
     /// Called when the search text changes. The search is debounced by `ChatUnifiedSearchController`.
+    /// It sets `hasCustomSectionResults` and `isLoadingCustomSections` to false first.
     open func search() {
+        hasCustomSectionResults = false
+        isLoadingCustomSections = false
         searchRequestId += 1
         let requestId = searchRequestId
         let text = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -394,6 +458,19 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
         }
         loadMoreWithoutNewItemsCount[section] = count + 1
         loadMore(section)
+    }
+
+    private func updateScreenState() {
+        let isEmptyQuery = viewState == .emptyQuery
+        let showsResults = hasCustomSectionResults || viewState == .results
+        let isLoading = !isEmptyQuery && !showsResults && (isLoadingCustomSections || viewState == .loading)
+        let isSettled = !isEmptyQuery && !isLoading && !showsResults
+        let isFailed = isSettled && viewState == .failed
+        let isEmpty = isSettled && viewState == .noResults
+        if self.isEmptyQuery != isEmptyQuery { self.isEmptyQuery = isEmptyQuery }
+        if self.isLoading != isLoading { self.isLoading = isLoading }
+        if self.isFailed != isFailed { self.isFailed = isFailed }
+        if self.isEmpty != isEmpty { self.isEmpty = isEmpty }
     }
 
     private func updateResultsState() {

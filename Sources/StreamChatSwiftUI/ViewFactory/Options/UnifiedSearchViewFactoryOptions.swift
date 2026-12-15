@@ -307,3 +307,34 @@ public final class ChannelListUnifiedSearchViewOptions: Sendable {
         self.onPushedViewChange = onPushedViewChange
     }
 }
+
+/// Options for the sections shown above or below the built-in sections of the unified search.
+///
+/// The SDK does not search the content of these sections. Search `query` and draw the rows here. The slots are inside
+/// the results list, which is shown when `hasCustomSectionResults` is true or a built-in section has rows.
+public final class UnifiedSearchCustomSectionsViewOptions: Sendable {
+    /// The searched text, without leading and trailing whitespace.
+    ///
+    /// This is the text whose built-in results are loading or shown.
+    public let query: String
+    /// The view model of the search.
+    public let viewModel: UnifiedSearchViewModel
+    /// Opens a channel, or a message in its channel, the way the built-in rows do: in the detail column of a split view,
+    /// or pushed on the navigation stack.
+    public let onChannelSelected: @MainActor (ChannelSelectionInfo) -> Void
+    /// Opens the destination of a user the way the built-in rows do: in the detail column of a split view, or pushed on
+    /// the navigation stack. Create its channel controller with `UnifiedSearchViewModel.directMessageChannelController(for:)`.
+    public let onUserSelected: @MainActor (UnifiedSearchUserDestinationOptions) -> Void
+
+    public init(
+        query: String,
+        viewModel: UnifiedSearchViewModel,
+        onChannelSelected: @escaping @MainActor (ChannelSelectionInfo) -> Void = { _ in },
+        onUserSelected: @escaping @MainActor (UnifiedSearchUserDestinationOptions) -> Void = { _ in }
+    ) {
+        self.query = query
+        self.viewModel = viewModel
+        self.onChannelSelected = onChannelSelected
+        self.onUserSelected = onUserSelected
+    }
+}

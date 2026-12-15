@@ -127,6 +127,176 @@ import XCTest
         XCTAssertEqual(unifiedSearch.searchQueries.first?.includesMessageChannelMembers, true)
     }
 
+    func test_screenState_followsTheBuiltInSections() async {
+        XCTAssertTrue(viewModel.isEmptyQuery)
+        XCTAssertFalse(viewModel.isLoading)
+        XCTAssertFalse(viewModel.isFailed)
+        XCTAssertFalse(viewModel.isEmpty)
+
+        let gate = Gate()
+        unifiedSearch.searchHandler = { _ in
+            await gate.wait()
+            return .mock(channels: .mock(items: [.mock(cid: .unique)]))
+        }
+        viewModel.searchText = "Mateo"
+        XCTAssertTrue(viewModel.isLoading)
+        XCTAssertFalse(viewModel.isEmptyQuery)
+
+        await gate.open()
+        await waitForSearch()
+        XCTAssertFalse(viewModel.isLoading)
+        XCTAssertFalse(viewModel.isEmpty)
+        XCTAssertFalse(viewModel.isFailed)
+    }
+
+    func test_screenState_whenNoSectionHasResults_isEmpty() async {
+        unifiedSearch.searchResult = .success(.mock(messages: .mock(), channels: .mock()))
+
+        viewModel.searchText = "Mateoo"
+        await waitForSearch()
+
+        XCTAssertTrue(viewModel.isEmpty)
+        XCTAssertFalse(viewModel.isLoading)
+        XCTAssertFalse(viewModel.isFailed)
+    }
+
+    func test_screenState_whenTheRequestFails_isFailed() async {
+        unifiedSearch.searchResult = .failure(ClientError("Offline"))
+
+        viewModel.searchText = "Mateo"
+        await waitForSearch()
+
+        XCTAssertTrue(viewModel.isFailed)
+        XCTAssertFalse(viewModel.isLoading)
+        XCTAssertFalse(viewModel.isEmpty)
+    }
+
+    func test_screenState_whenHasResults_showsTheList() async {
+        let viewModel = CustomSectionsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.showsCustomSectionResults = true
+        self.viewModel = viewModel
+        let gate = Gate()
+        unifiedSearch.searchHandler = { _ in
+            await gate.wait()
+            return .mock(messages: .mock(), channels: .mock())
+        }
+
+        viewModel.searchText = "Mateo"
+
+        XCTAssertEqual(viewModel.viewState, .loading)
+        XCTAssertFalse(viewModel.isLoading)
+        XCTAssertFalse(viewModel.isEmpty)
+
+        await gate.open()
+        await waitForSearch()
+        XCTAssertEqual(viewModel.viewState, .noResults)
+        XCTAssertFalse(viewModel.isEmpty)
+        XCTAssertFalse(viewModel.isLoading)
+        XCTAssertFalse(viewModel.isFailed)
+    }
+
+    func test_screenState_whenHasResultsAndTheRequestFails_showsTheList() async {
+        let viewModel = CustomSectionsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.showsCustomSectionResults = true
+        self.viewModel = viewModel
+        unifiedSearch.searchResult = .failure(ClientError("Offline"))
+
+        viewModel.searchText = "Mateo"
+        await waitForSearch()
+
+        XCTAssertEqual(viewModel.viewState, .failed)
+        XCTAssertFalse(viewModel.isFailed)
+        XCTAssertFalse(viewModel.isLoading)
+    }
+
+    func test_screenState_whenLoadingResults_keepsTheLoadingScreenAfterAnEmptyResult() async {
+        let viewModel = CustomSectionsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.loadingCustomSections = true
+        self.viewModel = viewModel
+        unifiedSearch.searchResult = .success(.mock(messages: .mock(), channels: .mock()))
+
+        viewModel.searchText = "Mateo"
+        await waitForSearch()
+
+        XCTAssertEqual(viewModel.viewState, .noResults)
+        XCTAssertTrue(viewModel.isLoading)
+        XCTAssertFalse(viewModel.isEmpty)
+    }
+
+    func test_screenState_whenLoadingResults_keepsTheLoadingScreenAfterAFailure() async {
+        let viewModel = CustomSectionsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.loadingCustomSections = true
+        self.viewModel = viewModel
+        unifiedSearch.searchResult = .failure(ClientError("Offline"))
+
+        viewModel.searchText = "Mateo"
+        await waitForSearch()
+
+        XCTAssertEqual(viewModel.viewState, .failed)
+        XCTAssertTrue(viewModel.isLoading)
+        XCTAssertFalse(viewModel.isFailed)
+    }
+
+    func test_screenState_whenTheBuiltInSectionsHaveResults_showsTheListWhileLoadingResults() async {
+        let viewModel = CustomSectionsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.loadingCustomSections = true
+        self.viewModel = viewModel
+        unifiedSearch.searchResult = .success(.mock(channels: .mock(items: [.mock(cid: .unique)])))
+
+        viewModel.searchText = "Mateo"
+        await waitForSearch()
+
+        XCTAssertFalse(viewModel.isLoading)
+        XCTAssertFalse(viewModel.isEmpty)
+        XCTAssertEqual(viewModel.viewState, .results)
+    }
+
+    func test_viewState_hasADistinctNameForEachState() {
+        let states: [UnifiedSearchViewState] = [.emptyQuery, .loading, .results, .noResults, .failed]
+
+        XCTAssertEqual(Set(states).count, states.count)
+        XCTAssertEqual(states.map(\.description), ["emptyQuery", "loading", "results", "noResults", "failed"])
+    }
+
+    func test_screenState_whenTheQueryIsEmpty_ignoresTheCustomSections() {
+        viewModel.hasCustomSectionResults = true
+        viewModel.isLoadingCustomSections = true
+
+        XCTAssertTrue(viewModel.isEmptyQuery)
+        XCTAssertFalse(viewModel.isLoading)
+        XCTAssertFalse(viewModel.isEmpty)
+        XCTAssertFalse(viewModel.isFailed)
+    }
+
+    func test_screenState_whenTheCustomSectionsChange_isPublished() async {
+        unifiedSearch.searchResult = .success(.mock(messages: .mock(), channels: .mock()))
+        viewModel.searchText = "Mateo"
+        await waitForSearch()
+        XCTAssertTrue(viewModel.isEmpty)
+        var published = [Bool]()
+        let cancellable = viewModel.$isEmpty.dropFirst().sink { published.append($0) }
+
+        viewModel.hasCustomSectionResults = true
+
+        XCTAssertEqual(published, [false])
+        XCTAssertFalse(viewModel.isEmpty)
+        cancellable.cancel()
+    }
+
+    func test_search_resetsTheCustomSections() async {
+        viewModel.hasCustomSectionResults = true
+        viewModel.isLoadingCustomSections = true
+        unifiedSearch.searchResult = .success(.mock(messages: .mock(), channels: .mock()))
+
+        viewModel.searchText = "Mateo"
+
+        XCTAssertFalse(viewModel.hasCustomSectionResults)
+        XCTAssertFalse(viewModel.isLoadingCustomSections)
+        XCTAssertTrue(viewModel.isLoading)
+        await waitForSearch()
+        XCTAssertTrue(viewModel.isEmpty)
+    }
+
     func test_search_whenNoSectionHasResults_showsNoResults() async {
         unifiedSearch.searchResult = .success(.mock(messages: .mock(), channels: .mock()))
 
@@ -793,6 +963,17 @@ import XCTest
         let cancellable = publisher.first(where: isExpected).sink { _ in expectation.fulfill() }
         await fulfillment(of: [expectation], timeout: defaultTimeout)
         cancellable.cancel()
+    }
+}
+
+@MainActor private final class CustomSectionsUnifiedSearchViewModel: UnifiedSearchViewModel {
+    var showsCustomSectionResults = false
+    var loadingCustomSections = false
+
+    override func search() {
+        super.search()
+        hasCustomSectionResults = showsCustomSectionResults
+        isLoadingCustomSections = loadingCustomSections
     }
 }
 

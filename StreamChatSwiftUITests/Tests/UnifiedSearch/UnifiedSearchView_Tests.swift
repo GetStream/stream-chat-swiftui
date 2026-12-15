@@ -260,6 +260,92 @@ import XCTest
         AssertSnapshot(makeSectionListView(.channels), variants: [.defaultLight], size: size)
     }
 
+    // MARK: - Custom Sections
+
+    func test_unifiedSearchView_results_withTopSection() async {
+        let tasksViewModel = makeTasksViewModel()
+        await search("Mateo", results: .mock(messages: messages(count: 3), users: users, channels: channels))
+
+        AssertSnapshot(makeTasksView(tasksViewModel), variants: [.defaultLight], size: size)
+    }
+
+    func test_unifiedSearchView_topSection_whenTheBuiltInSectionsAreEmpty() async {
+        let tasksViewModel = makeTasksViewModel()
+        await search("Mateo", results: .mock(messages: .mock(), users: .mock(), channels: .mock()))
+
+        AssertSnapshot(makeTasksView(tasksViewModel), variants: [.defaultLight], size: size)
+    }
+
+    func test_unifiedSearchView_topSection_whileTheNextSearchLoads() async {
+        let tasksViewModel = makeTasksViewModel()
+        await search("Mateo", results: .mock(messages: messages(count: 3), users: users, channels: channels))
+        let pendingGate = pendingGate
+        unifiedSearch.searchHandler = { _ in
+            await pendingGate.wait()
+            return .mock()
+        }
+
+        viewModel.searchText = "Mateo R"
+
+        AssertSnapshot(makeTasksView(tasksViewModel), variants: [.defaultLight], size: size)
+    }
+
+    func test_unifiedSearchView_topSection_whenTheRequestFailed() async {
+        let tasksViewModel = makeTasksViewModel()
+        unifiedSearch.searchResult = .failure(ClientError("Offline"))
+        viewModel.searchText = "Mateo"
+        await waitUntil(viewModel.$viewState) { $0 == .failed }
+
+        AssertSnapshot(makeTasksView(tasksViewModel), variants: [.defaultLight], size: size)
+    }
+
+    func test_customSections_onChannelSelected_whenInSplitView_usesTheSplitViewHandler() async {
+        let factory = CustomSectionsOptionsRecorderFactory()
+        let selected = Recorder<ChannelId>()
+        let channel = channel(name: "Team Mateo", memberCount: 5)
+        await search("Mateo", results: .mock(channels: .mock(items: [channel])))
+        showView(
+            UnifiedSearchResultsView(
+                factory: factory,
+                searchText: "Mateo",
+                viewModel: self.viewModel,
+                onChannelSelected: { selected.values.append($0.channel.cid) }
+            ),
+            size: size
+        )
+
+        factory.options?.onChannelSelected(ChannelSelectionInfo(channel: channel, message: nil, searchType: .channels))
+
+        XCTAssertEqual(selected.values, [channel.cid])
+    }
+
+    func test_customSections_onChannelSelected_whenInNavigationStack_pushesTheChannel() async {
+        let factory = CustomSectionsOptionsRecorderFactory()
+        let willPush = Recorder<ChannelId>()
+        let pushed = expectation(description: "The channel is pushed")
+        let channel = channel(name: "Team Mateo", memberCount: 5)
+        await search("Mateo", results: .mock(channels: .mock(items: [channel])))
+        showView(
+            NavigationContainerView(embedInNavigationView: true) {
+                UnifiedSearchResultsView(
+                    factory: factory,
+                    searchText: "Mateo",
+                    viewModel: self.viewModel,
+                    onChannelWillBePushed: { willPush.values.append($0.channel.cid) },
+                    onPushedViewChange: { isPushed in
+                        if isPushed { pushed.fulfill() }
+                    }
+                )
+            },
+            size: size
+        )
+
+        factory.options?.onChannelSelected(ChannelSelectionInfo(channel: channel, message: nil, searchType: .channels))
+
+        XCTAssertEqual(willPush.values, [channel.cid])
+        await fulfillment(of: [pushed], timeout: defaultTimeout)
+    }
+
     // MARK: - Channel List
 
     func test_unifiedSearchResultsView_results() async {
@@ -274,6 +360,21 @@ import XCTest
     }
 
     // MARK: - Helpers
+
+    private func makeTasksViewModel() -> TasksSearchViewModel {
+        let tasksViewModel = TasksSearchViewModel(
+            controller: controller,
+            config: UnifiedSearchConfig(isUserSearchEnabled: true)
+        )
+        tasksViewModel.tasks = ["Plan the farewell", "Send the Q4 deck"]
+        viewModel = tasksViewModel
+        return tasksViewModel
+    }
+
+    private func makeTasksView(_ viewModel: TasksSearchViewModel) -> some View {
+        UnifiedSearchView(viewFactory: TopSectionViewFactory(), viewModel: viewModel, onCancel: {})
+            .applySize(size)
+    }
 
     private func makeView() -> some View {
         UnifiedSearchView(viewModel: self.viewModel, onCancel: {})
@@ -390,6 +491,61 @@ import XCTest
 
     private func imageURL(_ name: String) -> URL? {
         URL(string: "https://example.com/\(name).png")
+    }
+}
+
+@MainActor private final class CustomSectionsOptionsRecorderFactory: ViewFactory {
+    @Injected(\.chatClient) var chatClient
+    var styles = RegularStyles()
+    var options: UnifiedSearchCustomSectionsViewOptions?
+
+    func makeUnifiedSearchTopSectionsView(options: UnifiedSearchCustomSectionsViewOptions) -> some View {
+        self.options = options
+        return EmptyView()
+    }
+}
+
+@MainActor private final class Recorder<Value> {
+    var values = [Value]()
+}
+
+private final class TopSectionViewFactory: ViewFactory {
+    @Injected(\.chatClient) var chatClient
+    var styles = RegularStyles()
+
+    func makeUnifiedSearchTopSectionsView(options: UnifiedSearchCustomSectionsViewOptions) -> some View {
+        TasksSection(query: options.query, viewModel: options.viewModel)
+    }
+}
+
+@MainActor private final class TasksSearchViewModel: UnifiedSearchViewModel {
+    @Published var tasks: [String] = []
+
+    override func search() {
+        super.search()
+        hasCustomSectionResults = !tasks.isEmpty
+    }
+}
+
+private struct TasksSection: View {
+    @Injected(\.colors) private var colors
+    @Injected(\.fonts) private var fonts
+    @Injected(\.tokens) private var tokens
+
+    let query: String
+    @ObservedObject var viewModel: UnifiedSearchViewModel
+
+    var body: some View {
+        if let tasks = (viewModel as? TasksSearchViewModel)?.tasks, !tasks.isEmpty {
+            UnifiedSearchSectionHeader(section: "tasks", title: "Tasks", onSeeAll: nil)
+            ForEach(tasks, id: \.self) { task in
+                Text("\(task) for \(query)")
+                    .font(fonts.body)
+                    .foregroundColor(Color(colors.textPrimary))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(tokens.spacingMd)
+            }
+        }
     }
 }
 
