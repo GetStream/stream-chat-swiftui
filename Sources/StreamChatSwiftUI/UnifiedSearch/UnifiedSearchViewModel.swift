@@ -10,7 +10,7 @@ import UIKit
 /// The state of the built-in sections of the unified search.
 ///
 /// The screen reads `UnifiedSearchViewModel.isEmptyQuery`, `isLoading`, `isFailed` and `isEmpty`, which combine this
-/// state with `hasExtraSectionResults` and `isLoadingExtraSections`.
+/// state with `hasCustomSectionResults` and `isLoadingCustomSections`.
 public enum UnifiedSearchViewState: Equatable, Sendable {
     /// The search field is empty.
     case emptyQuery
@@ -62,7 +62,7 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     /// The state of the built-in sections.
     ///
     /// The screen reads `isEmptyQuery`, `isLoading`, `isFailed` and `isEmpty`, which combine this state with
-    /// `hasExtraSectionResults` and `isLoadingExtraSections`.
+    /// `hasCustomSectionResults` and `isLoadingCustomSections`.
     @Published public private(set) var viewState = UnifiedSearchViewState.emptyQuery {
         didSet { updateScreenState() }
     }
@@ -72,38 +72,38 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
 
     /// True when the search field is empty.
     ///
-    /// `hasExtraSectionResults` and `isLoadingExtraSections` are ignored, so an empty field stays the empty-query screen.
+    /// `hasCustomSectionResults` and `isLoadingCustomSections` are ignored, so an empty field stays the empty-query screen.
     @Published public private(set) var isEmptyQuery = true
 
     /// True when nothing is ready to show yet.
     ///
-    /// True while the built-in request is in flight, and while `isLoadingExtraSections` is true, unless
-    /// `hasExtraSectionResults` is true or the built-in sections already have something to show. The loading screen
-    /// stays up when the built-in sections come back empty or failed while the extra sections are still loading, so the
+    /// True while the built-in request is in flight, and while `isLoadingCustomSections` is true, unless
+    /// `hasCustomSectionResults` is true or the built-in sections already have something to show. The loading screen
+    /// stays up when the built-in sections come back empty or failed while the custom sections are still loading, so the
     /// no-results and error screens do not flash.
     @Published public private(set) var isLoading = false
 
-    /// True when the built-in request failed and the extra sections have nothing to show.
+    /// True when the built-in request failed and the custom sections have nothing to show.
     @Published public private(set) var isFailed = false
 
-    /// True when the built-in sections and the extra sections have nothing to show.
+    /// True when the built-in sections and the custom sections have nothing to show.
     @Published public private(set) var isEmpty = false
 
     /// True when the sections above or below the built-in sections have rows for the current search.
     ///
     /// When true, the screen shows the results list even if the built-in sections are empty, still loading, or failed.
     /// `search()` sets it to false for each new search, so set it after calling `super.search()` in a subclass, or
-    /// when the rows of the extra sections arrive.
-    @Published public var hasExtraSectionResults = false {
+    /// when the rows of the custom sections arrive.
+    @Published public var hasCustomSectionResults = false {
         didSet { updateScreenState() }
     }
 
     /// True when the sections above or below the built-in sections are still loading.
     ///
-    /// While this is true and `hasExtraSectionResults` is false, the loading screen stays up after the built-in sections
+    /// While this is true and `hasCustomSectionResults` is false, the loading screen stays up after the built-in sections
     /// come back empty or failed. `search()` sets it to false for each new search, so set it after calling
     /// `super.search()` in a subclass.
-    @Published public var isLoadingExtraSections = false {
+    @Published public var isLoadingCustomSections = false {
         didSet { updateScreenState() }
     }
 
@@ -250,10 +250,10 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
     /// Searches for the current search text.
     ///
     /// Called when the search text changes. The search is debounced by `ChatUnifiedSearchController`.
-    /// It sets `hasExtraSectionResults` and `isLoadingExtraSections` to false first.
+    /// It sets `hasCustomSectionResults` and `isLoadingCustomSections` to false first.
     open func search() {
-        hasExtraSectionResults = false
-        isLoadingExtraSections = false
+        hasCustomSectionResults = false
+        isLoadingCustomSections = false
         searchRequestId += 1
         let requestId = searchRequestId
         let text = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -446,8 +446,8 @@ public enum UnifiedSearchViewState: Equatable, Sendable {
 
     private func updateScreenState() {
         let isEmptyQuery = viewState == .emptyQuery
-        let showsResults = hasExtraSectionResults || viewState == .results
-        let isLoading = !isEmptyQuery && !showsResults && (isLoadingExtraSections || viewState == .loading)
+        let showsResults = hasCustomSectionResults || viewState == .results
+        let isLoading = !isEmptyQuery && !showsResults && (isLoadingCustomSections || viewState == .loading)
         let isSettled = !isEmptyQuery && !isLoading && !showsResults
         let isFailed = isSettled && viewState == .failed
         let isEmpty = isSettled && viewState == .noResults

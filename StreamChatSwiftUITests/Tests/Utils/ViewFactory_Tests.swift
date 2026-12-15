@@ -1480,7 +1480,7 @@ import XCTest
 
         // When
         let view = viewFactory.makeUnifiedSearchTopSectionsView(
-            options: UnifiedSearchExtraSectionsViewOptions(query: "Mateo", viewModel: UnifiedSearchViewModel())
+            options: UnifiedSearchCustomSectionsViewOptions(query: "Mateo", viewModel: UnifiedSearchViewModel())
         )
 
         // Then
@@ -1493,7 +1493,7 @@ import XCTest
 
         // When
         let view = viewFactory.makeUnifiedSearchBottomSectionsView(
-            options: UnifiedSearchExtraSectionsViewOptions(query: "Mateo", viewModel: UnifiedSearchViewModel())
+            options: UnifiedSearchCustomSectionsViewOptions(query: "Mateo", viewModel: UnifiedSearchViewModel())
         )
 
         // Then

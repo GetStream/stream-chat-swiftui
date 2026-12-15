@@ -172,8 +172,8 @@ import XCTest
     }
 
     func test_screenState_whenHasResults_showsTheList() async {
-        let viewModel = ExtraSectionsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
-        viewModel.showsExtraSectionResults = true
+        let viewModel = CustomSectionsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.showsCustomSectionResults = true
         self.viewModel = viewModel
         let gate = Gate()
         unifiedSearch.searchHandler = { _ in
@@ -196,8 +196,8 @@ import XCTest
     }
 
     func test_screenState_whenHasResultsAndTheRequestFails_showsTheList() async {
-        let viewModel = ExtraSectionsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
-        viewModel.showsExtraSectionResults = true
+        let viewModel = CustomSectionsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.showsCustomSectionResults = true
         self.viewModel = viewModel
         unifiedSearch.searchResult = .failure(ClientError("Offline"))
 
@@ -210,8 +210,8 @@ import XCTest
     }
 
     func test_screenState_whenLoadingResults_keepsTheLoadingScreenAfterAnEmptyResult() async {
-        let viewModel = ExtraSectionsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
-        viewModel.loadingExtraSections = true
+        let viewModel = CustomSectionsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.loadingCustomSections = true
         self.viewModel = viewModel
         unifiedSearch.searchResult = .success(.mock(messages: .mock(), channels: .mock()))
 
@@ -224,8 +224,8 @@ import XCTest
     }
 
     func test_screenState_whenLoadingResults_keepsTheLoadingScreenAfterAFailure() async {
-        let viewModel = ExtraSectionsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
-        viewModel.loadingExtraSections = true
+        let viewModel = CustomSectionsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.loadingCustomSections = true
         self.viewModel = viewModel
         unifiedSearch.searchResult = .failure(ClientError("Offline"))
 
@@ -238,8 +238,8 @@ import XCTest
     }
 
     func test_screenState_whenTheBuiltInSectionsHaveResults_showsTheListWhileLoadingResults() async {
-        let viewModel = ExtraSectionsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
-        viewModel.loadingExtraSections = true
+        let viewModel = CustomSectionsUnifiedSearchViewModel(controller: controller, config: UnifiedSearchConfig())
+        viewModel.loadingCustomSections = true
         self.viewModel = viewModel
         unifiedSearch.searchResult = .success(.mock(channels: .mock(items: [.mock(cid: .unique)])))
 
@@ -251,9 +251,9 @@ import XCTest
         XCTAssertEqual(viewModel.viewState, .results)
     }
 
-    func test_screenState_whenTheQueryIsEmpty_ignoresTheExtraSections() {
-        viewModel.hasExtraSectionResults = true
-        viewModel.isLoadingExtraSections = true
+    func test_screenState_whenTheQueryIsEmpty_ignoresTheCustomSections() {
+        viewModel.hasCustomSectionResults = true
+        viewModel.isLoadingCustomSections = true
 
         XCTAssertTrue(viewModel.isEmptyQuery)
         XCTAssertFalse(viewModel.isLoading)
@@ -261,7 +261,7 @@ import XCTest
         XCTAssertFalse(viewModel.isFailed)
     }
 
-    func test_screenState_whenTheExtraSectionsChange_isPublished() async {
+    func test_screenState_whenTheCustomSectionsChange_isPublished() async {
         unifiedSearch.searchResult = .success(.mock(messages: .mock(), channels: .mock()))
         viewModel.searchText = "Mateo"
         await waitForSearch()
@@ -269,22 +269,22 @@ import XCTest
         var published = [Bool]()
         let cancellable = viewModel.$isEmpty.dropFirst().sink { published.append($0) }
 
-        viewModel.hasExtraSectionResults = true
+        viewModel.hasCustomSectionResults = true
 
         XCTAssertEqual(published, [false])
         XCTAssertFalse(viewModel.isEmpty)
         cancellable.cancel()
     }
 
-    func test_search_resetsTheExtraSections() async {
-        viewModel.hasExtraSectionResults = true
-        viewModel.isLoadingExtraSections = true
+    func test_search_resetsTheCustomSections() async {
+        viewModel.hasCustomSectionResults = true
+        viewModel.isLoadingCustomSections = true
         unifiedSearch.searchResult = .success(.mock(messages: .mock(), channels: .mock()))
 
         viewModel.searchText = "Mateo"
 
-        XCTAssertFalse(viewModel.hasExtraSectionResults)
-        XCTAssertFalse(viewModel.isLoadingExtraSections)
+        XCTAssertFalse(viewModel.hasCustomSectionResults)
+        XCTAssertFalse(viewModel.isLoadingCustomSections)
         XCTAssertTrue(viewModel.isLoading)
         await waitForSearch()
         XCTAssertTrue(viewModel.isEmpty)
@@ -959,14 +959,14 @@ import XCTest
     }
 }
 
-@MainActor private final class ExtraSectionsUnifiedSearchViewModel: UnifiedSearchViewModel {
-    var showsExtraSectionResults = false
-    var loadingExtraSections = false
+@MainActor private final class CustomSectionsUnifiedSearchViewModel: UnifiedSearchViewModel {
+    var showsCustomSectionResults = false
+    var loadingCustomSections = false
 
     override func search() {
         super.search()
-        hasExtraSectionResults = showsExtraSectionResults
-        isLoadingExtraSections = loadingExtraSections
+        hasCustomSectionResults = showsCustomSectionResults
+        isLoadingCustomSections = loadingCustomSections
     }
 }
 

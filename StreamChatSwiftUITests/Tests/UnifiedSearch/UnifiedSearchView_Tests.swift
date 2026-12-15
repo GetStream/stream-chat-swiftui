@@ -260,7 +260,7 @@ import XCTest
         AssertSnapshot(makeSectionListView(.channels), variants: [.defaultLight], size: size)
     }
 
-    // MARK: - Extra Sections
+    // MARK: - Custom Sections
 
     func test_unifiedSearchView_results_withTopSection() async {
         let tasksViewModel = makeTasksViewModel()
@@ -299,8 +299,8 @@ import XCTest
         AssertSnapshot(makeTasksView(tasksViewModel), variants: [.defaultLight], size: size)
     }
 
-    func test_extraSections_onChannelSelected_whenInSplitView_usesTheSplitViewHandler() async {
-        let factory = ExtraSectionsOptionsRecorderFactory()
+    func test_customSections_onChannelSelected_whenInSplitView_usesTheSplitViewHandler() async {
+        let factory = CustomSectionsOptionsRecorderFactory()
         let selected = Recorder<ChannelId>()
         let channel = channel(name: "Team Mateo", memberCount: 5)
         await search("Mateo", results: .mock(channels: .mock(items: [channel])))
@@ -319,8 +319,8 @@ import XCTest
         XCTAssertEqual(selected.values, [channel.cid])
     }
 
-    func test_extraSections_onChannelSelected_whenInNavigationStack_pushesTheChannel() async {
-        let factory = ExtraSectionsOptionsRecorderFactory()
+    func test_customSections_onChannelSelected_whenInNavigationStack_pushesTheChannel() async {
+        let factory = CustomSectionsOptionsRecorderFactory()
         let willPush = Recorder<ChannelId>()
         let pushed = expectation(description: "The channel is pushed")
         let channel = channel(name: "Team Mateo", memberCount: 5)
@@ -494,12 +494,12 @@ import XCTest
     }
 }
 
-@MainActor private final class ExtraSectionsOptionsRecorderFactory: ViewFactory {
+@MainActor private final class CustomSectionsOptionsRecorderFactory: ViewFactory {
     @Injected(\.chatClient) var chatClient
     var styles = RegularStyles()
-    var options: UnifiedSearchExtraSectionsViewOptions?
+    var options: UnifiedSearchCustomSectionsViewOptions?
 
-    func makeUnifiedSearchTopSectionsView(options: UnifiedSearchExtraSectionsViewOptions) -> some View {
+    func makeUnifiedSearchTopSectionsView(options: UnifiedSearchCustomSectionsViewOptions) -> some View {
         self.options = options
         return EmptyView()
     }
@@ -513,7 +513,7 @@ private final class TopSectionViewFactory: ViewFactory {
     @Injected(\.chatClient) var chatClient
     var styles = RegularStyles()
 
-    func makeUnifiedSearchTopSectionsView(options: UnifiedSearchExtraSectionsViewOptions) -> some View {
+    func makeUnifiedSearchTopSectionsView(options: UnifiedSearchCustomSectionsViewOptions) -> some View {
         TasksSection(query: options.query, viewModel: options.viewModel)
     }
 }
@@ -523,7 +523,7 @@ private final class TopSectionViewFactory: ViewFactory {
 
     override func search() {
         super.search()
-        hasExtraSectionResults = !tasks.isEmpty
+        hasCustomSectionResults = !tasks.isEmpty
     }
 }
 

@@ -208,12 +208,12 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
     }
 
     private var results: some View {
-        let options = extraSectionsOptions
+        let options = customSectionsOptions
         return ScrollView {
             LazyVStack(spacing: 0) {
                 factory.makeUnifiedSearchTopSectionsView(options: options)
                 if viewModel.viewState == .failed && viewModel.sections.isEmpty {
-                    // The extra sections keep the list on screen, so the failed request is told here.
+                    // The custom sections keep the list on screen, so the failed request is told here.
                     UnifiedSearchSectionErrorView(
                         title: L10n.UnifiedSearch.Error.title,
                         message: L10n.UnifiedSearch.Error.message,
@@ -238,8 +238,8 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
         .accessibilityIdentifier("UnifiedSearchResultsList")
     }
 
-    private var extraSectionsOptions: UnifiedSearchExtraSectionsViewOptions {
-        UnifiedSearchExtraSectionsViewOptions(
+    private var customSectionsOptions: UnifiedSearchCustomSectionsViewOptions {
+        UnifiedSearchCustomSectionsViewOptions(
             query: viewModel.requestedText,
             viewModel: viewModel,
             onChannelSelected: { info in
@@ -262,7 +262,7 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
         )
     }
 
-    // The list is already on screen because `hasExtraSectionResults` is true, while the built-in sections load.
+    // The list is already on screen because `hasCustomSectionResults` is true, while the built-in sections load.
     private func loadingSection(_ section: UnifiedSearchEntity) -> some View {
         Group {
             factory.makeUnifiedSearchSectionHeader(
