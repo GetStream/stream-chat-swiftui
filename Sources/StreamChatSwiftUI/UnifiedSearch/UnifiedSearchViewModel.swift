@@ -463,13 +463,42 @@ public extension UnifiedSearchViewState {
         loadMore(section)
     }
 
+    private enum Screen {
+        case emptyQuery
+        case loading
+        case failed
+        case empty
+        case results
+    }
+
     private func updateScreenState() {
-        let isEmptyQuery = viewState == .emptyQuery
-        let showsResults = hasCustomSectionResults || viewState == .results
-        let isLoading = !isEmptyQuery && !showsResults && (isLoadingCustomSections || viewState == .loading)
-        let isSettled = !isEmptyQuery && !isLoading && !showsResults
-        let isFailed = isSettled && viewState == .failed
-        let isEmpty = isSettled && viewState == .noResults
+        // Custom sections are skipped for an empty field, and their rows replace a built-in section that is
+        // still loading, empty, or failed. Built-in results stay on screen while the custom sections load.
+        let customSectionsScreen: Screen? = if hasCustomSectionResults {
+            .results
+        } else if isLoadingCustomSections {
+            .loading
+        } else {
+            nil
+        }
+        let screen: Screen = switch viewState {
+        case .emptyQuery:
+            .emptyQuery
+        case .results:
+            .results
+        case .loading:
+            customSectionsScreen ?? .loading
+        case .failed:
+            customSectionsScreen ?? .failed
+        case .noResults:
+            customSectionsScreen ?? .empty
+        default:
+            customSectionsScreen ?? .results
+        }
+        let isEmptyQuery = screen == .emptyQuery
+        let isLoading = screen == .loading
+        let isFailed = screen == .failed
+        let isEmpty = screen == .empty
         if self.isEmptyQuery != isEmptyQuery { self.isEmptyQuery = isEmptyQuery }
         if self.isLoading != isLoading { self.isLoading = isLoading }
         if self.isFailed != isFailed { self.isFailed = isFailed }
