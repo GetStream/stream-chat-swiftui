@@ -465,6 +465,19 @@ import XCTest
         AssertSnapshot(view, variants: [.defaultLight], size: size)
     }
 
+    func test_unifiedSearchResultsView_whenTheSearchTextChanges_searchesEachText() async {
+        let source = SearchTextSource()
+        source.text = "Ma"
+        showView(SearchTextSourceView(source: source, viewModel: viewModel), size: size)
+        await waitUntil(viewModel.$searchText) { $0 == "Ma" }
+
+        source.text = "Mate"
+        await waitUntil(viewModel.$searchText) { $0 == "Mate" }
+        source.text = "Mateo"
+
+        await waitUntil(viewModel.$searchText) { $0 == "Mateo" }
+    }
+
     // MARK: - Helpers
 
     private func makeTasksViewModel() -> TasksSearchViewModel {
@@ -676,5 +689,18 @@ private final class FixedMessageTimestampFormatter: MessageTimestampFormatter {
     func format(_ date: Date) -> String {
         let index = Int(date.timeIntervalSince1970)
         return texts.indices.contains(index) ? texts[index] : ""
+    }
+}
+
+@MainActor private final class SearchTextSource: ObservableObject {
+    @Published var text = ""
+}
+
+private struct SearchTextSourceView: View {
+    @ObservedObject var source: SearchTextSource
+    let viewModel: UnifiedSearchViewModel
+
+    var body: some View {
+        UnifiedSearchResultsView(searchText: source.text, viewModel: viewModel)
     }
 }

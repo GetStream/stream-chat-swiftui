@@ -2,6 +2,7 @@
 // Copyright © 2026 Stream.io Inc. All rights reserved.
 //
 
+import Combine
 import StreamChat
 import SwiftUI
 
@@ -100,11 +101,12 @@ public struct UnifiedSearchResultsView<Factory: ViewFactory>: View {
 
     public var body: some View {
         UnifiedSearchContentView(factory: factory, viewModel: viewModel, navigation: navigation)
-            .onAppear {
-                viewModel.searchText = searchText
-            }
-            .onChange(of: searchText) { newValue in
-                viewModel.searchText = newValue
+            // `onChange(of:)` runs at most once per frame, so it would lose a keystroke typed in the same frame as the
+            // one before. The text is compared on every update instead.
+            .onReceive(Just(searchText)) { searchText in
+                if viewModel.searchText != searchText {
+                    viewModel.searchText = searchText
+                }
             }
             .accessibilityIdentifier("UnifiedSearchResultsView")
     }
