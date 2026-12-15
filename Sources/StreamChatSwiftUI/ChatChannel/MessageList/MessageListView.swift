@@ -261,6 +261,9 @@ public struct MessageListView<Factory: ViewFactory>: View, KeyboardReadable {
                         }
                     )
                 }
+                // The flipped list's logical top edge is the composer edge, where
+                // iOS 27's scroll blur can snapshot media while the viewport resizes.
+                .modifier(ScrollEdgeEffectHiddenViewModifier(edges: .top))
                 .modifier(ScrollPositionModifier(scrollPosition: loadingNextMessages ? $scrollPosition : .constant(nil)))
                 .background(
                     factory.makeMessageListBackground(
@@ -679,5 +682,21 @@ extension EnvironmentValues {
         set {
             self[MessageViewModelKey.self] = newValue
         }
+    }
+}
+
+private struct ScrollEdgeEffectHiddenViewModifier: ViewModifier {
+    let edges: Edge.Set
+
+    func body(content: Content) -> some View {
+        #if os(iOS) && compiler(>=6.3)
+        if #available(iOS 27.0, *) {
+            content.scrollEdgeEffectHidden(true, for: edges)
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
     }
 }
