@@ -50,6 +50,19 @@ import XCTest
         assertSnapshotWithoutVisualEffects(view, variants: [.rightToLeftLayout])
     }
 
+    func test_editGroupView_namelessGroup_snapshot() {
+        // Given
+        streamChat?.utils.channelNameFormatter = GeneratedChannelNameFormatter()
+        let viewModel = mockGroupViewModel(name: nil)
+
+        // When
+        let view = EditGroupView(factory: DefaultTestViewFactory.shared, viewModel: viewModel)
+            .applyDefaultSize()
+
+        // Then
+        assertSnapshotWithoutVisualEffects(view)
+    }
+
     // MARK: - GroupAvatarPickerSheetView snapshots
 
     func test_groupAvatarPickerSheetView_snapshot() {
@@ -174,7 +187,7 @@ import XCTest
 
     // MARK: - Helpers
 
-    private func mockGroupViewModel(name: String = "Test Group") -> ChatChannelInfoViewModel {
+    private func mockGroupViewModel(name: String? = "Test Group") -> ChatChannelInfoViewModel {
         let members = ChannelInfoMockUtils.setupMockMembers(
             count: 4,
             currentUserId: chatClient.currentUserId!
@@ -187,5 +200,11 @@ import XCTest
             memberCount: members.count
         )
         return ChatChannelInfoViewModel(channel: group)
+    }
+}
+
+private struct GeneratedChannelNameFormatter: ChannelNameFormatter {
+    func format(channel: ChatChannel, forCurrentUserId currentUserId: UserId?) -> String? {
+        "Generated"
     }
 }

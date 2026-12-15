@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### 🐞 Fixed
 - Fix the keyboard covering the composer after returning from channel info [#1706](https://github.com/GetStream/stream-chat-swiftui/pull/1706)
+- Fix editing a direct-message channel without a name saving the generated title as its name [#1712](https://github.com/GetStream/stream-chat-swiftui/pull/1712)
 
 ### ⚡ Performance
 - Reduce the memory and CPU use of GIF playback by replacing SwiftyGif with the Stream GIF renderer [#1708](https://github.com/GetStream/stream-chat-swiftui/pull/1708)

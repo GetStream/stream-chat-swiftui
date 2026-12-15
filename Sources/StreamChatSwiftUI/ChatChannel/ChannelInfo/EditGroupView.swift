@@ -24,7 +24,7 @@ public struct EditGroupView<Factory: ViewFactory>: View {
     public init(factory: Factory = DefaultViewFactory.shared, viewModel: ChatChannelInfoViewModel) {
         self.factory = factory
         self.viewModel = viewModel
-        _name = State(initialValue: viewModel.channelName)
+        _name = State(initialValue: viewModel.channel.name ?? "")
     }
 
     public var body: some View {
