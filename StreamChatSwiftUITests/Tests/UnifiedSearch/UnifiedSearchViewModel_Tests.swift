@@ -865,14 +865,13 @@ import XCTest
 
     func test_loadMore_whenThePageAddsNoItems_loadsTheNextPage() async {
         let unifiedSearch = unifiedSearch!
-        let calls = Counter()
         unifiedSearch.searchResult = .success(
             .mock(messages: .mock(items: [.mock(message: .mock(id: "m1"))], hasMoreItems: true))
         )
         viewModel.searchText = "Mateo"
         await waitForSearch()
         unifiedSearch.loadMoreHandler = { _, _ in
-            if await calls.increment() == 1 {
+            if unifiedSearch.loadMoreCalls.count == 1 {
                 return .mock(messages: .mock(items: [.mock(message: .mock(id: "m1"))], hasMoreItems: true))
             }
             return .mock(messages: .mock(items: [.mock(message: .mock(id: "m2"))]))
@@ -1015,14 +1014,5 @@ import XCTest
         super.search()
         hasCustomSectionResults = showsCustomSectionResults
         isLoadingCustomSections = loadingCustomSections
-    }
-}
-
-private actor Counter {
-    private var count = 0
-
-    func increment() -> Int {
-        count += 1
-        return count
     }
 }
