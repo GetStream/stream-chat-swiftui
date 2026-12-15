@@ -237,6 +237,90 @@ import XCTest
         XCTAssertNil(selection.opening)
     }
 
+    // MARK: - Direct Message
+
+    func test_channelLoader_whenTheChannelIsStored_isLoadedWithoutARequest() {
+        let channelController = makeChannelController()
+        channelController.channel_mock = .mock(cid: .unique)
+        let loader = UnifiedSearchChannelLoader(channelController: channelController)
+
+        loader.loadIfNeeded()
+
+        XCTAssertEqual(loader.state, .loaded)
+        XCTAssertEqual(channelController.synchronize_callCount, 0)
+    }
+
+    func test_channelLoader_whenTheChannelLoads_isLoaded() {
+        let channelController = makeChannelController()
+        let loader = UnifiedSearchChannelLoader(channelController: channelController)
+
+        loader.loadIfNeeded()
+        XCTAssertEqual(loader.state, .loading)
+        channelController.channel_mock = .mock(cid: .unique)
+        channelController.synchronize_completion?(nil)
+
+        XCTAssertEqual(loader.state, .loaded)
+        XCTAssertEqual(channelController.synchronize_callCount, 1)
+    }
+
+    func test_channelLoader_whileLoading_doesNotRequestAgain() {
+        let channelController = makeChannelController()
+        let loader = UnifiedSearchChannelLoader(channelController: channelController)
+
+        loader.loadIfNeeded()
+        loader.loadIfNeeded()
+        loader.load()
+
+        XCTAssertEqual(channelController.synchronize_callCount, 1)
+    }
+
+    func test_channelLoader_whenTheChannelFailsToLoad_failsUntilTheRetryLoadsIt() {
+        let channelController = makeChannelController()
+        let loader = UnifiedSearchChannelLoader(channelController: channelController)
+
+        loader.loadIfNeeded()
+        channelController.synchronize_completion?(TestError())
+        XCTAssertEqual(loader.state, .failed)
+
+        // Appearing again doesn't request it: the retry button does.
+        loader.loadIfNeeded()
+        XCTAssertEqual(channelController.synchronize_callCount, 1)
+
+        loader.load()
+        XCTAssertEqual(loader.state, .loading)
+        channelController.channel_mock = .mock(cid: .unique)
+        channelController.synchronize_completion?(nil)
+
+        XCTAssertEqual(loader.state, .loaded)
+        XCTAssertEqual(channelController.synchronize_callCount, 2)
+    }
+
+    func test_channelLoader_whenTheRequestFailsButTheChannelIsStored_isLoaded() {
+        let channelController = makeChannelController()
+        let loader = UnifiedSearchChannelLoader(channelController: channelController)
+
+        loader.loadIfNeeded()
+        channelController.channel_mock = .mock(cid: .unique)
+        channelController.synchronize_completion?(TestError())
+
+        XCTAssertEqual(loader.state, .loaded)
+    }
+
+    func test_unifiedSearchDirectMessageView_loading() {
+        let loader = UnifiedSearchChannelLoader(channelController: makeChannelController())
+
+        AssertSnapshot(makeDirectMessageView(loader), variants: [.defaultLight], size: size)
+    }
+
+    func test_unifiedSearchDirectMessageView_failed() {
+        let channelController = makeChannelController()
+        let loader = UnifiedSearchChannelLoader(channelController: channelController)
+        loader.loadIfNeeded()
+        channelController.synchronize_completion?(TestError())
+
+        AssertSnapshot(makeDirectMessageView(loader), variants: [.defaultLight, .defaultDark], size: size)
+    }
+
     // MARK: - See All
 
     func test_unifiedSearchSectionListView_messages_loadingMore() async {
@@ -515,6 +599,15 @@ import XCTest
 
     private func directChat(with user: ChatUser) -> ChatChannel {
         ChatChannel.mock(cid: ChannelId(type: .messaging, id: "!members-\(user.id)"), name: user.name, memberCount: 2)
+    }
+
+    private func makeChannelController() -> ChatChannelController_Mock {
+        ChatChannelController_Mock.mock(client: chatClient)
+    }
+
+    private func makeDirectMessageView(_ loader: UnifiedSearchChannelLoader) -> some View {
+        UnifiedSearchDirectMessageView(factory: DefaultViewFactory.shared, loader: loader, isInSplitView: false)
+            .frame(width: size.width, height: size.height)
     }
 
     private func imageURL(_ name: String) -> URL? {

@@ -270,8 +270,9 @@ public final class UnifiedSearchSectionListViewOptions: Sendable {
 
 /// Options for creating the view opened when a user is selected in the unified search.
 ///
-/// The default view is the direct message channel with the user. Return your own view, such as the profile of the user,
-/// to open it instead.
+/// The default view is the direct message channel with the user. It loads the channel, creating it when it doesn't exist
+/// yet, and shows an error with a retry button when it fails to load. Return your own view, such as the profile of the
+/// user, to open it instead.
 public final class UnifiedSearchUserDestinationOptions: Sendable {
     /// The selected user.
     public let user: ChatUser
