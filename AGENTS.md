@@ -173,6 +173,26 @@ Accessibility & UI quality
 - Use the tokens, colors, fonts, utils etc all from `InjectedValuesExtensions.swift`.
 - When using Figma MCP, all the tokens, colors and fonts are available in the `InjectedValuesExtensions.swift` file with the same names.
 
+SwiftUI view code
+
+- Do not use the `.if(_:transform:)` modifier, or a custom modifier with an `if`/`else` in its body, to apply a modifier conditionally. The two branches are different views to SwiftUI, so toggling the condition changes the view's identity: its state resets, transitions run, and the view is rebuilt, which also costs performance.
+- Apply the modifier unconditionally and put the condition in its value, using an empty value (`""`, `[]`, `0`, `.clear`) for "nothing":
+
+```swift
+// Avoid
+Button(action: onRemove) { icon }
+    .if(isSelected) { $0.accessibilityAddTraits(.isSelected) }
+    .if(isHighlighted) { $0.background(Color(colors.backgroundCoreHighlight)) }
+
+// Prefer
+Button(action: onRemove) { icon }
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
+    .background(isHighlighted ? Color(colors.backgroundCoreHighlight) : .clear)
+```
+
+- When the condition decides a whole group of modifiers, move it into a `ViewModifier` (or the options of a view factory modifier) that is always applied and handles the "off" case through its values.
+- Use an `if`/`else` in the view body only when the branches really are different views.
+
 Testing policy
 
 - Add/extend tests in `StreamChatSwiftUITests/Tests/` (mirrors the source directory structure)
