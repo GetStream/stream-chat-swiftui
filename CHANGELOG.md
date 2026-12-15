@@ -4,7 +4,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 # Upcoming
 
 ### 🐞 Fixed
-- Fix messages and images flickering in the message list when the composer changes height or the attachment picker opens on iOS 27
+- Fix messages and images flickering in the message list when the composer changes height or the attachment picker opens on iOS 27 [#1718](https://github.com/GetStream/stream-chat-swiftui/pull/1718)
 
 ### ❌ Removed
 - The pre-built XCFramework, its podspec and the `stream-chat-swiftui-spm` package are no longer published.
