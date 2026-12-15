@@ -20,6 +20,7 @@ class MediaLoader_Mock: MediaLoader, @unchecked Sendable {
     var loadImageCallCount = 0
     var loadedURLs: [URL?] = []
     var loadImageOptions: [ImageLoadOptions] = []
+    var loadImageResults: [URL: Result<MediaLoaderImage, Error>] = [:]
     var loadVideoPreviewWithAttachmentCalled = false
     var loadVideoPreviewAtURLCalled = false
     var loadVideoPreviewOptions: [VideoLoadOptions] = []
@@ -50,6 +51,10 @@ class MediaLoader_Mock: MediaLoader, @unchecked Sendable {
             loadImageCallCount += 1
             loadedURLs.append(url)
             loadImageOptions.append(options)
+            if let url, let result = loadImageResults[url] {
+                completion(result)
+                return
+            }
             let image = imageForURL(url)
             completion(.success(MediaLoaderImage(image: image)))
         }

@@ -3,6 +3,7 @@
 //
 
 @testable import StreamChat
+import StreamChatCommonUI
 @testable import StreamChatSwiftUI
 import StreamSwiftTestHelpers
 import SwiftUI
@@ -41,7 +42,58 @@ import XCTest
         XCTAssertEqual(view.giphyAccessibilityLabel, "Giphy, happy cat")
     }
 
+    // MARK: - Loading
+
+    func test_lazyGiphyView_whenOnlyTheQueryChanges_keepsTheGIFAndDoesNotReload() throws {
+        StreamAsyncImageTestHooks.syncResolver = nil
+        let mediaLoader = try XCTUnwrap(streamChat?.utils.mediaLoader as? MediaLoader_Mock)
+        let signedURL = URL(string: "https://us-east4.gcp.stream-io-cdn.com/1/attachments/a.gif?Signature=first")!
+        let resignedURL = URL(string: "https://us-east4.gcp.stream-io-cdn.com/1/attachments/a.gif?Signature=second")!
+        mediaLoader.loadImageResults[signedURL] = animatedResult
+        mediaLoader.loadImageResults[resignedURL] = animatedResult
+        let source = CurrentValueContainer(signedURL)
+        let hostingController = showView(LazyGiphySourceChangeTestView(source: source))
+        XCTAssertTrue(waitUntil { !self.animatedImageViews(in: hostingController.view).isEmpty })
+        let loadCount = mediaLoader.loadImageCallCount
+
+        source.value = resignedURL
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        hostingController.view.layoutIfNeeded()
+
+        XCTAssertEqual(animatedImageViews(in: hostingController.view).count, 1)
+        XCTAssertEqual(mediaLoader.loadImageCallCount, loadCount)
+    }
+
+    func test_lazyGiphyView_loadsWithoutResize() throws {
+        StreamAsyncImageTestHooks.syncResolver = nil
+        let mediaLoader = try XCTUnwrap(streamChat?.utils.mediaLoader as? MediaLoader_Mock)
+        let url = URL(string: "https://us-east4.gcp.stream-io-cdn.com/1/attachments/a.gif?Signature=first")!
+
+        showView(LazyGiphyView(source: url, width: 100))
+
+        XCTAssertTrue(waitUntil { mediaLoader.loadImageCallCount > 0 })
+        XCTAssertEqual(mediaLoader.loadImageOptions.count, 1)
+        XCTAssertNil(mediaLoader.loadImageOptions.first?.resize)
+    }
+
     // MARK: - Helpers
+
+    private var animatedResult: Result<MediaLoaderImage, Error> {
+        .success(MediaLoaderImage(image: MediaLoader_Mock.defaultLoadedImage, animatedImageData: Data("GIF89a".utf8)))
+    }
+
+    private func animatedImageViews(in view: UIView) -> [StreamAnimatedImageView] {
+        let own = (view as? StreamAnimatedImageView).map { [$0] } ?? []
+        return own + view.subviews.flatMap { animatedImageViews(in: $0) }
+    }
+
+    private func waitUntil(timeout: TimeInterval = defaultTimeout, _ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !condition(), Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+        }
+        return condition()
+    }
 
     private func makeView(
         giphyTitle: String?
@@ -74,5 +126,21 @@ import XCTest
             isFirst: true,
             scrolledId: .constant(nil)
         )
+    }
+}
+
+private class CurrentValueContainer<T>: ObservableObject {
+    @Published var value: T
+    init(_ value: T) {
+        self.value = value
+    }
+}
+
+@MainActor
+private struct LazyGiphySourceChangeTestView: View {
+    @ObservedObject var source: CurrentValueContainer<URL>
+
+    var body: some View {
+        LazyGiphyView(source: source.value, width: 100)
     }
 }
