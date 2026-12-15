@@ -34,9 +34,6 @@ The public API, as the SDK uses it, is fine. Tooling and agent skills that need 
 ### Dependencies
 
 - **StreamChat** and **StreamChatCommonUI** from [`stream-chat-swift`](https://github.com/GetStream/stream-chat-swift) (version requirement in `Package.swift`)
-- **Vendored libraries** (do not edit directly):
-  - `Sources/StreamChatSwiftUI/StreamSwiftyGif/` — vendored SwiftyGif
-  - Update these via `make update_swiftygif version=X.Y.Z`
 
 ### Project layout (high level)
 
@@ -51,7 +48,6 @@ Sources/
     CommonViews/             # Shared/reusable SwiftUI views
     Generated/               # Auto-generated (L10n.swift, version) — do not edit manually
     Resources/               # Localization files (en.lproj, etc.)
-    StreamSwiftyGif/         # Vendored — do not edit
     Utils/                   # Utilities, common helpers
     ViewFactory/             # ViewFactory protocol & default implementation
 
@@ -187,6 +183,26 @@ Accessibility & UI quality
 - Support both light/dark mode.
 - Use the tokens, colors, fonts, utils etc all from `InjectedValuesExtensions.swift`.
 - When using Figma MCP, all the tokens, colors and fonts are available in the `InjectedValuesExtensions.swift` file with the same names.
+
+SwiftUI view code
+
+- Do not use the `.if(_:transform:)` modifier, or a custom modifier with an `if`/`else` in its body, to apply a modifier conditionally. The two branches are different views to SwiftUI, so toggling the condition changes the view's identity: its state resets, transitions run, and the view is rebuilt, which also costs performance.
+- Apply the modifier unconditionally and put the condition in its value, using an empty value (`""`, `[]`, `0`, `.clear`) for "nothing":
+
+```swift
+// Avoid
+Button(action: onRemove) { icon }
+    .if(isSelected) { $0.accessibilityAddTraits(.isSelected) }
+    .if(isHighlighted) { $0.background(Color(colors.backgroundCoreHighlight)) }
+
+// Prefer
+Button(action: onRemove) { icon }
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
+    .background(isHighlighted ? Color(colors.backgroundCoreHighlight) : .clear)
+```
+
+- When the condition decides a whole group of modifiers, move it into a `ViewModifier` (or the options of a view factory modifier) that is always applied and handles the "off" case through its values.
+- Use an `if`/`else` in the view body only when the branches really are different views.
 
 Testing policy
 
