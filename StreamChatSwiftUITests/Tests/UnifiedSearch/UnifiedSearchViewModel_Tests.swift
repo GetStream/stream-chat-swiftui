@@ -251,6 +251,13 @@ import XCTest
         XCTAssertEqual(viewModel.viewState, .results)
     }
 
+    func test_viewState_hasADistinctNameForEachState() {
+        let states: [UnifiedSearchViewState] = [.emptyQuery, .loading, .results, .noResults, .failed]
+
+        XCTAssertEqual(Set(states).count, states.count)
+        XCTAssertEqual(states.map(\.description), ["emptyQuery", "loading", "results", "noResults", "failed"])
+    }
+
     func test_screenState_whenTheQueryIsEmpty_ignoresTheCustomSections() {
         viewModel.hasCustomSectionResults = true
         viewModel.isLoadingCustomSections = true

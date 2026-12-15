@@ -11,17 +11,33 @@ import UIKit
 ///
 /// The screen reads `UnifiedSearchViewModel.isEmptyQuery`, `isLoading`, `isFailed` and `isEmpty`, which combine this
 /// state with `hasCustomSectionResults` and `isLoadingCustomSections`.
-public enum UnifiedSearchViewState: Equatable, Sendable {
+///
+/// More states may be added in later versions, so compare with the constants, such as `viewState == .loading`, instead
+/// of assuming these are all of them.
+public struct UnifiedSearchViewState: Hashable, Sendable, CustomStringConvertible {
+    /// The name of the state.
+    public let rawValue: String
+
+    init(rawValue: String) {
+        self.rawValue = rawValue
+    }
+
+    public var description: String {
+        rawValue
+    }
+}
+
+public extension UnifiedSearchViewState {
     /// The search field is empty.
-    case emptyQuery
+    static let emptyQuery = Self(rawValue: "emptyQuery")
     /// The results of the search text are being loaded.
-    case loading
+    static let loading = Self(rawValue: "loading")
     /// At least one section has something to show.
-    case results
+    static let results = Self(rawValue: "results")
     /// No section has results for the search text.
-    case noResults
+    static let noResults = Self(rawValue: "noResults")
     /// The whole search request failed.
-    case failed
+    static let failed = Self(rawValue: "failed")
 }
 
 /// The view model of the `UnifiedSearchView`.
