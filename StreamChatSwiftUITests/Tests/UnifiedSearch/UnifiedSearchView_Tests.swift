@@ -658,7 +658,7 @@ private struct TasksSection: View {
 
     var body: some View {
         if let tasks = (viewModel as? TasksSearchViewModel)?.tasks, !tasks.isEmpty {
-            UnifiedSearchSectionHeader(section: "tasks", title: "Tasks", onSeeAll: nil)
+            UnifiedSearchSectionHeader(entity: "tasks", title: "Tasks", onSeeAll: nil)
             ForEach(tasks, id: \.self) { task in
                 Text("\(task) for \(query)")
                     .font(fonts.body)

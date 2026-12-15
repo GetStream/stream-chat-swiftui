@@ -16,18 +16,18 @@ public struct UnifiedSearchSectionHeader: View {
 
     @ScaledMetric(relativeTo: .subheadline) private var minHeight: CGFloat = 36
 
-    private let section: UnifiedSearchEntity
+    private let entity: UnifiedSearchEntity
     private let title: String
     private let onSeeAll: (@MainActor () -> Void)?
 
     /// Creates the header of a section.
     ///
     /// - Parameters:
-    ///   - section: The section the header belongs to.
+    ///   - entity: The entity the header belongs to.
     ///   - title: The title of the section.
     ///   - onSeeAll: Opens the full list of the section. The button is hidden when `nil`.
-    public init(section: UnifiedSearchEntity, title: String, onSeeAll: (@MainActor () -> Void)?) {
-        self.section = section
+    public init(entity: UnifiedSearchEntity, title: String, onSeeAll: (@MainActor () -> Void)?) {
+        self.entity = entity
         self.title = title
         self.onSeeAll = onSeeAll
     }
@@ -65,7 +65,7 @@ public struct UnifiedSearchSectionHeader: View {
             .foregroundColor(Color(colors.chatTextSystem))
             .lineLimit(1)
             .accessibilityAddTraits(.isHeader)
-            .accessibilityIdentifier("UnifiedSearchSectionHeader-\(section.rawValue)")
+            .accessibilityIdentifier("UnifiedSearchSectionHeader-\(entity.rawValue)")
     }
 
     @ViewBuilder private var seeAllButton: some View {
@@ -85,7 +85,7 @@ public struct UnifiedSearchSectionHeader: View {
             }
             .padding(.vertical, -tokens.spacingXs)
             .accessibilityLabel(Text(L10n.UnifiedSearch.Section.SeeAll.accessibilityLabel(title)))
-            .accessibilityIdentifier("UnifiedSearchSeeAllButton-\(section.rawValue)")
+            .accessibilityIdentifier("UnifiedSearchSeeAllButton-\(entity.rawValue)")
         }
     }
 }

@@ -161,7 +161,7 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
                 LazyView(
                     factory.makeUnifiedSearchSectionListView(
                         options: UnifiedSearchSectionListViewOptions(
-                            section: section,
+                            entity: section,
                             viewModel: viewModel,
                             onChannelSelected: navigation.onChannelSelected,
                             onUserSelected: navigation.onUserSelected,
@@ -268,7 +268,7 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
         Group {
             factory.makeUnifiedSearchSectionHeader(
                 options: UnifiedSearchSectionHeaderOptions(
-                    section: section,
+                    entity: section,
                     title: viewModel.title(for: section),
                     onSeeAll: nil
                 )
@@ -286,7 +286,7 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
         return Group {
             factory.makeUnifiedSearchSectionHeader(
                 options: UnifiedSearchSectionHeaderOptions(
-                    section: section,
+                    entity: section,
                     title: viewModel.title(for: section),
                     onSeeAll: onSeeAll
                 )
@@ -315,7 +315,7 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
         }
         return factory.makeUnifiedSearchSectionErrorView(
             options: UnifiedSearchSectionErrorViewOptions(
-                section: section,
+                entity: section,
                 error: error,
                 title: viewModel.errorTitle(for: section, error: error),
                 message: viewModel.errorMessage(for: section, error: error),
@@ -368,7 +368,7 @@ struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
                 )
                 if viewModel.hasMoreItems(in: section) {
                     if !viewModel.failedLoadMoreSections.contains(section) {
-                        factory.makeUnifiedSearchLoadingItem(options: UnifiedSearchLoadingItemOptions(section: section))
+                        factory.makeUnifiedSearchLoadingItem(options: UnifiedSearchLoadingItemOptions(entity: section))
                             .id(viewModel.itemsCount(of: section))
                             .onAppear {
                                 viewModel.loadMore(section)
@@ -379,7 +379,7 @@ struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
                     } else if !viewModel.isShowingSnackBar {
                         // The snack bar offers the retry while it shows, so the list offers it once it is gone.
                         factory.makeUnifiedSearchLoadMoreErrorView(
-                            options: UnifiedSearchLoadMoreErrorViewOptions(section: section) {
+                            options: UnifiedSearchLoadMoreErrorViewOptions(entity: section) {
                                 viewModel.loadMore(section)
                             }
                         )
@@ -430,7 +430,7 @@ struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
             ToolbarItem(placement: .principal) {
                 factory.makeUnifiedSearchSeeAllTitleView(
                     options: UnifiedSearchSeeAllTitleViewOptions(
-                        section: section,
+                        entity: section,
                         title: viewModel.title(for: section),
                         query: viewModel.query
                     )

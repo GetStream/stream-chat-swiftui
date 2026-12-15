@@ -17,7 +17,7 @@ struct UnifiedSearchLoadingView<Factory: ViewFactory>: View {
                 ForEach(sections, id: \.self) { section in
                     factory.makeUnifiedSearchSectionHeader(
                         options: UnifiedSearchSectionHeaderOptions(
-                            section: section,
+                            entity: section,
                             title: titles[section] ?? "",
                             onSeeAll: nil
                         )
@@ -38,7 +38,7 @@ struct UnifiedSearchSkeletonRows<Factory: ViewFactory>: View {
 
     var body: some View {
         ForEach(0..<max(count, 0), id: \.self) { _ in
-            factory.makeUnifiedSearchLoadingItem(options: UnifiedSearchLoadingItemOptions(section: section))
+            factory.makeUnifiedSearchLoadingItem(options: UnifiedSearchLoadingItemOptions(entity: section))
                 .accessibilityHidden(true)
         }
     }

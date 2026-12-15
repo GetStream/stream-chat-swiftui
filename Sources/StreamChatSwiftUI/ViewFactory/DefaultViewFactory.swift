@@ -1187,7 +1187,7 @@ extension ViewFactory {
     }
 
     public func makeUnifiedSearchSectionHeader(options: UnifiedSearchSectionHeaderOptions) -> some View {
-        UnifiedSearchSectionHeader(section: options.section, title: options.title, onSeeAll: options.onSeeAll)
+        UnifiedSearchSectionHeader(entity: options.entity, title: options.title, onSeeAll: options.onSeeAll)
     }
 
     public func makeUnifiedSearchTopSectionsView(options: UnifiedSearchCustomSectionsViewOptions) -> some View {
@@ -1217,7 +1217,7 @@ extension ViewFactory {
     }
 
     public func makeUnifiedSearchLoadingItem(options: UnifiedSearchLoadingItemOptions) -> some View {
-        UnifiedSearchSkeletonRow(section: options.section)
+        UnifiedSearchSkeletonRow(section: options.entity)
     }
 
     public func makeUnifiedSearchSeeAllTitleView(options: UnifiedSearchSeeAllTitleViewOptions) -> some View {
@@ -1272,7 +1272,7 @@ extension ViewFactory {
         UnifiedSearchSectionListView(
             factory: self,
             viewModel: options.viewModel,
-            section: options.section,
+            section: options.entity,
             navigation: UnifiedSearchNavigationHandlers(
                 onChannelSelected: options.onChannelSelected,
                 onUserSelected: options.onUserSelected,
@@ -1297,7 +1297,7 @@ extension ViewFactory {
         UnifiedSearchSectionErrorView(
             title: options.title,
             message: options.message,
-            retryAccessibilityIdentifier: "UnifiedSearchSectionRetryButton-\(options.section.rawValue)",
+            retryAccessibilityIdentifier: "UnifiedSearchSectionRetryButton-\(options.entity.rawValue)",
             onRetry: options.onRetry
         )
     }

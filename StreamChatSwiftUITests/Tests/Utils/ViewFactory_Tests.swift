@@ -1454,7 +1454,7 @@ import XCTest
 
         // When
         let view = viewFactory.makeUnifiedSearchSectionHeader(
-            options: UnifiedSearchSectionHeaderOptions(section: .messages, title: "Messages", onSeeAll: {})
+            options: UnifiedSearchSectionHeaderOptions(entity: .messages, title: "Messages", onSeeAll: {})
         )
 
         // Then
@@ -1546,7 +1546,7 @@ import XCTest
         let viewFactory = DefaultViewFactory.shared
 
         // When
-        let view = viewFactory.makeUnifiedSearchLoadingItem(options: UnifiedSearchLoadingItemOptions(section: .users))
+        let view = viewFactory.makeUnifiedSearchLoadingItem(options: UnifiedSearchLoadingItemOptions(entity: .users))
 
         // Then
         XCTAssert(view is UnifiedSearchSkeletonRow)
@@ -1558,7 +1558,7 @@ import XCTest
 
         // When
         let view = viewFactory.makeUnifiedSearchSeeAllTitleView(
-            options: UnifiedSearchSeeAllTitleViewOptions(section: .channels, title: "Channels", query: "Mateo")
+            options: UnifiedSearchSeeAllTitleViewOptions(entity: .channels, title: "Channels", query: "Mateo")
         )
 
         // Then
@@ -1571,7 +1571,7 @@ import XCTest
 
         // When
         let view = viewFactory.makeUnifiedSearchLoadMoreErrorView(
-            options: UnifiedSearchLoadMoreErrorViewOptions(section: .messages, onRetry: {})
+            options: UnifiedSearchLoadMoreErrorViewOptions(entity: .messages, onRetry: {})
         )
 
         // Then
@@ -1609,7 +1609,7 @@ import XCTest
         // When
         let view = viewFactory.makeUnifiedSearchSectionErrorView(
             options: UnifiedSearchSectionErrorViewOptions(
-                section: .messages,
+                entity: .messages,
                 error: UnifiedSearchSectionError(code: .backendTimeout, message: "Timeout"),
                 title: "Couldn't load messages",
                 message: "Your other results are still available.",
@@ -1640,7 +1640,7 @@ import XCTest
 
         // When
         let view = viewFactory.makeUnifiedSearchSectionListView(
-            options: UnifiedSearchSectionListViewOptions(section: .messages, viewModel: UnifiedSearchViewModel())
+            options: UnifiedSearchSectionListViewOptions(entity: .messages, viewModel: UnifiedSearchViewModel())
         )
 
         // Then

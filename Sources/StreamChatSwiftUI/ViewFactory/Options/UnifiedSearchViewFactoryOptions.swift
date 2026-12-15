@@ -49,15 +49,15 @@ public final class UnifiedSearchMessageItemOptions: Sendable {
 
 /// Options for creating the header of a section in the unified search.
 public final class UnifiedSearchSectionHeaderOptions: Sendable {
-    /// The section the header belongs to.
-    public let section: UnifiedSearchEntity
+    /// The entity the header belongs to.
+    public let entity: UnifiedSearchEntity
     /// The title of the section.
     public let title: String
     /// Opens the full list of the section. `nil` when there is no list to open, such as while loading.
     public let onSeeAll: (@MainActor () -> Void)?
 
-    public init(section: UnifiedSearchEntity, title: String, onSeeAll: (@MainActor () -> Void)?) {
-        self.section = section
+    public init(entity: UnifiedSearchEntity, title: String, onSeeAll: (@MainActor () -> Void)?) {
+        self.entity = entity
         self.title = title
         self.onSeeAll = onSeeAll
     }
@@ -93,25 +93,25 @@ public final class UnifiedSearchLoadingViewOptions: Sendable {
 ///
 /// Used by the default loading view, while a failed section is requested again, and while "See all" loads the next page.
 public final class UnifiedSearchLoadingItemOptions: Sendable {
-    /// The section whose row is loading.
-    public let section: UnifiedSearchEntity
+    /// The entity whose row is loading.
+    public let entity: UnifiedSearchEntity
 
-    public init(section: UnifiedSearchEntity) {
-        self.section = section
+    public init(entity: UnifiedSearchEntity) {
+        self.entity = entity
     }
 }
 
 /// Options for creating the title of the "See all" list of a section, shown in its navigation bar.
 public final class UnifiedSearchSeeAllTitleViewOptions: Sendable {
-    /// The section which is listed.
-    public let section: UnifiedSearchEntity
+    /// The entity which is listed.
+    public let entity: UnifiedSearchEntity
     /// The title of the section.
     public let title: String
     /// The searched text.
     public let query: String
 
-    public init(section: UnifiedSearchEntity, title: String, query: String) {
-        self.section = section
+    public init(entity: UnifiedSearchEntity, title: String, query: String) {
+        self.entity = entity
         self.title = title
         self.query = query
     }
@@ -119,13 +119,13 @@ public final class UnifiedSearchSeeAllTitleViewOptions: Sendable {
 
 /// Options for creating the view shown at the end of the "See all" list when its next page failed to load.
 public final class UnifiedSearchLoadMoreErrorViewOptions: Sendable {
-    /// The section whose next page failed to load.
-    public let section: UnifiedSearchEntity
+    /// The entity whose next page failed to load.
+    public let entity: UnifiedSearchEntity
     /// Requests the next page again.
     public let onRetry: @MainActor () -> Void
 
-    public init(section: UnifiedSearchEntity, onRetry: @escaping @MainActor () -> Void) {
-        self.section = section
+    public init(entity: UnifiedSearchEntity, onRetry: @escaping @MainActor () -> Void) {
+        self.entity = entity
         self.onRetry = onRetry
     }
 }
@@ -202,8 +202,8 @@ public final class UnifiedSearchErrorViewOptions: Sendable {
 
 /// Options for creating the view shown in place of the results of a section which failed.
 public final class UnifiedSearchSectionErrorViewOptions: Sendable {
-    /// The section which failed.
-    public let section: UnifiedSearchEntity
+    /// The entity whose search failed.
+    public let entity: UnifiedSearchEntity
     /// The error of the section.
     public let error: UnifiedSearchSectionError
     /// The title of the error, from `UnifiedSearchViewModel.errorTitle(for:error:)`.
@@ -214,13 +214,13 @@ public final class UnifiedSearchSectionErrorViewOptions: Sendable {
     public let onRetry: (@MainActor () -> Void)?
 
     public init(
-        section: UnifiedSearchEntity,
+        entity: UnifiedSearchEntity,
         error: UnifiedSearchSectionError,
         title: String,
         message: String?,
         onRetry: (@MainActor () -> Void)?
     ) {
-        self.section = section
+        self.entity = entity
         self.error = error
         self.title = title
         self.message = message
@@ -240,8 +240,8 @@ public final class UnifiedSearchLimitNoticeViewOptions: Sendable {
 
 /// Options for creating the full list of a section, opened with "See all".
 public final class UnifiedSearchSectionListViewOptions: Sendable {
-    /// The section which is listed.
-    public let section: UnifiedSearchEntity
+    /// The entity which is listed.
+    public let entity: UnifiedSearchEntity
     /// The view model of the search, with the results of the section and the actions loading more of them.
     public let viewModel: UnifiedSearchViewModel
     /// Opens a channel or a message outside of the search, for example in the detail column of a split view.
@@ -254,13 +254,13 @@ public final class UnifiedSearchSectionListViewOptions: Sendable {
     public let onChannelWillBePushed: (@MainActor (ChannelSelectionInfo) -> Void)?
 
     public init(
-        section: UnifiedSearchEntity,
+        entity: UnifiedSearchEntity,
         viewModel: UnifiedSearchViewModel,
         onChannelSelected: (@MainActor (ChannelSelectionInfo) -> Void)? = nil,
         onUserSelected: (@MainActor (UnifiedSearchUserDestinationOptions) -> Void)? = nil,
         onChannelWillBePushed: (@MainActor (ChannelSelectionInfo) -> Void)? = nil
     ) {
-        self.section = section
+        self.entity = entity
         self.viewModel = viewModel
         self.onChannelSelected = onChannelSelected
         self.onUserSelected = onUserSelected
