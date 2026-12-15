@@ -53,6 +53,11 @@ public struct AudioAttachmentContainerView<Factory: ViewFactory>: View {
             handler: handler,
             urls: message.audioAttachments.map(\.payload.audioURL)
         )
+        .audioPlayedReceipt(
+            for: message,
+            handler: handler,
+            urls: message.audioAttachments.map(\.payload.audioURL)
+        )
         .accessibilityIdentifier("AudioAttachmentContainerView")
     }
 }

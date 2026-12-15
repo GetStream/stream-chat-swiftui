@@ -78,6 +78,10 @@ class DemoAppFactory: ViewFactory {
     public func makeMessageViewModifier(for messageModifierInfo: MessageModifierInfo) -> some ViewModifier {
         ShowProfileModifier(messageModifierInfo: messageModifierInfo, mentionsHandler: mentionsHandler)
     }
+
+    func makeMessagePlayedReceiptView(options: MessagePlayedReceiptViewOptions) -> some View {
+        DemoMessagePlayedReceiptView(options: options)
+    }
     
     private func archiveChannelAction(
         for channel: ChatChannel,

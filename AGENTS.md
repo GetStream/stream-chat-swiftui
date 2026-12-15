@@ -6,6 +6,17 @@ This repo hosts Stream's SwiftUI Chat SDK for iOS. It builds on the core client 
 
 Agents should prioritize accessibility and high test coverage when changing code. Avoid doing any source-breaking changes without adding deprecations.
 
+### Public repository
+
+This repository is public. Every commit, and every pull request, even a closed one, can be read by anyone, and removing content once it was pushed needs GitHub Support. Never add details of Stream's private backend or internal tooling, in code, docs, scripts, agent instructions or skills:
+- database names, schemas, tables and columns;
+- service names, ports, topology and internal hostnames;
+- names, paths and layout of private repositories, and their binaries and flags;
+- internal environment variables, feature flags, test profiles and credentials;
+- logs, configs or command output from those systems.
+
+The public API, as the SDK uses it, is fine. Tooling and agent skills that need backend internals, such as running the backend locally, belong in a private repository. If a change needs such details, stop and ask instead of committing them.
+
 ### Tech & toolchain
 
 - Language: Swift 6.0 (strict concurrency enabled — `swift-tools-version:6.0`)
@@ -23,9 +34,6 @@ Agents should prioritize accessibility and high test coverage when changing code
 ### Dependencies
 
 - **StreamChat** and **StreamChatCommonUI** from [`stream-chat-swift`](https://github.com/GetStream/stream-chat-swift) (version requirement in `Package.swift`)
-- **Vendored libraries** (do not edit directly):
-  - `Sources/StreamChatSwiftUI/StreamSwiftyGif/` — vendored SwiftyGif
-  - Update these via `make update_swiftygif version=X.Y.Z`
 
 ### Project layout (high level)
 
@@ -40,7 +48,6 @@ Sources/
     CommonViews/             # Shared/reusable SwiftUI views
     Generated/               # Auto-generated (L10n.swift, version) — do not edit manually
     Resources/               # Localization files (en.lproj, etc.)
-    StreamSwiftyGif/         # Vendored — do not edit
     Utils/                   # Utilities, common helpers
     ViewFactory/             # ViewFactory protocol & default implementation
 
@@ -176,6 +183,26 @@ Accessibility & UI quality
 - Support both light/dark mode.
 - Use the tokens, colors, fonts, utils etc all from `InjectedValuesExtensions.swift`.
 - When using Figma MCP, all the tokens, colors and fonts are available in the `InjectedValuesExtensions.swift` file with the same names.
+
+SwiftUI view code
+
+- Do not use the `.if(_:transform:)` modifier, or a custom modifier with an `if`/`else` in its body, to apply a modifier conditionally. The two branches are different views to SwiftUI, so toggling the condition changes the view's identity: its state resets, transitions run, and the view is rebuilt, which also costs performance.
+- Apply the modifier unconditionally and put the condition in its value, using an empty value (`""`, `[]`, `0`, `.clear`) for "nothing":
+
+```swift
+// Avoid
+Button(action: onRemove) { icon }
+    .if(isSelected) { $0.accessibilityAddTraits(.isSelected) }
+    .if(isHighlighted) { $0.background(Color(colors.backgroundCoreHighlight)) }
+
+// Prefer
+Button(action: onRemove) { icon }
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
+    .background(isHighlighted ? Color(colors.backgroundCoreHighlight) : .clear)
+```
+
+- When the condition decides a whole group of modifiers, move it into a `ViewModifier` (or the options of a view factory modifier) that is always applied and handles the "off" case through its values.
+- Use an `if`/`else` in the view body only when the branches really are different views.
 
 Testing policy
 

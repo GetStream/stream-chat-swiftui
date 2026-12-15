@@ -794,6 +794,12 @@ internal enum L10n {
       }
       /// delivered
       internal static var statusDelivered: String { L10n.tr("Localizable", "message.accessibility.status-delivered") }
+      /// played
+      internal static var statusPlayed: String { L10n.tr("Localizable", "message.accessibility.status-played") }
+      /// Plural format key: "%#@people@"
+      internal static func statusPlayedBy(_ p1: Int) -> String {
+        return L10n.tr("Localizable", "message.accessibility.status-played-by", p1)
+      }
       /// read
       internal static var statusRead: String { L10n.tr("Localizable", "message.accessibility.status-read") }
       /// sent
@@ -973,6 +979,14 @@ internal enum L10n {
         internal static var resend: String { L10n.tr("Localizable", "message.moderation.alert.resend") }
         /// Are you sure?
         internal static var title: String { L10n.tr("Localizable", "message.moderation.alert.title") }
+      }
+    }
+    internal enum PlayedReceipt {
+      /// Played
+      internal static var played: String { L10n.tr("Localizable", "message.played-receipt.played") }
+      /// Played by %@
+      internal static func playedBy(_ p1: Any) -> String {
+        return L10n.tr("Localizable", "message.played-receipt.played-by", String(describing: p1))
       }
     }
     internal enum Polls {

@@ -115,6 +115,10 @@ class MessageListPage {
             messageCell.staticTexts["MessageDateView"]
         }
 
+        static func editedLabel(in messageCell: XCUIElement) -> XCUIElement {
+            messageCell.staticTexts["MessageEditedLabel"]
+        }
+
         static func text(in messageCell: XCUIElement) -> XCUIElement {
             messageCell.staticTexts["MessageTextView"]
         }

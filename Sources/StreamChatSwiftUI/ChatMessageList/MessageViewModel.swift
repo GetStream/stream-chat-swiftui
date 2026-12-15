@@ -83,6 +83,15 @@ import StreamChat
         messageListConfig.messageDisplayOptions.showMessageDate
     }
 
+    /// Whether the played receipt shows below the message: only for the current user's messages that someone
+    /// else played, in channels whose type has the played mark on (see `ChannelConfig.markTypes`).
+    open var playedReceiptShown: Bool {
+        channel.config.markTypes.contains(.played)
+            && message.isSentByCurrentUser
+            && !message.isDeleted
+            && message.playedCount > 0
+    }
+
     public var isPinned: Bool {
         message.isPinned
     }
@@ -224,6 +233,9 @@ import StreamChat
             accessibilityContentText,
             L10n.Message.Accessibility.sentTime(accessibilityTimeText)
         ]
+        if let played = accessibilityPlayedReceiptText {
+            parts.append(played)
+        }
         if showsAllInfo, let status = accessibilityDeliveryStatusText {
             parts.append(status)
         }
@@ -270,6 +282,14 @@ import StreamChat
             return L10n.Message.Accessibility.statusDelivered
         }
         return L10n.Message.Accessibility.statusSent
+    }
+
+    private var accessibilityPlayedReceiptText: String? {
+        guard playedReceiptShown else { return nil }
+        if channel.isOneToOne {
+            return L10n.Message.Accessibility.statusPlayed
+        }
+        return L10n.Message.Accessibility.statusPlayedBy(message.playedCount)
     }
 
     // MARK: - Helpers

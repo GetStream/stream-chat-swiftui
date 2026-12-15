@@ -19,7 +19,6 @@ This SDK tries to keep the list of external dependencies to a minimum, these are
 
 #### StreamChatSwiftUI
 
-- [SwiftyGif](https://github.com/kirualex/SwiftyGif) for high performance GIF rendering
 - StreamChat the low-level client to Stream Chat API
 
 #### StreamChat

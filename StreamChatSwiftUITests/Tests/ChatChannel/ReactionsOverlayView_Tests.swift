@@ -46,6 +46,42 @@ import XCTest
         assertSnapshot(matching: view, as: .image(perceptualPrecision: precision))
     }
 
+    func test_reactionsOverlayView_playedMessage_snapshot() {
+        // Given
+        streamChat = StreamChat(
+            chatClient: chatClient,
+            utils: Utils(mediaLoader: MediaLoader_Mock(), composerConfig: ComposerConfig(isVoiceRecordingEnabled: true))
+        )
+        let message = ChatMessage.mock(
+            id: .unique,
+            cid: .unique,
+            text: "",
+            author: .mock(id: Self.currentUserId, name: "Martin"),
+            attachments: ChatChannelTestHelpers.voiceRecordingAttachments,
+            isSentByCurrentUser: true,
+            markGroups: [.played: MessageMarkGroup(count: 1, latestMarks: [])]
+        )
+        let messageDisplayInfo = MessageDisplayInfo(
+            message: message,
+            frame: CGRect(x: 0, y: 200, width: defaultScreenSize.width, height: 90),
+            contentWidth: 280,
+            isFirst: true
+        )
+        let view = OverlayHostView {
+            ReactionsOverlayView(
+                factory: DefaultViewFactory.shared,
+                channel: .mockDMChannel(config: .mock(markTypes: [.played]), memberCount: 2),
+                currentSnapshot: self.overlayImage,
+                messageDisplayInfo: messageDisplayInfo,
+                onBackgroundTap: {},
+                onActionExecuted: { _ in }
+            )
+        }
+
+        // Then
+        assertSnapshot(matching: view, as: .image(perceptualPrecision: precision))
+    }
+
     func test_reactionsOverlayView_noReactions() {
         // Given
         let config = ChannelConfig(reactionsEnabled: false)

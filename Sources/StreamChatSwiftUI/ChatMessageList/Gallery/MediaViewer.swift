@@ -91,8 +91,13 @@ public struct MediaViewer<Factory: ViewFactory>: View {
                                     }
                                     .tag(index)
                                 } else {
-                                    StreamVideoPlayer(url: source.url)
-                                        .tag(index)
+                                    StreamVideoPlayer(url: source.url) {
+                                        utils.playedReceiptMarker.videoDidPlay(
+                                            attachmentId: source.videoAttachment?.id,
+                                            message: message
+                                        )
+                                    }
+                                    .tag(index)
                                 }
                             }
                         }
@@ -320,13 +325,16 @@ struct StreamVideoPlayer: View {
     @Injected(\.utils) private var utils
 
     let url: URL
+    // Called once the video loads and starts playing.
+    var onPlay: @MainActor () -> Void = {}
 
     @State var avPlayer: AVPlayer?
     @State var error: Error?
     @State private var isVisible = false
 
-    init(url: URL) {
+    init(url: URL, onPlay: @escaping @MainActor () -> Void = {}) {
         self.url = url
+        self.onPlay = onPlay
     }
     
     var body: some View {
@@ -367,6 +375,7 @@ struct StreamVideoPlayer: View {
                 avPlayer = player
                 try? AVAudioSession.sharedInstance().setCategory(.playback, options: [])
                 avPlayer?.play()
+                onPlay()
             } catch {
                 self.error = error
             }

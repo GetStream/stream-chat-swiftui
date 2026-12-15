@@ -50,8 +50,18 @@ extension UserRobot {
     ) -> Self {
         let messageCell = messageCell(withIndex: messageCellIndex, file: file, line: line)
         let timestamp = attributes.time(in: messageCell).wait()
-        let label = timestamp.waitForText("Edited", mustBeEqual: false).label
-        XCTAssertTrue(label.contains("Edited"), "Edited label is not shown, got: \(label)", file: file, line: line)
+        // The current user's messages show the label before the read indicator, and other users' messages
+        // show it as part of the timestamp.
+        let editedLabel = attributes.editedLabel(in: messageCell)
+        let endTime = Date().timeIntervalSince1970 + XCUIElement.waitTimeout
+        var isShown = false
+        while !isShown && Date().timeIntervalSince1970 < endTime {
+            isShown = editedLabel.exists || timestamp.label.contains("Edited")
+            if !isShown {
+                Thread.sleep(forTimeInterval: 0.2)
+            }
+        }
+        XCTAssertTrue(isShown, "Edited label is not shown, got: \(timestamp.label)", file: file, line: line)
         return self
     }
 
