@@ -1578,6 +1578,19 @@ import XCTest
         XCTAssert(view is UnifiedSearchLoadMoreErrorView)
     }
 
+    func test_viewFactory_makeUnifiedSearchOpeningView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeUnifiedSearchOpeningView(
+            options: UnifiedSearchOpeningViewOptions(state: .loading, onDismiss: {})
+        )
+
+        // Then
+        XCTAssert(view is UnifiedSearchOpeningSnackBar)
+    }
+
     func test_viewFactory_makeUnifiedSearchErrorView() {
         // Given
         let viewFactory = DefaultViewFactory.shared

@@ -130,6 +130,50 @@ public final class UnifiedSearchLoadMoreErrorViewOptions: Sendable {
     }
 }
 
+/// The state of opening the channel of a selected message, when the result doesn't have the channel loaded.
+///
+/// More states may be added in later versions, so compare with the constants, such as `state == .loading`, instead
+/// of assuming these are all of them.
+public struct UnifiedSearchOpeningState: Hashable, Sendable, CustomStringConvertible {
+    /// The name of the state.
+    public let rawValue: String
+
+    init(rawValue: String) {
+        self.rawValue = rawValue
+    }
+
+    public var description: String {
+        rawValue
+    }
+}
+
+public extension UnifiedSearchOpeningState {
+    /// The channel of the selected message is loading.
+    static let loading = Self(rawValue: "loading")
+    /// The channel of the selected message failed to load.
+    static let failed = Self(rawValue: "failed")
+}
+
+/// Options for creating the view shown while the channel of a selected message loads, and when it fails to load.
+public final class UnifiedSearchOpeningViewOptions: Sendable {
+    /// Whether the channel is loading or failed to load.
+    public let state: UnifiedSearchOpeningState
+    /// Loads the channel again, and opens it once loaded. `nil` while it loads.
+    public let onRetry: (@MainActor () -> Void)?
+    /// Hides the view. The search hides it on its own when the channel loads, or when another result is selected.
+    public let onDismiss: @MainActor () -> Void
+
+    public init(
+        state: UnifiedSearchOpeningState,
+        onRetry: (@MainActor () -> Void)? = nil,
+        onDismiss: @escaping @MainActor () -> Void
+    ) {
+        self.state = state
+        self.onRetry = onRetry
+        self.onDismiss = onDismiss
+    }
+}
+
 /// Options for creating the view shown when the unified search has no results.
 public final class UnifiedSearchNoResultsViewOptions: Sendable {
     /// The searched text.

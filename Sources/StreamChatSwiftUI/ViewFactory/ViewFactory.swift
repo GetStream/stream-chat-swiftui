@@ -792,6 +792,14 @@ import SwiftUI
         options: UnifiedSearchLoadMoreErrorViewOptions
     ) -> UnifiedSearchLoadMoreErrorViewType
 
+    associatedtype UnifiedSearchOpeningViewType: View
+    /// Creates the view shown while the channel of a selected message loads, and when it fails to load.
+    ///
+    /// A message result can come without its channel, which is loaded before the message opens. The view is shown at the
+    /// bottom of the results and of the "See all" list. By default, it's a snack bar.
+    /// - Parameter options: the options for creating the view, with the state and the actions retrying and hiding it.
+    func makeUnifiedSearchOpeningView(options: UnifiedSearchOpeningViewOptions) -> UnifiedSearchOpeningViewType
+
     associatedtype UnifiedSearchNoResultsViewType: View
     /// Creates the view shown when the unified search has no results.
     /// - Parameter options: the options for creating the view, with the searched text.

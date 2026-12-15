@@ -203,18 +203,29 @@ import XCTest
         AssertSnapshot(makeView(opening: selection), variants: [.defaultLight, .defaultDark], size: size)
     }
 
-    func test_selectionOpeningText_isTheOneOfTheOpeningState() {
+    func test_selectionOpeningState_isTheOneOfTheOpening() {
         var selection = UnifiedSearchSelection()
-        XCTAssertNil(selection.openingText)
+        XCTAssertNil(selection.openingState)
 
         selection.opening = .loading
-        XCTAssertEqual(selection.openingText, "Opening…")
+        XCTAssertEqual(selection.openingState, .loading)
 
         selection.opening = .failed(retry: {})
-        XCTAssertEqual(selection.openingText, "Couldn't open")
+        XCTAssertEqual(selection.openingState, .failed)
+    }
 
-        selection.openingText = nil
-        XCTAssertNil(selection.opening)
+    func test_openingSnackBar_textsOfTheStates() {
+        let loading = UnifiedSearchOpeningSnackBar(options: UnifiedSearchOpeningViewOptions(state: .loading, onDismiss: {}))
+        let failed = UnifiedSearchOpeningSnackBar(
+            options: UnifiedSearchOpeningViewOptions(state: .failed, onRetry: {}, onDismiss: {})
+        )
+
+        XCTAssertEqual(loading.snackBar.text, "Opening…")
+        XCTAssertTrue(loading.snackBar.showsSpinner)
+        XCTAssertNil(loading.snackBar.action)
+        XCTAssertEqual(failed.snackBar.text, "Couldn't open")
+        XCTAssertFalse(failed.snackBar.showsSpinner)
+        XCTAssertEqual(failed.snackBar.action?.title, "Try again")
     }
 
     func test_selectionCancelTask_hidesTheOpeningState() {
@@ -395,7 +406,13 @@ import XCTest
     // The snack bar is shown over the results the way the results show it, since the selection is the view's own state.
     private func makeView(opening selection: UnifiedSearchSelection) -> some View {
         UnifiedSearchView(viewModel: self.viewModel, onCancel: {})
-            .modifier(UnifiedSearchOpeningSnackBarModifier(selection: .constant(selection), bottomOffset: 16))
+            .modifier(
+                UnifiedSearchOpeningModifier(
+                    factory: DefaultViewFactory.shared,
+                    selection: .constant(selection),
+                    bottomOffset: 16
+                )
+            )
             .applySize(size)
     }
 

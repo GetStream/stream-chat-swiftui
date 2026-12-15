@@ -1228,6 +1228,10 @@ extension ViewFactory {
         UnifiedSearchLoadMoreErrorView(onRetry: options.onRetry)
     }
 
+    public func makeUnifiedSearchOpeningView(options: UnifiedSearchOpeningViewOptions) -> some View {
+        UnifiedSearchOpeningSnackBar(options: options)
+    }
+
     public func makeUnifiedSearchNoResultsView(options: UnifiedSearchNoResultsViewOptions) -> some View {
         EmptyContentView(
             image: InjectedValues[\.images].noContent,

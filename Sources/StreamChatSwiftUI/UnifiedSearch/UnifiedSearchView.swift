@@ -154,7 +154,7 @@ struct UnifiedSearchContentView<Factory: ViewFactory>: View {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .modifier(UnifiedSearchOpeningSnackBarModifier(selection: $selection, bottomOffset: tokens.spacingMd))
+        .modifier(UnifiedSearchOpeningModifier(factory: factory, selection: $selection, bottomOffset: tokens.spacingMd))
         .background(Color(colors.backgroundCoreApp).ignoresSafeArea())
         .background(
             UnifiedSearchNavigationLink(state: $sectionNavigation, isDetailLink: false) { section in
@@ -402,7 +402,8 @@ struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
             bottomOffset: tokens.spacingMd + hiddenTabBarBottomInset
         )
         .modifier(
-            UnifiedSearchOpeningSnackBarModifier(
+            UnifiedSearchOpeningModifier(
+                factory: factory,
                 selection: $selection,
                 bottomOffset: tokens.spacingMd + hiddenTabBarBottomInset
             )
@@ -736,17 +737,11 @@ struct UnifiedSearchSelection {
     var task: Task<Void, Never>?
     var opening: Opening?
 
-    var openingText: String? {
-        get {
-            switch opening {
-            case .loading: L10n.UnifiedSearch.Open.loading
-            case .failed: L10n.UnifiedSearch.Open.error
-            case nil: nil
-            }
-        }
-        set {
-            guard newValue == nil else { return }
-            opening = nil
+    var openingState: UnifiedSearchOpeningState? {
+        switch opening {
+        case .loading: .loading
+        case .failed: .failed
+        case nil: nil
         }
     }
 
@@ -757,32 +752,62 @@ struct UnifiedSearchSelection {
     }
 }
 
-// Shows that the channel of the selected row is loading, or that it failed to load.
-struct UnifiedSearchOpeningSnackBarModifier: ViewModifier {
-    @Injected(\.images) private var images
-
+// Shows that the channel of the selected row is loading, or that it failed to load, with the view of the factory.
+struct UnifiedSearchOpeningModifier<Factory: ViewFactory>: ViewModifier {
+    let factory: Factory
     @Binding var selection: UnifiedSearchSelection
     let bottomOffset: CGFloat
 
     func body(content: Content) -> some View {
-        content.snackBar(
-            text: $selection.openingText,
-            icon: images.snackBarError,
-            showsSpinner: isLoading,
-            duration: isLoading ? .infinity : nil,
-            action: retryAction,
-            bottomOffset: bottomOffset
+        content.overlay(
+            Group {
+                if let state = selection.openingState {
+                    factory.makeUnifiedSearchOpeningView(
+                        options: UnifiedSearchOpeningViewOptions(state: state, onRetry: retry, onDismiss: { dismiss(state) })
+                    )
+                    .id(state)
+                }
+            }
+            .animation(.easeInOut, value: selection.openingState)
+            .offset(y: -bottomOffset),
+            alignment: .bottom
         )
     }
 
-    private var isLoading: Bool {
-        if case .loading = selection.opening { return true }
-        return false
+    private var retry: (@MainActor () -> Void)? {
+        guard case let .failed(retry) = selection.opening else { return nil }
+        return retry
     }
 
-    private var retryAction: SnackBarAction? {
-        guard case let .failed(retry) = selection.opening else { return nil }
-        return SnackBarAction(title: L10n.UnifiedSearch.Error.retry, action: retry)
+    // A state set since this one appeared stays, such as the loading state that the retry shows.
+    private func dismiss(_ state: UnifiedSearchOpeningState) {
+        guard selection.openingState == state else { return }
+        withAnimation {
+            selection.opening = nil
+        }
+    }
+}
+
+// The default view of the opening state: a snack bar with a spinner while the channel loads, and with a retry button
+// when it failed to load.
+struct UnifiedSearchOpeningSnackBar: View {
+    @Injected(\.images) private var images
+
+    let options: UnifiedSearchOpeningViewOptions
+
+    var body: some View {
+        snackBar
+    }
+
+    var snackBar: SnackBarView {
+        SnackBarView(
+            text: options.state == .loading ? L10n.UnifiedSearch.Open.loading : L10n.UnifiedSearch.Open.error,
+            icon: images.snackBarError,
+            showsSpinner: options.state == .loading,
+            duration: options.state == .loading ? .infinity : nil,
+            onDismiss: { StreamConcurrency.onMain { options.onDismiss() } },
+            action: options.onRetry.map { SnackBarAction(title: L10n.UnifiedSearch.Error.retry, action: $0) }
+        )
     }
 }
 
