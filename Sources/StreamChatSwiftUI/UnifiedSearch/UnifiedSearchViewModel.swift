@@ -168,10 +168,13 @@ public extension UnifiedSearchViewState {
 
     // MARK: - Sections
 
-    /// The sections which are requested, in the order they are shown: People, when enabled in `UnifiedSearchConfig`,
-    /// then Channels and Messages.
+    /// The sections which are requested, in the order they are shown, from `UnifiedSearchConfig.sections`.
     public var requestedSections: [UnifiedSearchEntity] {
-        config.isUserSearchEnabled ? [.users, .channels, .messages] : [.channels, .messages]
+        var seen = Set<UnifiedSearchEntity>()
+        let sections = config.sections.filter {
+            UnifiedSearchConfig.supportedSections.contains($0) && seen.insert($0).inserted
+        }
+        return sections.isEmpty ? UnifiedSearchConfig.defaultSections : sections
     }
 
     /// The sections which have something to show, in the order they are shown.

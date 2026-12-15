@@ -720,7 +720,8 @@ public final class ChannelListSearchType: Equatable, Sendable {
 
     public static let channels = ChannelListSearchType(type: "channels")
     public static let messages = ChannelListSearchType(type: "messages")
-    /// Searches channels and messages at once, and users when enabled in `UnifiedSearchConfig`.
+    /// Searches the sections of `UnifiedSearchConfig.sections` at once: channels and messages by default, and people
+    /// when `.users` is included.
     ///
     /// The results are shown grouped in sections, like in `UnifiedSearchView`.
     public static let unified = ChannelListSearchType(type: "unified")

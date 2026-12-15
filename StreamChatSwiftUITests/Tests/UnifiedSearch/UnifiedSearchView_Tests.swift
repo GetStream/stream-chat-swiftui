@@ -27,7 +27,7 @@ import XCTest
         unifiedSearch = controller.unifiedSearch
         viewModel = UnifiedSearchViewModel(
             controller: controller,
-            config: UnifiedSearchConfig(isUserSearchEnabled: true)
+            config: UnifiedSearchConfig(sections: [.users, .channels, .messages])
         )
     }
 
@@ -123,6 +123,17 @@ import XCTest
             .applySize(largeTextSize)
 
         AssertSnapshot(view, variants: [.defaultLight], size: largeTextSize)
+    }
+
+    func test_unifiedSearchView_results_inTheOrderOfTheConfig() async {
+        viewModel = UnifiedSearchViewModel(
+            controller: controller,
+            config: UnifiedSearchConfig(sections: [.messages, .users, .channels])
+        )
+
+        await search("Mateo", results: .mock(messages: messages(count: 3), users: users, channels: channels))
+
+        AssertSnapshot(makeView(), variants: [.defaultLight], size: size)
     }
 
     func test_unifiedSearchView_results_whenUsersAreDisabled() async {
@@ -364,7 +375,7 @@ import XCTest
     private func makeTasksViewModel() -> TasksSearchViewModel {
         let tasksViewModel = TasksSearchViewModel(
             controller: controller,
-            config: UnifiedSearchConfig(isUserSearchEnabled: true)
+            config: UnifiedSearchConfig(sections: [.users, .channels, .messages])
         )
         tasksViewModel.tasks = ["Plan the farewell", "Send the Q4 deck"]
         viewModel = tasksViewModel

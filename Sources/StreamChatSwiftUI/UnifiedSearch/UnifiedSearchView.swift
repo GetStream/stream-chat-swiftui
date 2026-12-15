@@ -7,8 +7,9 @@ import SwiftUI
 
 /// A full screen view searching users, channels and messages with one search field.
 ///
-/// The results are grouped in sections, in the order People, Channels and Messages. Each section shows its first
-/// results and opens its full list with "See all". People are only searched when enabled in `UnifiedSearchConfig`.
+/// The results are grouped in People, Channels and Messages sections, in the order of `UnifiedSearchConfig.sections`.
+/// Each section shows its first results and opens its full list with "See all". People are only searched when
+/// `UnifiedSearchConfig.sections` includes `.users`.
 public struct UnifiedSearchView<Factory: ViewFactory>: View {
     @Injected(\.colors) private var colors
 

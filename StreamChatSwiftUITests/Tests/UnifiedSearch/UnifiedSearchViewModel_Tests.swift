@@ -106,13 +106,54 @@ import XCTest
     }
 
     func test_search_whenUsersAreEnabled_requestsUsers() async {
-        viewModel = makeViewModel(config: UnifiedSearchConfig(isUserSearchEnabled: true))
+        viewModel = makeViewModel(config: UnifiedSearchConfig(sections: [.users, .channels, .messages]))
 
         viewModel.searchText = "Mateo"
         await waitForSearch()
 
         XCTAssertEqual(unifiedSearch.searchQueries.first?.entities, [.users, .channels, .messages])
         XCTAssertEqual(viewModel.requestedSections, [.users, .channels, .messages])
+    }
+
+    func test_sections_followTheOrderOfTheConfig() async {
+        viewModel = makeViewModel(config: UnifiedSearchConfig(sections: [.messages, .users, .channels]))
+        unifiedSearch.searchResult = .success(
+            .mock(
+                messages: .mock(items: [.mock(message: .mock(id: "m1"))]),
+                users: .mock(items: [.mock(id: "u1")]),
+                channels: .mock(items: [.mock(cid: .unique)])
+            )
+        )
+
+        viewModel.searchText = "Mateo"
+        await waitForSearch()
+
+        XCTAssertEqual(viewModel.requestedSections, [.messages, .users, .channels])
+        XCTAssertEqual(viewModel.sections, [.messages, .users, .channels])
+    }
+
+    func test_search_whenASectionIsLeftOut_doesNotRequestIt() async {
+        viewModel = makeViewModel(config: UnifiedSearchConfig(sections: [.users, .messages]))
+
+        viewModel.searchText = "Mateo"
+        await waitForSearch()
+
+        XCTAssertEqual(unifiedSearch.searchQueries.first?.entities, [.users, .messages])
+        XCTAssertEqual(viewModel.requestedSections, [.users, .messages])
+    }
+
+    func test_requestedSections_ignoreUnsupportedAndRepeatedSections() {
+        viewModel = makeViewModel(
+            config: UnifiedSearchConfig(sections: [.messages, "threads", .channels, .messages])
+        )
+
+        XCTAssertEqual(viewModel.requestedSections, [.messages, .channels])
+    }
+
+    func test_requestedSections_whenNoSectionIsSupported_areTheDefaultSections() {
+        viewModel = makeViewModel(config: UnifiedSearchConfig(sections: ["threads"]))
+
+        XCTAssertEqual(viewModel.requestedSections, [.channels, .messages])
     }
 
     func test_search_passesTheQueryOptionsOfTheConfig() async {
@@ -457,7 +498,7 @@ import XCTest
     // MARK: - Sections
 
     func test_sections_areOrderedPeopleChannelsMessages_andHideTheEmptyOnes() async {
-        viewModel = makeViewModel(config: UnifiedSearchConfig(isUserSearchEnabled: true))
+        viewModel = makeViewModel(config: UnifiedSearchConfig(sections: [.users, .channels, .messages]))
         unifiedSearch.searchResult = .success(
             .mock(
                 messages: .mock(items: [.mock(message: .mock(id: "m1"))]),
@@ -574,7 +615,7 @@ import XCTest
     }
 
     func test_errorMessage_isTheSameForEverySection() async {
-        viewModel = makeViewModel(config: UnifiedSearchConfig(isUserSearchEnabled: true))
+        viewModel = makeViewModel(config: UnifiedSearchConfig(sections: [.users, .channels, .messages]))
         let error = UnifiedSearchSectionError(code: .backendTimeout, message: "Timeout")
         unifiedSearch.searchResult = .success(
             .mock(
@@ -594,7 +635,7 @@ import XCTest
     }
 
     func test_sectionErrors_areTheErrorsOfTheFailedSections() async {
-        viewModel = makeViewModel(config: UnifiedSearchConfig(isUserSearchEnabled: true))
+        viewModel = makeViewModel(config: UnifiedSearchConfig(sections: [.users, .channels, .messages]))
         let timeout = UnifiedSearchSectionError(code: .backendTimeout, message: "Timeout")
         let internalError = UnifiedSearchSectionError(code: .internalError, message: "Internal")
         unifiedSearch.searchResult = .success(
