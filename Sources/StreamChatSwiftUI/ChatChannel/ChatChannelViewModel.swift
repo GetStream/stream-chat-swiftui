@@ -88,7 +88,7 @@ import SwiftUI
             withAnimation {
                 reactionsShown = currentSnapshot != nil
                     && utils.messageListConfig.messagePopoverEnabled
-                    && channel?.isFrozen == false
+                    && channel?.isFrozen != true
             }
         }
     }
@@ -762,12 +762,20 @@ import SwiftUI
     }
 
     public func deleteMessage(_ message: ChatMessage) {
+        if channelController.hasPendingMessage(id: message.id) {
+            channelController.deletePendingMessage(id: message.id)
+            return
+        }
         guard let cid = message.cid else { return }
         let messageController = chatClient.messageController(cid: cid, messageId: message.id)
         messageController.deleteMessage()
     }
 
     public func resendMessage(_ message: ChatMessage) {
+        if channelController.hasPendingMessage(id: message.id) {
+            channelController.resendPendingMessage(id: message.id)
+            return
+        }
         guard let cid = message.cid else { return }
         let messageController = chatClient.messageController(cid: cid, messageId: message.id)
         messageController.resendMessage()
@@ -807,10 +815,13 @@ import SwiftUI
 
     open func eventsController(_ controller: EventsController, didReceiveEvent event: Event) {
         if let connectionEvent = event as? ConnectionStatusUpdated {
-            if connectionEvent.connectionStatus == .connected,
-               needsSyncOnReconnect,
-               channelController.channel == nil {
-                loadChannel()
+            if connectionEvent.connectionStatus == .connected {
+                if channelController.hasFailedPendingMessages {
+                    needsSyncOnReconnect = false
+                    channelController.retryFailedPendingMessages()
+                } else if needsSyncOnReconnect, channelController.channel == nil {
+                    loadChannel()
+                }
             }
             return
         }

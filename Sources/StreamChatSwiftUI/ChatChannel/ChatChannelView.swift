@@ -54,75 +54,73 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
         ZStack {
             if viewModel.channel != nil || viewModel.channelLoadingState == .uncreated {
                 VStack(spacing: 0) {
-                    if let channel = viewModel.channel {
-                        if !viewModel.messages.isEmpty {
-                            MessageListView(
-                                factory: factory,
-                                channel: channel,
-                                messages: viewModel.messages,
-                                messagesGroupingInfo: viewModel.messagesGroupingInfo,
-                                scrolledId: $viewModel.scrolledId,
-                                showScrollToLatestButton: $viewModel.showScrollToLatestButton,
-                                quotedMessage: $viewModel.quotedMessage,
-                                currentDateString: viewModel.currentDateString,
-                                listId: viewModel.listId,
-                                isMessageThread: viewModel.isMessageThread,
-                                shouldShowTypingIndicator: viewModel.shouldShowInlineTypingIndicator,
-                                bottomInset: messageListBottomInset,
-                                scrollPosition: $viewModel.scrollPosition,
-                                loadingNextMessages: viewModel.loadingNextMessages,
-                                firstUnreadMessageId: $viewModel.firstUnreadMessageId,
-                                canMarkRead: viewModel.canMarkReadInMessageList,
-                                onMessageAppear: viewModel.handleMessageAppear(index:scrollDirection:),
-                                onScrollToBottom: viewModel.scrollToLastMessage,
-                                onLongPress: { displayInfo in
-                                    let isBouncedAlertEnabled = utils.messageListConfig.bouncedMessagesAlertActionsEnabled
-                                    if isBouncedAlertEnabled && displayInfo.message.isBounced {
-                                        viewModel.showBouncedActionsView(for: displayInfo.message)
-                                    } else if displayInfo.showsMessageActions {
-                                        messageDisplayInfo = displayInfo
-                                        withAnimation {
-                                            viewModel.showReactionOverlay(for: AnyView(self))
-                                        }
-                                    } else {
-                                        viewModel.reactionsDetailMessage = displayInfo.message
+                    if !viewModel.messages.isEmpty {
+                        MessageListView(
+                            factory: factory,
+                            channel: viewModel.channel ?? viewModel.channelController.placeholderChannel,
+                            messages: viewModel.messages,
+                            messagesGroupingInfo: viewModel.messagesGroupingInfo,
+                            scrolledId: $viewModel.scrolledId,
+                            showScrollToLatestButton: $viewModel.showScrollToLatestButton,
+                            quotedMessage: $viewModel.quotedMessage,
+                            currentDateString: viewModel.currentDateString,
+                            listId: viewModel.listId,
+                            isMessageThread: viewModel.isMessageThread,
+                            shouldShowTypingIndicator: viewModel.shouldShowInlineTypingIndicator,
+                            bottomInset: messageListBottomInset,
+                            scrollPosition: $viewModel.scrollPosition,
+                            loadingNextMessages: viewModel.loadingNextMessages,
+                            firstUnreadMessageId: $viewModel.firstUnreadMessageId,
+                            canMarkRead: viewModel.canMarkReadInMessageList,
+                            onMessageAppear: viewModel.handleMessageAppear(index:scrollDirection:),
+                            onScrollToBottom: viewModel.scrollToLastMessage,
+                            onLongPress: { displayInfo in
+                                let isBouncedAlertEnabled = utils.messageListConfig.bouncedMessagesAlertActionsEnabled
+                                if isBouncedAlertEnabled && displayInfo.message.isBounced {
+                                    viewModel.showBouncedActionsView(for: displayInfo.message)
+                                } else if displayInfo.showsMessageActions {
+                                    messageDisplayInfo = displayInfo
+                                    withAnimation {
+                                        viewModel.showReactionOverlay(for: AnyView(self))
                                     }
-                                },
-                                onJumpToMessage: viewModel.jumpToMessage(messageId:)
-                            )
-                            .edgesIgnoringSafeArea(.bottom)
-                            .environment(\.highlightedMessageId, viewModel.highlightedMessageId)
-                            .dismissKeyboardOnTap(enabled: true) {
-                                hideComposerCommandsAndAttachmentsPicker()
-                            }
-                            .overlay(
-                                viewModel.currentDateString != nil ?
-                                    VStack {
-                                        factory.makeDateIndicatorView(options: DateIndicatorViewOptions(dateString: viewModel.currentDateString!))
-                                        Spacer()
-                                    }
-                                    : nil
-                            )
-                        } else {
-                            ZStack(alignment: emptyChannelTypingIndicatorAlignment) {
-                                factory.makeEmptyMessagesView(options: EmptyMessagesViewOptions(channel: channel))
-                                    // Keeps the empty view filling (and centered in) the
-                                    // available space, independent of the alignment the
-                                    // typing indicator needs.
-                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                    .dismissKeyboardOnTap(enabled: keyboardShown) {
-                                        hideComposerCommandsAndAttachmentsPicker()
-                                    }
-                                if viewModel.shouldShowInlineTypingIndicator {
-                                    factory.makeInlineTypingIndicatorView(
-                                        options: TypingIndicatorViewOptions(
-                                            channel: channel,
-                                            currentUserId: chatClient.currentUserId
-                                        )
-                                    )
-                                    .padding(.top, messagesStartAtTheTop ? tokens.spacingSm : 0)
-                                    .padding(.bottom, messagesStartAtTheTop ? 0 : emptyChannelTypingIndicatorBottomPadding)
+                                } else {
+                                    viewModel.reactionsDetailMessage = displayInfo.message
                                 }
+                            },
+                            onJumpToMessage: viewModel.jumpToMessage(messageId:)
+                        )
+                        .edgesIgnoringSafeArea(.bottom)
+                        .environment(\.highlightedMessageId, viewModel.highlightedMessageId)
+                        .dismissKeyboardOnTap(enabled: true) {
+                            hideComposerCommandsAndAttachmentsPicker()
+                        }
+                        .overlay(
+                            viewModel.currentDateString != nil ?
+                                VStack {
+                                    factory.makeDateIndicatorView(options: DateIndicatorViewOptions(dateString: viewModel.currentDateString!))
+                                    Spacer()
+                                }
+                                : nil
+                        )
+                    } else if let channel = viewModel.channel {
+                        ZStack(alignment: emptyChannelTypingIndicatorAlignment) {
+                            factory.makeEmptyMessagesView(options: EmptyMessagesViewOptions(channel: channel))
+                                // Keeps the empty view filling (and centered in) the
+                                // available space, independent of the alignment the
+                                // typing indicator needs.
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .dismissKeyboardOnTap(enabled: keyboardShown) {
+                                    hideComposerCommandsAndAttachmentsPicker()
+                                }
+                            if viewModel.shouldShowInlineTypingIndicator {
+                                factory.makeInlineTypingIndicatorView(
+                                    options: TypingIndicatorViewOptions(
+                                        channel: channel,
+                                        currentUserId: chatClient.currentUserId
+                                    )
+                                )
+                                .padding(.top, messagesStartAtTheTop ? tokens.spacingSm : 0)
+                                .padding(.bottom, messagesStartAtTheTop ? 0 : emptyChannelTypingIndicatorBottomPadding)
                             }
                         }
                     } else {
@@ -182,7 +180,7 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
                         composerView
                             .opacity((
                                 utils.messageListConfig.messagePopoverEnabled && messageDisplayInfo != nil && !viewModel
-                                    .reactionsShown && viewModel.channel?.isFrozen == false
+                                    .reactionsShown && viewModel.channel?.isFrozen != true
                             ) ? 0 : 1)
                     }
 
@@ -206,10 +204,10 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
                 // overlay itself stays accessible.
                 .accessibilityHidden(viewModel.reactionsShown)
                 .overlay(
-                    viewModel.channel != nil && viewModel.currentSnapshot != nil && messageDisplayInfo != nil && viewModel.reactionsShown ?
+                    viewModel.currentSnapshot != nil && messageDisplayInfo != nil && viewModel.reactionsShown ?
                         factory.makeReactionsOverlayView(
                             options: ReactionsOverlayViewOptions(
-                                channel: viewModel.channel!,
+                                channel: viewModel.channel ?? viewModel.channelController.placeholderChannel,
                                 currentSnapshot: viewModel.currentSnapshot!,
                                 messageDisplayInfo: messageDisplayInfo!,
                                 onBackgroundTap: {

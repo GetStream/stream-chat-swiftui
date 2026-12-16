@@ -630,7 +630,9 @@ import SwiftUI
                     }
                 }
             } else {
+                let messageId = UUID().uuidString
                 channelController.createNewMessage(
+                    messageId: messageId,
                     text: messageText,
                     isSilent: isSilent,
                     attachments: attachments,
@@ -648,8 +650,12 @@ import SwiftUI
                     case .success:
                         completion()
                     case .failure:
-                        self?.isSendingMessage = false
-                        self?.errorShown = true
+                        if self?.channelController.hasPendingMessage(id: messageId) == true {
+                            completion()
+                        } else {
+                            self?.isSendingMessage = false
+                            self?.errorShown = true
+                        }
                     }
                 }
             }
