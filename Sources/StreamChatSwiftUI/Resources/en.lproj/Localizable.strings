@@ -6,6 +6,9 @@
 "channel.name.andXMore" = "and %@ more";
 "channel.name.missing" = "NoChannel";
 "channel.item.empty-messages" = "No messages yet";
+"channel.load.error.title" = "Couldn't load this chat";
+"channel.load.error.message" = "Something went wrong. Please try again.";
+"channel.load.error.retry" = "Try again";
 "channel.item.message-failed-to-send" = "Message failed to send";
 "channel.item.poll-someone-voted" = "%@ voted:";
 "channel.item.poll-you-voted" = "You voted:";

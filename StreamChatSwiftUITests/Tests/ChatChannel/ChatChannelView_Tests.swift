@@ -330,7 +330,136 @@ import XCTest
         assertSnapshot(matching: view, as: .image(perceptualPrecision: precision))
     }
 
+    // MARK: - Load Error & Uncreated Channel Snapshots
+
+    func test_chatChannelView_loadError_snapshot() {
+        let controller = ChatChannelController_Mock.mock(
+            channelQuery: .init(cid: .unique),
+            channelListQuery: nil,
+            client: chatClient
+        )
+        let viewModel = ChatChannelViewModel(channelController: controller)
+        controller.synchronize_completion?(TestError())
+
+        let size = CGSize(width: 402, height: 812)
+        let view = NavigationContainerView {
+            ChatChannelView(
+                viewFactory: DefaultViewFactory.shared,
+                viewModel: viewModel,
+                channelController: controller
+            )
+        }
+        .applySize(size)
+
+        AssertSnapshot(view, variants: [.defaultLight, .defaultDark], size: size)
+    }
+
+    func test_chatChannelView_loadErrorCustomViewFactory_snapshot() {
+        let controller = ChatChannelController_Mock.mock(
+            channelQuery: .init(cid: .unique),
+            channelListQuery: nil,
+            client: chatClient
+        )
+        let viewModel = ChatChannelViewModel(channelController: controller)
+        controller.synchronize_completion?(TestError())
+
+        let size = CGSize(width: 402, height: 812)
+        let view = NavigationContainerView {
+            ChatChannelView(
+                viewFactory: CustomUncreatedChannelViewFactory(),
+                viewModel: viewModel,
+                channelController: controller
+            )
+        }
+        .applySize(size)
+
+        AssertSnapshot(view, variants: [.defaultLight], size: size)
+    }
+
+    func test_chatChannelView_uncreated_snapshot() {
+        let luke = ChatUser.mock(id: "luke", name: "Luke Skywalker")
+        let controller = makeDirectMessageChannelController(otherUserId: luke.id)
+        let viewModel = ChatChannelViewModel(
+            channelController: controller,
+            channelCreation: .onFirstMessage(members: [luke])
+        )
+        controller.synchronize_completion?(nil)
+
+        let size = CGSize(width: 402, height: 812)
+        let view = NavigationContainerView {
+            ChatChannelView(
+                viewFactory: DefaultViewFactory.shared,
+                viewModel: viewModel,
+                channelController: controller
+            )
+        }
+        .applySize(size)
+
+        AssertSnapshot(view, variants: [.defaultLight, .defaultDark], size: size)
+    }
+
+    func test_chatChannelView_uncreatedFloatingComposer_snapshot() {
+        let luke = ChatUser.mock(id: "luke", name: "Luke Skywalker")
+        let controller = makeDirectMessageChannelController(otherUserId: luke.id)
+        let viewModel = ChatChannelViewModel(
+            channelController: controller,
+            channelCreation: .onFirstMessage(members: [luke])
+        )
+        controller.synchronize_completion?(nil)
+
+        let size = CGSize(width: 402, height: 812)
+        let view = NavigationContainerView {
+            ChatChannelView(
+                viewFactory: LiquidGlassViewFactory(),
+                viewModel: viewModel,
+                channelController: controller
+            )
+        }
+        .applySize(size)
+
+        AssertSnapshot(view, variants: [.defaultLight, .defaultDark], size: size)
+    }
+
+    func test_chatChannelView_uncreatedCustomViewFactory_snapshot() {
+        let luke = ChatUser.mock(id: "luke", name: "Luke Skywalker")
+        let controller = makeDirectMessageChannelController(otherUserId: luke.id)
+        let viewModel = ChatChannelViewModel(
+            channelController: controller,
+            channelCreation: .onFirstMessage(members: [luke])
+        )
+        controller.synchronize_completion?(nil)
+
+        let size = CGSize(width: 402, height: 812)
+        let view = NavigationContainerView {
+            ChatChannelView(
+                viewFactory: CustomUncreatedChannelViewFactory(),
+                viewModel: viewModel,
+                channelController: controller
+            )
+        }
+        .applySize(size)
+
+        AssertSnapshot(view, variants: [.defaultLight], size: size)
+    }
+
     // MARK: - Helpers
+
+    private func makeDirectMessageChannelController(otherUserId: UserId) -> ChatChannelController_Mock {
+        let input = ChannelInput(
+            name: nil,
+            imageURL: nil,
+            team: nil,
+            members: [chatClient.currentUserId ?? "leia", otherUserId],
+            invites: [],
+            filterTags: [],
+            extraData: [:]
+        )
+        return ChatChannelController_Mock.mock(
+            channelQuery: ChannelQuery(type: .messaging, id: nil, channelInput: input),
+            channelListQuery: nil,
+            client: chatClient
+        )
+    }
 
     private func emptyChannelController() -> ChatChannelController_Mock {
         let controller = ChatChannelController_Mock.mock(
@@ -382,4 +511,49 @@ class LiquidGlassViewFactory: ViewFactory {
     public var styles = LiquidGlassStyles()
     
     init() {}
+}
+
+private final class CustomUncreatedChannelViewFactory: ViewFactory {
+    @Injected(\.chatClient) var chatClient
+    var styles = RegularStyles()
+
+    func makeChannelLoadErrorView(options: ChannelLoadErrorViewOptions) -> some SwiftUI.View {
+        VStack(spacing: 12) {
+            Text("Custom channel load error")
+                .font(.headline)
+            Button("Try again", action: options.onRetry)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    func makeUncreatedChannelEmptyView(options: UncreatedChannelEmptyViewOptions) -> some SwiftUI.View {
+        let name = options.members.first?.name ?? ""
+        return VStack(spacing: 8) {
+            Text("Say hello to \(name)")
+                .font(.headline)
+            Text("Send a message to start this conversation.")
+                .font(.subheadline)
+                .foregroundColor(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    func makeUncreatedChannelHeaderViewModifier(
+        options: UncreatedChannelHeaderViewModifierOptions
+    ) -> some ViewModifier {
+        CustomUncreatedHeaderModifier(members: options.members)
+    }
+}
+
+private struct CustomUncreatedHeaderModifier: ViewModifier {
+    let members: [ChatUser]
+
+    func body(content: Content) -> some SwiftUI.View {
+        content.toolbar {
+            ToolbarItem(placement: .principal) {
+                Text("New DM: \(members.first?.name ?? "")")
+                    .font(.headline)
+            }
+        }
+    }
 }

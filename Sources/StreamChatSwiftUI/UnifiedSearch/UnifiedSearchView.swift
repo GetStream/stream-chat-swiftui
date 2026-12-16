@@ -681,10 +681,12 @@ struct UnifiedSearchLoadMoreErrorView: View {
     }
 }
 
+// The direct message channel with the user. It is created only when the first message is sent.
 struct UnifiedSearchUserDestinationView<Factory: ViewFactory>: View {
     @Injected(\.images) private var images
 
     let factory: Factory
+    let user: ChatUser
     let channelController: ChatChannelController?
     var isInSplitView = false
 
@@ -693,8 +695,10 @@ struct UnifiedSearchUserDestinationView<Factory: ViewFactory>: View {
             ChatChannelView(
                 viewFactory: factory,
                 channelController: channelController,
-                isInSplitView: isInSplitView
+                isInSplitView: isInSplitView,
+                channelCreation: .onFirstMessage(members: [user])
             )
+            // Selecting the user again creates another controller, which loads the channel again.
             .id(ObjectIdentifier(channelController))
         } else {
             EmptyContentView(

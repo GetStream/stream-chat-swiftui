@@ -1,5 +1,5 @@
 {
-  "originHash" : "e968633a91836526c0f435cf5e96d3cdc08156e61e152f47c84cc3d91ea192c2",
+  "originHash" : "dfeea21f0f06f85a117c9d52f54d20d7066e8fccfb306d71794315caa577ad6b",
   "pins" : [
     {
       "identity" : "ohhttpstubs",
@@ -17,15 +17,6 @@
       "state" : {
         "revision" : "f196cbb98e0388381d57908f2f5a9bdc385cde68",
         "version" : "8.58.4"
-      }
-    },
-    {
-      "identity" : "stream-chat-swift",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/GetStream/stream-chat-swift.git",
-      "state" : {
-        "branch" : "add/unified-search-api",
-        "revision" : "094016a89cf09cf63bb7a69eaae72eb14352e346"
       }
     },
     {

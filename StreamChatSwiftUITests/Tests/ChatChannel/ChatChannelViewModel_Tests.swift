@@ -1665,6 +1665,388 @@ import XCTest
 
     // MARK: - private
 
+    // MARK: - Loading the Channel
+
+    func test_loadChannel_whenTheChannelIsStored_isLoaded() {
+        let channelController = ChatChannelController_Mock.mock(client: chatClient)
+        channelController.channel_mock = .mock(cid: .unique)
+
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+
+        XCTAssertEqual(viewModel.channelLoadingState, .loaded)
+        XCTAssertEqual(channelController.synchronize_callCount, 1)
+    }
+
+    func test_loadChannel_whenTheChannelLoads_isLoaded() {
+        let channelController = ChatChannelController_Mock.mock(client: chatClient)
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+        XCTAssertEqual(viewModel.channelLoadingState, .loading)
+
+        let channel = ChatChannel.mock(cid: .unique)
+        channelController.channel_mock = channel
+        channelController.delegate?.channelController(channelController, didUpdateChannel: .create(channel))
+        channelController.synchronize_completion?(nil)
+
+        XCTAssertEqual(viewModel.channelLoadingState, .loaded)
+    }
+
+    func test_loadChannel_whenTheChannelFailsToLoad_failsUntilItIsLoadedAgain() {
+        let channelController = ChatChannelController_Mock.mock(client: chatClient)
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+
+        channelController.synchronize_completion?(TestError())
+        XCTAssertEqual(viewModel.channelLoadingState, .failed)
+
+        viewModel.loadChannel()
+
+        XCTAssertEqual(viewModel.channelLoadingState, .loading)
+        XCTAssertEqual(channelController.synchronize_callCount, 2)
+    }
+
+    func test_loadChannel_whenTheRequestFailsButTheChannelIsStored_staysLoaded() {
+        let channelController = ChatChannelController_Mock.mock(client: chatClient)
+        channelController.channel_mock = .mock(cid: .unique)
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+
+        channelController.synchronize_completion?(TestError())
+
+        XCTAssertEqual(viewModel.channelLoadingState, .loaded)
+    }
+
+    func test_loadChannel_whenOfflineAndTheChannelIsNotStored_failsWithoutARequest() {
+        chatClient.connectionStatus_mock = .disconnected(error: nil)
+        let channelController = ChatChannelController_Mock.mock(client: chatClient)
+
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+
+        XCTAssertEqual(viewModel.channelLoadingState, .failed)
+        XCTAssertEqual(channelController.synchronize_callCount, 0)
+    }
+
+    func test_loadChannel_ofANewDirectMessage_whenCreatedOnOpen_createsTheChannel() {
+        let channelController = makeDirectMessageChannelController()
+
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+
+        XCTAssertEqual(viewModel.channelLoadingState, .loading)
+        XCTAssertEqual(channelController.synchronize_callCount, 1)
+        XCTAssertFalse(channelController.createsChannelOnFirstMessage)
+    }
+
+    func test_loadChannel_ofANewDirectMessage_whenCreatedOnFirstMessage_opensImmediatelyAsUncreated() throws {
+        try chatClient.databaseContainer.createUser(id: "luke")
+        let channelController = makeDirectMessageChannelController()
+
+        let viewModel = ChatChannelViewModel(channelController: channelController, channelCreation: .onFirstMessage)
+
+        XCTAssertTrue(channelController.createsChannelOnFirstMessage)
+        XCTAssertEqual(channelController.synchronize_callCount, 1)
+        XCTAssertEqual(viewModel.channelLoadingState, .uncreated)
+        XCTAssertEqual(viewModel.uncreatedChannelMembers.map(\.id), ["luke"])
+        XCTAssertEqual(viewModel.uncreatedChannelMemberIds, ["luke"])
+
+        channelController.synchronize_completion?(nil)
+
+        XCTAssertEqual(viewModel.channelLoadingState, .uncreated)
+    }
+
+    func test_loadChannel_ofANewDirectMessage_whenCreatedOnFirstMessageWithPreloadedMembers_usesThemDirectly() {
+        let preloadedUser = ChatUser.mock(id: "luke", name: "Luke Skywalker")
+        let channelController = makeDirectMessageChannelController()
+
+        let viewModel = ChatChannelViewModel(
+            channelController: channelController,
+            channelCreation: .onFirstMessage(members: [preloadedUser])
+        )
+
+        XCTAssertEqual(viewModel.channelLoadingState, .uncreated)
+        XCTAssertEqual(viewModel.uncreatedChannelMembers, [preloadedUser])
+        XCTAssertEqual(viewModel.uncreatedChannelMemberIds, ["luke"])
+    }
+
+    func test_loadChannel_ofANewDirectMessage_whenCreatedOnFirstMessage_andExistingChannelLoads_isLoaded() {
+        let channelController = makeDirectMessageChannelController()
+        let viewModel = ChatChannelViewModel(channelController: channelController, channelCreation: .onFirstMessage)
+
+        XCTAssertEqual(viewModel.channelLoadingState, .uncreated)
+
+        let channel = ChatChannel.mock(cid: ChannelId(type: .messaging, id: "!members-1"))
+        channelController.channel_mock = channel
+        channelController.delegate?.channelController(channelController, didUpdateChannel: .create(channel))
+        channelController.synchronize_completion?(nil)
+
+        XCTAssertEqual(viewModel.channelLoadingState, .loaded)
+    }
+
+    func test_loadChannel_ofANewDirectMessage_whenCreatedOnFirstMessage_andLookupFails_staysUncreated() {
+        let channelController = makeDirectMessageChannelController()
+        let viewModel = ChatChannelViewModel(channelController: channelController, channelCreation: .onFirstMessage)
+
+        channelController.synchronize_completion?(TestError())
+
+        XCTAssertEqual(viewModel.channelLoadingState, .uncreated)
+    }
+
+    func test_loadChannel_ofANewDirectMessage_whenCreatedOnFirstMessageWhileDisconnected_opensImmediatelyAsUncreatedWithoutRequest() {
+        chatClient.connectionStatus_mock = .disconnected(error: nil)
+        let preloadedUser = ChatUser.mock(id: "luke", name: "Luke Skywalker")
+        let channelController = makeDirectMessageChannelController()
+
+        let viewModel = ChatChannelViewModel(
+            channelController: channelController,
+            channelCreation: .onFirstMessage(members: [preloadedUser])
+        )
+
+        XCTAssertEqual(viewModel.channelLoadingState, .uncreated)
+        XCTAssertEqual(viewModel.uncreatedChannelMembers, [preloadedUser])
+        XCTAssertEqual(channelController.synchronize_callCount, 0)
+    }
+
+    func test_loadChannel_ofANewDirectMessage_whenCreatedOnFirstMessageWhileConnecting_opensImmediatelyAsUncreatedWithoutRequest() {
+        chatClient.connectionStatus_mock = .connecting
+        let preloadedUser = ChatUser.mock(id: "luke", name: "Luke Skywalker")
+        let channelController = makeDirectMessageChannelController()
+
+        let viewModel = ChatChannelViewModel(
+            channelController: channelController,
+            channelCreation: .onFirstMessage(members: [preloadedUser])
+        )
+
+        XCTAssertEqual(viewModel.channelLoadingState, .uncreated)
+        XCTAssertEqual(viewModel.uncreatedChannelMembers, [preloadedUser])
+        XCTAssertEqual(channelController.synchronize_callCount, 0)
+    }
+
+    func test_loadChannel_ofANewDirectMessage_whenCreatedOnFirstMessageWhileOffline_syncsOnReconnect() {
+        chatClient.connectionStatus_mock = .disconnected(error: nil)
+        let channelController = makeDirectMessageChannelController()
+        let viewModel = ChatChannelViewModel(channelController: channelController, channelCreation: .onFirstMessage)
+
+        XCTAssertEqual(viewModel.channelLoadingState, .uncreated)
+        XCTAssertEqual(channelController.synchronize_callCount, 0)
+
+        chatClient.connectionStatus_mock = .connected
+        viewModel.eventsController(
+            chatClient.eventsController(),
+            didReceiveEvent: ConnectionStatusUpdated(
+                webSocketConnectionState: .connected(
+                    healthCheckInfo: HealthCheckInfo(connectionId: "conn-1")
+                )
+            )
+        )
+
+        XCTAssertEqual(channelController.synchronize_callCount, 1)
+        XCTAssertEqual(viewModel.channelLoadingState, .uncreated)
+    }
+
+    func test_subclassOverridingThreeParameterInit_defaultsToOnOpen() {
+        final class CustomChannelViewModel: ChatChannelViewModel {
+            override init(
+                channelController: ChatChannelController,
+                messageController: ChatMessageController? = nil,
+                scrollToMessage: ChatMessage? = nil
+            ) {
+                super.init(
+                    channelController: channelController,
+                    messageController: messageController,
+                    scrollToMessage: scrollToMessage
+                )
+            }
+        }
+
+        let channelController = makeDirectMessageChannelController()
+        let viewModel = CustomChannelViewModel(channelController: channelController)
+
+        XCTAssertEqual(viewModel.channelCreation, .onOpen)
+        XCTAssertFalse(channelController.createsChannelOnFirstMessage)
+    }
+
+    func test_loadChannel_whenSyncOnAppearDisabledAndCreatedOnFirstMessageWithUnstoredChannel_loadsChannel() {
+        let previousShouldSync = InjectedValues[\.utils].shouldSyncChannelControllerOnAppear
+        InjectedValues[\.utils].shouldSyncChannelControllerOnAppear = { _ in false }
+        defer { InjectedValues[\.utils].shouldSyncChannelControllerOnAppear = previousShouldSync }
+
+        let channelController = makeDirectMessageChannelController()
+        let viewModel = ChatChannelViewModel(channelController: channelController, channelCreation: .onFirstMessage)
+
+        XCTAssertTrue(channelController.createsChannelOnFirstMessage)
+        XCTAssertEqual(channelController.synchronize_callCount, 1)
+        XCTAssertEqual(viewModel.channelLoadingState, .uncreated)
+    }
+
+    func test_loadChannel_whenSyncOnAppearDisabledAndCreatedOnFirstMessageWithStoredChannel_doesNotSync() {
+        let previousShouldSync = InjectedValues[\.utils].shouldSyncChannelControllerOnAppear
+        InjectedValues[\.utils].shouldSyncChannelControllerOnAppear = { _ in false }
+        defer { InjectedValues[\.utils].shouldSyncChannelControllerOnAppear = previousShouldSync }
+
+        let channelController = ChatChannelController_Mock.mock(client: chatClient)
+        channelController.channel_mock = .mock(cid: .unique)
+        let viewModel = ChatChannelViewModel(channelController: channelController, channelCreation: .onFirstMessage)
+
+        XCTAssertEqual(channelController.synchronize_callCount, 0)
+        XCTAssertEqual(viewModel.channelLoadingState, .loaded)
+    }
+
+    func test_loadChannel_whenCreatedOnFirstMessageAndPreloadedMembersIncludeCurrentUser_excludesCurrentUser() {
+        let currentUserId = chatClient.currentUserId ?? "leia"
+        let currentUser = ChatUser.mock(id: currentUserId, name: "Leia")
+        let luke = ChatUser.mock(id: "luke", name: "Luke")
+        let channelController = makeDirectMessageChannelController()
+
+        let viewModel = ChatChannelViewModel(
+            channelController: channelController,
+            channelCreation: .onFirstMessage(members: [currentUser, luke])
+        )
+
+        XCTAssertEqual(viewModel.channelLoadingState, .uncreated)
+        XCTAssertEqual(viewModel.uncreatedChannelMembers, [luke])
+    }
+
+    func test_loadChannel_whenRetriedWhilePreviousRequestInFlight_ignoresStaleFailure() {
+        let channelController = ChatChannelController_Mock.mock(client: chatClient)
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+        let firstCompletion = channelController.synchronize_completion
+
+        viewModel.loadChannel()
+        let secondCompletion = channelController.synchronize_completion
+
+        firstCompletion?(TestError())
+        XCTAssertEqual(viewModel.channelLoadingState, .loading)
+
+        let channel = ChatChannel.mock(cid: .unique)
+        channelController.channel_mock = channel
+        channelController.delegate?.channelController(channelController, didUpdateChannel: .create(channel))
+        secondCompletion?(nil)
+        XCTAssertEqual(viewModel.channelLoadingState, .loaded)
+    }
+
+    func test_loadChannel_whenOfflineAndDirectMessageIsStoredLocally_synchronizesToBindStoredChannel() throws {
+        let currentUserId = chatClient.currentUserId ?? "leia"
+        let dmCid = ChannelId(type: .messaging, id: "!members-leia-luke")
+        try chatClient.databaseContainer.createCurrentUser(id: currentUserId)
+        try chatClient.databaseContainer.writeSynchronously { session in
+            try session.saveChannel(
+                payload: .dummy(
+                    channel: .dummy(cid: dmCid),
+                    members: [
+                        .dummy(user: .dummy(userId: currentUserId)),
+                        .dummy(user: .dummy(userId: "luke"))
+                    ]
+                )
+            )
+        }
+        chatClient.connectionStatus_mock = .disconnected(error: nil)
+        let channelController = makeDirectMessageChannelController()
+
+        _ = ChatChannelViewModel(channelController: channelController, channelCreation: .onFirstMessage)
+
+        XCTAssertEqual(channelController.synchronize_callCount, 1)
+    }
+
+    func test_loadChannel_withInitialChannelWhenNotStoredLocally_opensImmediatelyAsLoadedAndSyncs() {
+        let initialChannel = ChatChannel.mock(cid: .unique, name: "General")
+        let channelController = ChatChannelController_Mock.mock(client: chatClient)
+
+        let viewModel = ChatChannelViewModel(
+            channelController: channelController,
+            channelCreation: .onOpen,
+            initialChannel: initialChannel
+        )
+
+        XCTAssertEqual(viewModel.channel, initialChannel)
+        XCTAssertEqual(viewModel.channelLoadingState, .loaded)
+        XCTAssertEqual(channelController.synchronize_callCount, 1)
+    }
+
+    func test_loadChannel_withInitialChannelWhileDisconnected_opensImmediatelyWithoutRequestAndSyncsOnReconnect() {
+        chatClient.connectionStatus_mock = .disconnected(error: nil)
+        let initialChannel = ChatChannel.mock(cid: .unique, name: "General")
+        let channelController = ChatChannelController_Mock.mock(client: chatClient)
+
+        let viewModel = ChatChannelViewModel(
+            channelController: channelController,
+            channelCreation: .onOpen,
+            initialChannel: initialChannel
+        )
+
+        XCTAssertEqual(viewModel.channel, initialChannel)
+        XCTAssertEqual(viewModel.channelLoadingState, .loaded)
+        XCTAssertEqual(channelController.synchronize_callCount, 0)
+
+        chatClient.connectionStatus_mock = .connected
+        viewModel.eventsController(
+            chatClient.eventsController(),
+            didReceiveEvent: ConnectionStatusUpdated(
+                webSocketConnectionState: .connected(
+                    healthCheckInfo: HealthCheckInfo(connectionId: "conn-1")
+                )
+            )
+        )
+
+        XCTAssertEqual(channelController.synchronize_callCount, 1)
+        XCTAssertEqual(viewModel.channelLoadingState, .loaded)
+    }
+
+    func test_loadChannel_withInitialChannelWhileConnecting_opensImmediatelyWithoutRequest() {
+        chatClient.connectionStatus_mock = .connecting
+        let initialChannel = ChatChannel.mock(cid: .unique, name: "General")
+        let channelController = ChatChannelController_Mock.mock(client: chatClient)
+
+        let viewModel = ChatChannelViewModel(
+            channelController: channelController,
+            channelCreation: .onOpen,
+            initialChannel: initialChannel
+        )
+
+        XCTAssertEqual(viewModel.channel, initialChannel)
+        XCTAssertEqual(viewModel.channelLoadingState, .loaded)
+        XCTAssertEqual(channelController.synchronize_callCount, 0)
+    }
+
+    func test_loadChannel_withInitialChannelWhenSyncFails_staysLoadedAndRetriesOnReconnect() {
+        chatClient.connectionStatus_mock = .connected
+        let initialChannel = ChatChannel.mock(cid: .unique, name: "General")
+        let channelController = ChatChannelController_Mock.mock(client: chatClient)
+
+        let viewModel = ChatChannelViewModel(
+            channelController: channelController,
+            channelCreation: .onOpen,
+            initialChannel: initialChannel
+        )
+        channelController.synchronize_completion?(TestError())
+
+        XCTAssertEqual(viewModel.channel, initialChannel)
+        XCTAssertEqual(viewModel.channelLoadingState, .loaded)
+
+        viewModel.eventsController(
+            chatClient.eventsController(),
+            didReceiveEvent: ConnectionStatusUpdated(
+                webSocketConnectionState: .connected(
+                    healthCheckInfo: HealthCheckInfo(connectionId: "conn-2")
+                )
+            )
+        )
+
+        XCTAssertEqual(channelController.synchronize_callCount, 2)
+    }
+
+    private func makeDirectMessageChannelController() -> ChatChannelController_Mock {
+        let input = ChannelInput(
+            name: nil,
+            imageURL: nil,
+            team: nil,
+            members: [chatClient.currentUserId ?? "leia", "luke"],
+            invites: [],
+            filterTags: [],
+            extraData: [:]
+        )
+        return ChatChannelController_Mock.mock(
+            channelQuery: ChannelQuery(type: .messaging, id: nil, channelInput: input),
+            channelListQuery: nil,
+            client: chatClient
+        )
+    }
+
     private func makeChannelController(
         messages: [ChatMessage] = []
     ) -> ChatChannelController_Mock {

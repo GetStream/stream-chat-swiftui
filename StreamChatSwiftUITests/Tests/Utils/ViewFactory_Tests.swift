@@ -1708,6 +1708,39 @@ import XCTest
         // Then
         XCTAssert(view is UnifiedSearchUserDestinationView<DefaultViewFactory>)
     }
+
+    func test_viewFactory_makeChannelLoadErrorView() {
+        let viewFactory = DefaultViewFactory.shared
+
+        let view = viewFactory.makeChannelLoadErrorView(
+            options: ChannelLoadErrorViewOptions(onRetry: {})
+        )
+
+        XCTAssertNotNil(view)
+    }
+
+    func test_viewFactory_makeUncreatedChannelEmptyView() {
+        let viewFactory = DefaultViewFactory.shared
+
+        let view = viewFactory.makeUncreatedChannelEmptyView(
+            options: UncreatedChannelEmptyViewOptions(members: [.mock(id: "luke", name: "Luke")])
+        )
+
+        XCTAssert(view is Color)
+    }
+
+    func test_viewFactory_makeUncreatedChannelHeaderViewModifier() {
+        let viewFactory = DefaultViewFactory.shared
+        let member = ChatUser.mock(id: "luke", name: "Luke")
+
+        let modifier = viewFactory.makeUncreatedChannelHeaderViewModifier(
+            options: UncreatedChannelHeaderViewModifierOptions(members: [member], memberIds: [member.id])
+        )
+
+        let defaultModifier = modifier as? DefaultUncreatedChannelHeaderModifier
+        XCTAssertEqual(defaultModifier?.members, [member])
+        XCTAssertEqual(defaultModifier?.memberIds, [member.id])
+    }
 }
 
 extension ChannelAction: @retroactive Equatable {

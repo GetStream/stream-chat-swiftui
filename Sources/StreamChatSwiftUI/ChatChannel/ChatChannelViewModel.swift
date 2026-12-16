@@ -155,25 +155,44 @@ import SwiftUI
         canMarkRead && !currentUserMarkedMessageUnread
     }
 
-    @Published public private(set) var channel: ChatChannel?
+    @Published public private(set) var channel: ChatChannel? {
+        didSet {
+            if channel != nil { channelLoadingState = .loaded }
+        }
+    }
+
+    /// The state of loading the channel, which is shown until the channel is loaded.
+    @Published public private(set) var channelLoadingState: ChatChannelLoadingState
+
+    /// When the channel is created, if it is not created yet.
+    public let channelCreation: ChatChannelCreation
+
+    @Published private(set) var uncreatedChannelMembers: [ChatUser] = []
+    private(set) var uncreatedChannelMemberIds: [UserId] = []
+
+    private var loadChannelToken = UUID()
+    private var needsSyncOnReconnect = false
 
     public var isMessageThread: Bool {
         messageController != nil
     }
-            
+
+    /// Creates the view model of a channel.
+    ///
+    /// - Parameters:
+    ///   - channelController: The controller of the channel.
+    ///   - messageController: The controller of the parent message, when the view model is for a thread.
+    ///   - scrollToMessage: The message to scroll to once the channel is shown.
     public init(
         channelController: ChatChannelController,
         messageController: ChatMessageController? = nil,
         scrollToMessage: ChatMessage? = nil
     ) {
         self.channelController = channelController
-        if InjectedValues[\.utils].shouldSyncChannelControllerOnAppear(channelController)
-            && messageController == nil {
-            channelController.synchronize()
-        }
+        channelCreation = .onOpen
+        channelLoadingState = channelController.channel == nil ? .loading : .loaded
         if let messageController {
             self.messageController = messageController
-            messageController.synchronize()
             channelDataSource = MessageThreadDataSource(
                 channelController: channelController,
                 messageController: messageController
@@ -181,13 +200,76 @@ import SwiftUI
         } else {
             channelDataSource = ChatChannelDataSource(controller: channelController)
         }
+        setUp(messageController: messageController, scrollToMessage: scrollToMessage)
+    }
+
+    /// Creates the view model of a channel.
+    ///
+    /// - Parameters:
+    ///   - channelController: The controller of the channel.
+    ///   - messageController: The controller of the parent message, when the view model is for a thread.
+    ///   - scrollToMessage: The message to scroll to once the channel is shown.
+    ///   - channelCreation: When the channel is created, if it is not created yet. With
+    ///   ``ChatChannelCreation/onFirstMessage``, a channel is created only when the first
+    ///   message is sent.
+    ///   - initialChannel: A channel to show right away when the controller has not loaded it from local
+    ///   storage yet, while synchronization loads its messages in the background.
+    public init(
+        channelController: ChatChannelController,
+        messageController: ChatMessageController? = nil,
+        scrollToMessage: ChatMessage? = nil,
+        channelCreation: ChatChannelCreation,
+        initialChannel: ChatChannel? = nil
+    ) {
+        self.channelController = channelController
+        self.channelCreation = channelCreation
+        let resolvedChannel = channelController.channel ?? initialChannel
+        if resolvedChannel != nil {
+            channelLoadingState = .loaded
+        } else if channelCreation.createsOnFirstMessage {
+            channelLoadingState = .uncreated
+        } else {
+            channelLoadingState = .loading
+        }
+        if let messageController {
+            self.messageController = messageController
+            channelDataSource = MessageThreadDataSource(
+                channelController: channelController,
+                messageController: messageController
+            )
+        } else {
+            channelDataSource = ChatChannelDataSource(controller: channelController)
+        }
+        setUp(
+            messageController: messageController,
+            scrollToMessage: scrollToMessage,
+            initialChannel: initialChannel
+        )
+    }
+
+    private func setUp(
+        messageController: ChatMessageController?,
+        scrollToMessage: ChatMessage?,
+        initialChannel: ChatChannel? = nil
+    ) {
+        messageController?.synchronize()
         channelDataSource.delegate = self
         messages = channelDataSource.messages
-        channel = channelController.channel
+        channel = channelController.channel ?? initialChannel
+        if channelCreation.createsOnFirstMessage && channel == nil {
+            channelController.createsChannelOnFirstMessage = true
+            updateUncreatedChannelMembers()
+        }
+        let shouldLoadChannel = messageController == nil
+            && (InjectedValues[\.utils].shouldSyncChannelControllerOnAppear(channelController)
+                || (channelCreation.createsOnFirstMessage && channel == nil))
+        if shouldLoadChannel {
+            loadChannel()
+        }
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
             if let scrollToMessage, let parentMessageId = scrollToMessage.parentMessageId, messageController == nil {
-                let message = channelController.dataStore.message(id: parentMessageId)
+                let message = self?.channelController.dataStore.message(id: parentMessageId)
                 self?.threadMessage = message
                 self?.threadMessageShown = true
                 self?.messageCachingUtils.jumpToReplyId = scrollToMessage.messageId
@@ -576,6 +658,100 @@ import SwiftUI
         checkUnreadCount()
     }
 
+    /// Loads the channel, which is created when it does not exist yet, unless it is created on the first message.
+    ///
+    /// The view calls it when it opens, and again from the retry button when the channel failed to load.
+    public func loadChannel() {
+        if channelCreation.createsOnFirstMessage && channel == nil {
+            channelController.createsChannelOnFirstMessage = true
+            updateUncreatedChannelMembers()
+            channelLoadingState = .uncreated
+        }
+
+        if channelController.channel == nil {
+            if channel != nil || channelCreation.createsOnFirstMessage {
+                if !hasStoredDirectMessageChannel && !canQueryServerNow {
+                    needsSyncOnReconnect = true
+                    return
+                }
+            } else if case .disconnected = channelController.client.connectionStatus {
+                // A channel that is not stored can't load while offline, and its request would only time out later.
+                channelLoadingState = .failed
+                return
+            }
+        }
+
+        needsSyncOnReconnect = false
+        let token = UUID()
+        loadChannelToken = token
+        if channel == nil && !channelCreation.createsOnFirstMessage {
+            channelLoadingState = .loading
+        }
+        channelController.synchronize { [weak self] error in
+            guard let self, token == loadChannelToken else { return }
+            if error != nil, channelController.channel == nil, channel != nil || channelCreation.createsOnFirstMessage {
+                needsSyncOnReconnect = true
+            }
+            guard channel == nil else { return }
+            if channelCreation.createsOnFirstMessage {
+                channelLoadingState = .uncreated
+            } else {
+                channelLoadingState = .failed
+            }
+        }
+        if channel == nil, let loadedChannel = channelController.channel {
+            channel = loadedChannel
+        }
+    }
+
+    private var canQueryServerNow: Bool {
+        switch channelController.client.connectionStatus {
+        case .connected, .initialized:
+            return true
+        case .connecting, .disconnecting, .disconnected:
+            return false
+        @unknown default:
+            return true
+        }
+    }
+
+    private var hasStoredDirectMessageChannel: Bool {
+        guard channelCreation.createsOnFirstMessage, channelController.cid == nil else { return false }
+        let otherIds = otherMemberIds
+        guard otherIds.count == 1, let otherUserId = otherIds.first else { return false }
+        return channelController.dataStore.directMessageChannel(
+            with: otherUserId,
+            type: channelController.channelQuery.type,
+            team: channelController.channelQuery.team
+        ) != nil
+    }
+
+    private var otherMemberIds: [UserId] {
+        let currentUserId = channelController.client.currentUserId
+        return channelController.channelQuery.memberIds
+            .subtracting([currentUserId].compactMap { $0 })
+            .sorted()
+    }
+
+    private func updateUncreatedChannelMembers() {
+        let currentUserId = channelController.client.currentUserId
+        let preloadedById = Dictionary(
+            channelCreation.members
+                .filter { $0.id != currentUserId }
+                .map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let ids = otherMemberIds
+        uncreatedChannelMemberIds = ids
+        if ids.isEmpty {
+            uncreatedChannelMembers = channelCreation.members.filter { $0.id != currentUserId }
+        } else {
+            uncreatedChannelMembers = ids.compactMap { id in
+                preloadedById[id] ?? channelController.dataStore.user(id: id)
+            }
+        }
+    }
+
     public func showReactionOverlay(for view: AnyView) {
         currentSnapshot = utils.snapshotCreator.makeSnapshot(for: view)
     }
@@ -630,6 +806,15 @@ import SwiftUI
     }
 
     open func eventsController(_ controller: EventsController, didReceiveEvent event: Event) {
+        if let connectionEvent = event as? ConnectionStatusUpdated {
+            if connectionEvent.connectionStatus == .connected,
+               needsSyncOnReconnect,
+               channelController.channel == nil {
+                loadChannel()
+            }
+            return
+        }
+
         guard let pendingEvent = event as? NewMessagePendingEvent else { return }
         guard pendingEvent.cid == channelController.cid else { return }
 
@@ -1058,4 +1243,72 @@ extension Notification.Name {
     ///
     /// When a sheet is presented, the message cell is not reloaded.
     static let messageSheetShownNotification = Notification.Name("messageSheetShownNotification")
+}
+
+/// When a channel that is not created on the server yet is created.
+public struct ChatChannelCreation: Hashable, Sendable, CustomStringConvertible {
+    /// The name of the creation strategy.
+    public let rawValue: String
+    /// Optional preloaded members shown in the header and empty state before the channel is created.
+    public let members: [ChatUser]
+
+    init(rawValue: String, members: [ChatUser] = []) {
+        self.rawValue = rawValue
+        self.members = members
+    }
+
+    public var description: String {
+        rawValue
+    }
+
+    var createsOnFirstMessage: Bool {
+        rawValue == Self.onFirstMessage.rawValue
+    }
+}
+
+public extension ChatChannelCreation {
+    /// The channel is created when it is opened.
+    static let onOpen = Self(rawValue: "onOpen")
+
+    /// A channel is created when the first message is sent, without preloaded members.
+    static let onFirstMessage = Self(rawValue: "onFirstMessage")
+
+    /// A channel is created when the first message is sent, so opening it creates nothing.
+    ///
+    /// An existing channel with the same members is opened instead.
+    /// Until the first message is sent, the channel view shows the composer without messages.
+    ///
+    /// - Parameter members: Preloaded members shown in the header and empty state before
+    ///   the channel is created. Any member not provided is looked up from the local data store.
+    static func onFirstMessage(members: [ChatUser]) -> Self {
+        Self(rawValue: "onFirstMessage", members: members)
+    }
+}
+
+/// The state of loading the channel of a ``ChatChannelViewModel``.
+///
+/// More states may be added in later versions, so compare with the constants, such as `channelLoadingState == .loading`,
+/// instead of assuming these are all of them.
+public struct ChatChannelLoadingState: Hashable, Sendable, CustomStringConvertible {
+    /// The name of the state.
+    public let rawValue: String
+
+    init(rawValue: String) {
+        self.rawValue = rawValue
+    }
+
+    public var description: String {
+        rawValue
+    }
+}
+
+public extension ChatChannelLoadingState {
+    /// The channel is loading.
+    static let loading = Self(rawValue: "loading")
+    /// The channel is loaded.
+    static let loaded = Self(rawValue: "loaded")
+    /// The channel couldn't be loaded. It can be loaded again with ``ChatChannelViewModel/loadChannel()``.
+    static let failed = Self(rawValue: "failed")
+    /// The channel is not created yet: it is created when the first message is sent.
+    static let uncreated = Self(rawValue: "uncreated")
 }

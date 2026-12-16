@@ -178,3 +178,63 @@ public struct ChannelTitleView<Factory: ViewFactory>: View {
         ) ?? ""
     }
 }
+
+/// The default header modifier shown before a channel is created on the first message.
+public struct DefaultUncreatedChannelHeaderModifier: ViewModifier {
+    @Injected(\.fonts) private var fonts
+    @Injected(\.utils) private var utils
+    @Injected(\.colors) private var colors
+
+    /// The other members of the channel that is not created yet.
+    public let members: [ChatUser]
+    /// The ids of the other members, used as a fallback when their `ChatUser` models are not available locally.
+    public let memberIds: [UserId]
+
+    public init(members: [ChatUser], memberIds: [UserId] = []) {
+        self.members = members
+        self.memberIds = memberIds
+    }
+
+    public func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content
+                .toolbarThemed {
+                    ToolbarItem(placement: .principal) {
+                        titleView
+                    }
+                    #if compiler(>=6.2)
+                    .sharedBackgroundVisibility(.hidden)
+                    #endif
+                }
+        } else {
+            content
+                .toolbarThemed {
+                    ToolbarItem(placement: .principal) {
+                        titleView
+                    }
+                }
+        }
+    }
+
+    private var titleView: some View {
+        Text(title)
+            .font(fonts.bodyBold)
+            .foregroundColor(Color(colors.navigationBarTitle))
+            .accessibilityIdentifier("chatName")
+    }
+
+    private var title: String {
+        let namesById = Dictionary(
+            members.map { ($0.id, utils.chatUserNamer.name(forUser: $0) ?? $0.id) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        if memberIds.isEmpty {
+            return members
+                .map { utils.chatUserNamer.name(forUser: $0) ?? $0.id }
+                .joined(separator: ", ")
+        }
+        return memberIds
+            .map { namesById[$0] ?? $0 }
+            .joined(separator: ", ")
+    }
+}
