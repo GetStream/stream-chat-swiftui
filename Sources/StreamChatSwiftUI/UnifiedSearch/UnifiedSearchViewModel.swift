@@ -42,9 +42,7 @@ public extension UnifiedSearchViewState {
 
 /// The view model of the `UnifiedSearchView`.
 @MainActor open class UnifiedSearchViewModel: ObservableObject {
-    @Injected(\.chatClient) private var injectedChatClient
-    /// The chat client used by the view model.
-    public var chatClient: ChatClient { injectedChatClient }
+    @Injected(\.chatClient) private var chatClient
     @Injected(\.utils) private var utils
 
     /// The controller searching users, channels and messages.
