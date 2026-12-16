@@ -150,6 +150,15 @@ import XCTest
         AssertSnapshot(makeView(), size: size)
     }
 
+    func test_unifiedSearchView_noResults_longQuery() async {
+        await search(
+            "A search query long enough to wrap the title over several lines",
+            results: .mock(messages: .mock(), users: .mock(), channels: .mock())
+        )
+
+        AssertSnapshot(makeView(), variants: [.defaultLight, .rightToLeftLayout], size: size)
+    }
+
     func test_unifiedSearchView_requestFailed() async {
         unifiedSearch.searchResult = .failure(ClientError("Offline"))
         viewModel.searchText = "Mateo"

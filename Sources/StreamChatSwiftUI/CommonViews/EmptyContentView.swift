@@ -34,6 +34,7 @@ struct EmptyContentView: View {
                     .foregroundColor(Color(colors.textTertiary))
                 title.map { Text($0) }
                     .font(fonts.headline)
+                    .multilineTextAlignment(.center)
                     .foregroundColor(Color(colors.textPrimary))
                 Text(description)
                     .font(fonts.body)
