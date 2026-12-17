@@ -751,6 +751,9 @@ import SwiftUI
 
     associatedtype UnifiedSearchEntityResultsViewType: View
     /// Creates the full results of one entity of the unified search, opened with "See all".
+    ///
+    /// The default results apply `UnifiedSearchContainerViewModifier`, which shows the opening snack bar. Leave that
+    /// modifier off to show none, or apply your own.
     /// - Parameter options: the options for creating the results, with the entity, the view model and how the results are opened.
     /// - Returns: view pushed on the navigation stack, by default the paginated results of the entity.
     func makeUnifiedSearchEntityResultsView(
