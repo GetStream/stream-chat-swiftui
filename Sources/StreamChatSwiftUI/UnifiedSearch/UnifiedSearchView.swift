@@ -663,9 +663,12 @@ struct UnifiedSearchUserDestinationView<Factory: ViewFactory>: View {
 
     var body: some View {
         if let channelController {
-            UnifiedSearchDirectMessageView(factory: factory, channelController: channelController, isInSplitView: isInSplitView)
-                // Selecting the user again creates another controller, which loads the channel again.
-                .id(ObjectIdentifier(channelController))
+            ChatChannelView(
+                viewFactory: factory,
+                channelController: channelController,
+                isInSplitView: isInSplitView
+            )
+            .id(ObjectIdentifier(channelController))
         } else {
             EmptyContentView(
                 image: images.noContent,
@@ -674,85 +677,6 @@ struct UnifiedSearchUserDestinationView<Factory: ViewFactory>: View {
                 descriptionMaxWidth: UnifiedSearchMetrics.emptyStateDescriptionWidth
             )
             .accessibilityIdentifier("UnifiedSearchUserDestinationErrorView")
-        }
-    }
-}
-
-// The direct message channel, shown once loaded. A channel that fails to load shows an error with a retry button,
-// since the channel view would otherwise keep loading.
-struct UnifiedSearchDirectMessageView<Factory: ViewFactory>: View {
-    @Injected(\.images) private var images
-
-    let factory: Factory
-    let isInSplitView: Bool
-    @StateObject private var loader: UnifiedSearchChannelLoader
-
-    init(factory: Factory, channelController: ChatChannelController, isInSplitView: Bool) {
-        self.init(factory: factory, loader: UnifiedSearchChannelLoader(channelController: channelController), isInSplitView: isInSplitView)
-    }
-
-    init(factory: Factory, loader: @autoclosure @escaping () -> UnifiedSearchChannelLoader, isInSplitView: Bool) {
-        self.factory = factory
-        self.isInSplitView = isInSplitView
-        _loader = StateObject(wrappedValue: loader())
-    }
-
-    var body: some View {
-        Group {
-            switch loader.state {
-            case .loaded:
-                ChatChannelView(viewFactory: factory, channelController: loader.channelController, isInSplitView: isInSplitView)
-            case .loading:
-                LoadingView()
-                    .accessibilityIdentifier("UnifiedSearchDirectMessageLoadingView")
-            case .failed:
-                EmptyContentView(
-                    image: images.noContent,
-                    title: L10n.UnifiedSearch.Open.error,
-                    description: L10n.UnifiedSearch.Error.message,
-                    action: EmptyContentAction(title: L10n.UnifiedSearch.Error.retry, action: { loader.load() }),
-                    descriptionMaxWidth: UnifiedSearchMetrics.emptyStateDescriptionWidth
-                )
-                .accessibilityIdentifier("UnifiedSearchDirectMessageErrorView")
-            }
-        }
-        .onAppear { loader.loadIfNeeded() }
-    }
-}
-
-// Loads the channel of a controller, which is created by the first load when it doesn't exist yet.
-@MainActor final class UnifiedSearchChannelLoader: ObservableObject {
-    enum State {
-        case loading
-        case loaded
-        case failed
-    }
-
-    let channelController: ChatChannelController
-    @Published private(set) var state: State
-
-    init(channelController: ChatChannelController) {
-        self.channelController = channelController
-        state = channelController.channel == nil ? .loading : .loaded
-    }
-
-    private var isRequesting = false
-
-    // Loads the channel the first time the view appears. A failed channel waits for the retry button.
-    func loadIfNeeded() {
-        guard state == .loading else { return }
-        load()
-    }
-
-    func load() {
-        guard state != .loaded, !isRequesting else { return }
-        isRequesting = true
-        state = .loading
-        channelController.synchronize { [weak self] _ in
-            guard let self else { return }
-            isRequesting = false
-            // A channel stored locally is shown even when it couldn't be updated.
-            state = channelController.channel == nil ? .failed : .loaded
         }
     }
 }
