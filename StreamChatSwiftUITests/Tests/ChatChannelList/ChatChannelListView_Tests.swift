@@ -261,6 +261,8 @@ import XCTest
             ChatChannelListView(viewFactory: factory, viewModel: viewModel, channelListController: controller),
             size: CGSize(width: 390, height: 844)
         )
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+        XCTAssertFalse(factory.showsUnifiedSearch)
 
         // When
         viewModel.isUnifiedSearchPresented = true
