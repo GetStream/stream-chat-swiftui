@@ -279,7 +279,7 @@ public struct UnifiedSearchContentView<Factory: ViewFactory, Top: View, Bottom: 
         showsLoadingRows: Bool,
         allowsSeeAll: Bool
     ) -> UnifiedSearchSectionOptions {
-        var seeAll: (@MainActor () -> Void)? = nil
+        var seeAll: (@MainActor () -> Void)?
         if allowsSeeAll, viewModel.showsSeeAll(for: section) {
             seeAll = { sectionNavigation.show(section) }
         }
