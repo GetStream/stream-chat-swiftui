@@ -55,8 +55,3 @@ import StreamChat
     /// A boolean indicating whether the channel of a message result includes its members.
     public var includesMessageChannelMembers: Bool
 }
-
-enum UnifiedSearchMetrics {
-    static let emptyStateDescriptionWidth: CGFloat = 200
-    static let maximumMessagePreviewLength = 300
-}

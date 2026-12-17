@@ -245,9 +245,11 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
         return formattedChannelName
     }
 
+    private let maximumMessagePreviewLength = 300
+
     private var previewText: String {
         // The row renders a single line, so cap long messages before highlighting to avoid large `Text` trees.
-        String(message.text.prefix(UnifiedSearchMetrics.maximumMessagePreviewLength))
+        String(message.text.prefix(maximumMessagePreviewLength))
     }
 
     @ViewBuilder private var messagePreview: some View {
