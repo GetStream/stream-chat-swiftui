@@ -414,12 +414,15 @@ public extension MessageAction {
         onFinish: @escaping @MainActor (MessageActionInfo) -> Void,
         onError: @escaping @MainActor (Error) -> Void
     ) -> MessageAction {
-        let messageController = chatClient.messageController(
-            cid: channel.cid,
-            messageId: message.id
-        )
-
         let deleteAction: @MainActor () -> Void = {
+            let messageController = chatClient.messageController(
+                cid: channel.cid,
+                messageId: message.id
+            )
+            guard messageController.message != nil else {
+                onFinish(MessageActionInfo(message: message, identifier: "delete"))
+                return
+            }
             messageController.deleteMessage { error in
                 if let error {
                     onError(error)
@@ -732,12 +735,15 @@ public extension MessageAction {
         onFinish: @escaping @MainActor (MessageActionInfo) -> Void,
         onError: @escaping @MainActor (Error) -> Void
     ) -> MessageAction {
-        let messageController = chatClient.messageController(
-            cid: channel.cid,
-            messageId: message.id
-        )
-
         let resendAction: @MainActor () -> Void = {
+            let messageController = chatClient.messageController(
+                cid: channel.cid,
+                messageId: message.id
+            )
+            guard messageController.message != nil else {
+                onFinish(MessageActionInfo(message: message, identifier: "resend"))
+                return
+            }
             messageController.resendMessage { error in
                 if let error {
                     onError(error)
@@ -783,14 +789,25 @@ public extension MessageAction {
         )
         messageActions.append(resendAction)
 
-        let editAndDeleteActions = editAndDeleteActions(
-            for: message,
-            channel: channel,
-            chatClient: chatClient,
-            onFinish: onFinish,
-            onError: onError
-        )
-        messageActions.append(contentsOf: editAndDeleteActions)
+        if message.cid == nil {
+            let deleteAction = deleteMessageAction(
+                for: message,
+                channel: channel,
+                chatClient: chatClient,
+                onFinish: onFinish,
+                onError: onError
+            )
+            messageActions.append(deleteAction)
+        } else {
+            let editAndDeleteActions = editAndDeleteActions(
+                for: message,
+                channel: channel,
+                chatClient: chatClient,
+                onFinish: onFinish,
+                onError: onError
+            )
+            messageActions.append(contentsOf: editAndDeleteActions)
+        }
 
         return messageActions
     }

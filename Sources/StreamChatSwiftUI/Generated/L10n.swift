@@ -213,6 +213,16 @@ internal enum L10n {
         internal static var title: String { L10n.tr("Localizable", "channel.list.scroll-to-bottom.title") }
       }
     }
+    internal enum Load {
+      internal enum Error {
+        /// Something went wrong. Please try again.
+        internal static var message: String { L10n.tr("Localizable", "channel.load.error.message") }
+        /// Try again
+        internal static var retry: String { L10n.tr("Localizable", "channel.load.error.retry") }
+        /// Couldn't load this chat
+        internal static var title: String { L10n.tr("Localizable", "channel.load.error.title") }
+      }
+    }
     internal enum Name {
       /// and
       internal static var and: String { L10n.tr("Localizable", "channel.name.and") }

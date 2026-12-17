@@ -292,6 +292,39 @@ public final class ChannelBarsVisibilityViewModifierOptions: Sendable {
     }
 }
 
+/// Options for creating the error view shown when a channel fails to load.
+public final class ChannelLoadErrorViewOptions: Sendable {
+    /// Retries loading the channel.
+    public let onRetry: @MainActor () -> Void
+
+    public init(onRetry: @escaping @MainActor () -> Void) {
+        self.onRetry = onRetry
+    }
+}
+
+/// Options for creating the empty view shown above the composer before a channel is created on the first message.
+public final class UncreatedChannelEmptyViewOptions: Sendable {
+    /// The other members of the channel that is not created yet.
+    public let members: [ChatUser]
+
+    public init(members: [ChatUser]) {
+        self.members = members
+    }
+}
+
+/// Options for creating the header view modifier shown before a channel is created on the first message.
+public final class UncreatedChannelHeaderViewModifierOptions: Sendable {
+    /// The other members of the channel that is not created yet.
+    public let members: [ChatUser]
+    /// The ids of the other members, used as a fallback when their `ChatUser` models are not available locally.
+    public let memberIds: [UserId]
+
+    public init(members: [ChatUser], memberIds: [UserId] = []) {
+        self.members = members
+        self.memberIds = memberIds
+    }
+}
+
 // MARK: - Member Add Options
 
 /// Options for creating the member add view.

@@ -176,7 +176,8 @@ extension ViewFactory {
                 viewFactory: self,
                 channelController: controller,
                 scrollToMessage: selectionInfo.message,
-                isInSplitView: options.isInSplitView
+                isInSplitView: options.isInSplitView,
+                initialChannel: selectionInfo.channel
             )
         }
     }
@@ -232,6 +233,26 @@ extension ViewFactory {
     
     public func makeChannelLoadingView(options: ChannelLoadingViewOptions) -> some View {
         LoadingView()
+    }
+
+    public func makeChannelLoadErrorView(options: ChannelLoadErrorViewOptions) -> some View {
+        EmptyContentView(
+            image: InjectedValues[\.images].noContent,
+            title: L10n.Channel.Load.Error.title,
+            description: L10n.Channel.Load.Error.message,
+            action: EmptyContentAction(title: L10n.Channel.Load.Error.retry, action: options.onRetry)
+        )
+        .accessibilityIdentifier("ChatChannelLoadErrorView")
+    }
+
+    public func makeUncreatedChannelEmptyView(options: UncreatedChannelEmptyViewOptions) -> some View {
+        makeMessageListBackground(options: MessageListBackgroundOptions(isInThread: false))
+    }
+
+    public func makeUncreatedChannelHeaderViewModifier(
+        options: UncreatedChannelHeaderViewModifierOptions
+    ) -> some ViewModifier {
+        DefaultUncreatedChannelHeaderModifier(members: options.members, memberIds: options.memberIds)
     }
     
     public func makeMessageThreadHeaderViewModifier(options: MessageThreadHeaderViewModifierOptions) -> some MessageThreadHeaderViewModifier {
@@ -1315,6 +1336,7 @@ extension ViewFactory {
     public func makeUnifiedSearchUserDestination(options: UnifiedSearchUserDestinationOptions) -> some View {
         UnifiedSearchUserDestinationView(
             factory: self,
+            user: options.user,
             channelController: options.channelController,
             isInSplitView: options.isInSplitView
         )

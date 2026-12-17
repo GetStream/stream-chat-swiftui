@@ -32,14 +32,18 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
         messageController: ChatMessageController? = nil,
         scrollToMessage: ChatMessage? = nil,
         composerPlacement: ComposerPlacement = .floating,
-        isInSplitView: Bool = false
+        isInSplitView: Bool = false,
+        channelCreation: ChatChannelCreation = .onOpen,
+        initialChannel: ChatChannel? = nil
     ) {
         _floatingComposerHeight = State(initialValue: Self.defaultFloatingComposerHeight())
         _viewModel = StateObject(
             wrappedValue: viewModel ?? ViewModelsFactory.makeChannelViewModel(
                 with: channelController,
                 messageController: messageController,
-                scrollToMessage: scrollToMessage
+                scrollToMessage: scrollToMessage,
+                channelCreation: channelCreation,
+                initialChannel: initialChannel
             )
         )
         factory = viewFactory
@@ -48,12 +52,12 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
 
     public var body: some View {
         ZStack {
-            if let channel = viewModel.channel {
+            if viewModel.channel != nil || viewModel.channelLoadingState == .uncreated {
                 VStack(spacing: 0) {
                     if !viewModel.messages.isEmpty {
                         MessageListView(
                             factory: factory,
-                            channel: channel,
+                            channel: viewModel.channel ?? viewModel.channelController.placeholderChannel,
                             messages: viewModel.messages,
                             messagesGroupingInfo: viewModel.messagesGroupingInfo,
                             scrolledId: $viewModel.scrolledId,
@@ -98,7 +102,7 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
                                 }
                                 : nil
                         )
-                    } else {
+                    } else if let channel = viewModel.channel {
                         ZStack(alignment: emptyChannelTypingIndicatorAlignment) {
                             factory.makeEmptyMessagesView(options: EmptyMessagesViewOptions(channel: channel))
                                 // Keeps the empty view filling (and centered in) the
@@ -119,42 +123,71 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
                                 .padding(.bottom, messagesStartAtTheTop ? 0 : emptyChannelTypingIndicatorBottomPadding)
                             }
                         }
+                    } else {
+                        factory.makeUncreatedChannelEmptyView(
+                            options: UncreatedChannelEmptyViewOptions(
+                                members: viewModel.uncreatedChannelMembers
+                            )
+                        )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .contentShape(Rectangle())
+                        .dismissKeyboardOnTap(enabled: keyboardShown) {
+                            hideComposerCommandsAndAttachmentsPicker()
+                        }
+                        .accessibilityIdentifier("ChatChannelUncreatedView")
                     }
 
-                    Divider()
-                        .opacity(0)
-                        .navigationBarBackButtonHidden(viewModel.reactionsShown)
-                        .if(viewModel.reactionsShown, transform: { view in
-                            view.modifier(factory.makeChannelBarsVisibilityViewModifier(options: ChannelBarsVisibilityViewModifierOptions(shouldShow: false)))
-                        })
-                        .if(!viewModel.reactionsShown, transform: { view in
-                            view.modifier(factory.makeChannelBarsVisibilityViewModifier(options: ChannelBarsVisibilityViewModifierOptions(shouldShow: true)))
-                        })
-                        .if(viewModel.channelHeaderType != .messageThread) { view in
-                            view.modifier(factory.makeChannelHeaderViewModifier(
-                                options: ChannelHeaderViewModifierOptions(
-                                    channel: channel,
-                                    shouldShowTypingIndicator: viewModel.shouldShowNavigationBarTypingIndicator
+                    if let channel = viewModel.channel {
+                        Divider()
+                            .opacity(0)
+                            .navigationBarBackButtonHidden(viewModel.reactionsShown)
+                            .modifier(
+                                factory.makeChannelBarsVisibilityViewModifier(
+                                    options: ChannelBarsVisibilityViewModifierOptions(shouldShow: !viewModel.reactionsShown)
                                 )
-                            ))
-                        }
-                        .if(viewModel.channelHeaderType == .messageThread) { view in
-                            view.modifier(factory.makeMessageThreadHeaderViewModifier(options: MessageThreadHeaderViewModifierOptions()))
-                        }
-                        .animation(nil)
+                            )
+                            .if(viewModel.channelHeaderType != .messageThread) { view in
+                                view.modifier(factory.makeChannelHeaderViewModifier(
+                                    options: ChannelHeaderViewModifierOptions(
+                                        channel: channel,
+                                        shouldShowTypingIndicator: viewModel.shouldShowNavigationBarTypingIndicator
+                                    )
+                                ))
+                            }
+                            .if(viewModel.channelHeaderType == .messageThread) { view in
+                                view.modifier(factory.makeMessageThreadHeaderViewModifier(options: MessageThreadHeaderViewModifierOptions()))
+                            }
+                            .animation(nil)
+                    } else {
+                        Divider()
+                            .opacity(0)
+                            .modifier(
+                                factory.makeChannelBarsVisibilityViewModifier(
+                                    options: ChannelBarsVisibilityViewModifierOptions(shouldShow: true)
+                                )
+                            )
+                            .modifier(
+                                factory.makeUncreatedChannelHeaderViewModifier(
+                                    options: UncreatedChannelHeaderViewModifierOptions(
+                                        members: viewModel.uncreatedChannelMembers,
+                                        memberIds: viewModel.uncreatedChannelMemberIds
+                                    )
+                                )
+                            )
+                    }
 
                     if composerPlacement == .docked {
                         composerView
                             .opacity((
                                 utils.messageListConfig.messagePopoverEnabled && messageDisplayInfo != nil && !viewModel
-                                    .reactionsShown && viewModel.channel?.isFrozen == false
+                                    .reactionsShown && viewModel.channel?.isFrozen != true
                             ) ? 0 : 1)
                     }
 
                     NavigationLink(
                         isActive: $viewModel.threadMessageShown
                     ) {
-                        if let message = viewModel.threadMessage {
+                        if let channel = viewModel.channel, let message = viewModel.threadMessage {
                             let threadDestination = factory.makeMessageThreadDestination(options: MessageThreadDestinationOptions())
                             threadDestination(channel, message)
                         } else {
@@ -174,7 +207,7 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
                     viewModel.currentSnapshot != nil && messageDisplayInfo != nil && viewModel.reactionsShown ?
                         factory.makeReactionsOverlayView(
                             options: ReactionsOverlayViewOptions(
-                                channel: channel,
+                                channel: viewModel.channel ?? viewModel.channelController.placeholderChannel,
                                 currentSnapshot: viewModel.currentSnapshot!,
                                 messageDisplayInfo: messageDisplayInfo!,
                                 onBackgroundTap: {
@@ -203,7 +236,16 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
                     }
                 ))
             } else {
-                factory.makeChannelLoadingView(options: ChannelLoadingViewOptions())
+                switch viewModel.channelLoadingState {
+                case .failed:
+                    factory.makeChannelLoadErrorView(
+                        options: ChannelLoadErrorViewOptions(
+                            onRetry: { viewModel.loadChannel() }
+                        )
+                    )
+                default:
+                    factory.makeChannelLoadingView(options: ChannelLoadingViewOptions())
+                }
             }
         }
         .onPreferenceChange(FloatingComposerHeightPreferenceKey.self) { value in
@@ -257,7 +299,7 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
             .modifier(PresentationDetentsModifier(sheetSizes: [.medium, .large]))
         }
     }
-    
+
     private var composerView: some View {
         factory.makeMessageComposerViewType(
             options: MessageComposerViewTypeOptions(

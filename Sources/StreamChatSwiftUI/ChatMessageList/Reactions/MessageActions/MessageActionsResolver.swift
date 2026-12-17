@@ -42,6 +42,10 @@ public class MessageActionsResolver: MessageActionsResolving {
             viewModel.currentUserMarkedMessageUnread = true
             viewModel.skipHighlightMessageId = info.message.messageId
             viewModel.scrolledId = info.message.messageId
+        } else if info.identifier == "resend", viewModel.channelController.hasPendingMessage(id: info.message.id) {
+            viewModel.channelController.resendPendingMessage(id: info.message.id)
+        } else if info.identifier == "delete", viewModel.channelController.hasPendingMessage(id: info.message.id) {
+            viewModel.channelController.deletePendingMessage(id: info.message.id)
         }
 
         viewModel.reactionsShown = false

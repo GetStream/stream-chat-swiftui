@@ -137,6 +137,20 @@ import SwiftUI
     /// Creates a loading view for the channel.
     func makeChannelLoadingView(options: ChannelLoadingViewOptions) -> ChannelLoadingViewType
 
+    associatedtype ChannelLoadErrorViewType: View
+    /// Creates an error view shown when the channel fails to load.
+    func makeChannelLoadErrorView(options: ChannelLoadErrorViewOptions) -> ChannelLoadErrorViewType
+
+    associatedtype UncreatedChannelEmptyViewType: View
+    /// Creates the empty view shown above the composer before a channel is created on the first message.
+    func makeUncreatedChannelEmptyView(options: UncreatedChannelEmptyViewOptions) -> UncreatedChannelEmptyViewType
+
+    associatedtype UncreatedChannelHeaderViewModifier: ViewModifier
+    /// Creates the header view modifier shown before a channel is created on the first message.
+    func makeUncreatedChannelHeaderViewModifier(
+        options: UncreatedChannelHeaderViewModifierOptions
+    ) -> UncreatedChannelHeaderViewModifier
+
     associatedtype ThreadHeaderViewModifier: MessageThreadHeaderViewModifier
     /// Creates the message thread header view modifier.
     /// - Parameter options: the options for creating the message thread header view modifier.

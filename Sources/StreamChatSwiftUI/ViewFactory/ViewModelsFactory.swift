@@ -33,17 +33,40 @@ import SwiftUI
     /// - Parameters:
     ///    - channelController: the channel controller.
     ///    - messageController: optional message controller (used in threads).
+    ///    - scrollToMessage: the message to scroll to once the channel is shown.
     public static func makeChannelViewModel(
         with channelController: ChatChannelController,
         messageController: ChatMessageController?,
         scrollToMessage: ChatMessage?
     ) -> ChatChannelViewModel {
-        let viewModel = ChatChannelViewModel(
+        ChatChannelViewModel(
             channelController: channelController,
             messageController: messageController,
             scrollToMessage: scrollToMessage
         )
-        return viewModel
+    }
+
+    /// Creates the `ChatChannelViewModel`.
+    /// - Parameters:
+    ///    - channelController: the channel controller.
+    ///    - messageController: optional message controller (used in threads).
+    ///    - scrollToMessage: the message to scroll to once the channel is shown.
+    ///    - channelCreation: when the channel is created, if it is not created yet.
+    ///    - initialChannel: a channel to show right away when the controller has not loaded it from local storage yet.
+    public static func makeChannelViewModel(
+        with channelController: ChatChannelController,
+        messageController: ChatMessageController?,
+        scrollToMessage: ChatMessage?,
+        channelCreation: ChatChannelCreation,
+        initialChannel: ChatChannel? = nil
+    ) -> ChatChannelViewModel {
+        ChatChannelViewModel(
+            channelController: channelController,
+            messageController: messageController,
+            scrollToMessage: scrollToMessage,
+            channelCreation: channelCreation,
+            initialChannel: initialChannel
+        )
     }
 
     /// Creates the view model for the more channel actions.

@@ -369,10 +369,15 @@ public extension UnifiedSearchViewState {
 
     /// The controller of the direct message channel to open when a user result is selected.
     ///
-    /// The channel is created when the controller is synchronized, if it does not exist yet.
+    /// It is the direct message channel with the user stored on the device, when there is one, so that it
+    /// opens straight away, also offline. Otherwise the channel is looked up when it opens, and created
+    /// when the first message is sent.
     /// Returns `nil` when there is no current user or when the selected user is the current user.
     open func directMessageChannelController(for user: ChatUser) -> ChatChannelController? {
         guard user.id != chatClient.currentUserId else { return nil }
+        if let channel = controller.dataStore.directMessageChannel(with: user.id) {
+            return chatClient.channelController(for: channel.cid)
+        }
         return chatClient.directMessageChannelController(with: user.id)
     }
 
