@@ -206,21 +206,19 @@ import XCTest
 
     func test_unifiedSearchView_results_whenTheChannelOfAResultFailsToLoad() async {
         await search("Mateo", results: .mock(messages: messages(count: 3), users: users, channels: channels))
-        var selection = UnifiedSearchSelection()
-        selection.opening = .failed(retry: {})
+        viewModel.opening = .failed(retry: {})
 
-        AssertSnapshot(makeView(opening: selection), variants: [.defaultLight, .defaultDark], size: size)
+        AssertSnapshot(makeView(), variants: [.defaultLight, .defaultDark], size: size)
     }
 
     func test_selectionOpeningState_isTheOneOfTheOpening() {
-        var selection = UnifiedSearchSelection()
-        XCTAssertNil(selection.openingState)
+        XCTAssertNil(viewModel.openingState)
 
-        selection.opening = .loading
-        XCTAssertEqual(selection.openingState, .loading)
+        viewModel.opening = .loading
+        XCTAssertEqual(viewModel.openingState, .loading)
 
-        selection.opening = .failed(retry: {})
-        XCTAssertEqual(selection.openingState, .failed)
+        viewModel.opening = .failed(retry: {})
+        XCTAssertEqual(viewModel.openingState, .failed)
     }
 
     func test_openingSnackBar_textsOfTheStates() {
@@ -238,12 +236,11 @@ import XCTest
     }
 
     func test_selectionCancelTask_hidesTheOpeningState() {
-        var selection = UnifiedSearchSelection()
-        selection.opening = .loading
+        viewModel.opening = .loading
 
-        selection.cancelTask()
+        viewModel.cancelOpening()
 
-        XCTAssertNil(selection.opening)
+        XCTAssertNil(viewModel.opening)
     }
 
     // MARK: - See All
@@ -449,23 +446,6 @@ import XCTest
             .applySize(size)
     }
 
-    // The snack bar is shown over the results the way the results show it, since the selection is the view's own state.
-    private func makeView(opening selection: UnifiedSearchSelection) -> some View {
-        UnifiedSearchView(viewModel: self.viewModel, onCancel: {})
-            .modifier(
-                UnifiedSearchContainerViewModifier(
-                    options: UnifiedSearchContainerModifierOptions(
-                        viewModel: viewModel,
-                        openingState: selection.openingState,
-                        onRetry: selection.openingRetry,
-                        onDismiss: {},
-                        bottomOffset: 16
-                    )
-                )
-            )
-            .applySize(size)
-    }
-
     private func makeSectionListView(_ section: UnifiedSearchEntity) -> some View {
         NavigationContainerView(embedInNavigationView: true) {
             UnifiedSearchEntityResultsView(factory: DefaultViewFactory.shared, viewModel: self.viewModel, entity: section)
@@ -623,7 +603,7 @@ private struct TasksSection: View {
 
     var body: some View {
         if let tasks = (viewModel as? TasksSearchViewModel)?.tasks, !tasks.isEmpty {
-            UnifiedSearchSectionHeader(entity: "tasks", title: "Tasks", onSeeAll: nil)
+            UnifiedSearchSectionHeader(entity: "tasks", title: "Tasks", onShowAllResults: nil)
             ForEach(tasks, id: \.self) { task in
                 Text("\(task) for \(query)")
                     .font(fonts.body)

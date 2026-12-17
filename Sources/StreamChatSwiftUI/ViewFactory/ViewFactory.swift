@@ -732,19 +732,12 @@ import SwiftUI
         options: ChannelListUnifiedSearchViewOptions
     ) -> ChannelListUnifiedSearchViewType
 
-    associatedtype UnifiedSearchContainerModifier: ViewModifier
-    /// Creates the modifier applied to the unified search results and to **See all**.
-    ///
-    /// The default modifier shows the opening view. Replace it to show your own, or to add views around the search.
-    /// - Parameter options: the options for creating the modifier, with the view model and the result that is opening.
-    func makeUnifiedSearchContainerViewModifier(
-        options: UnifiedSearchContainerModifierOptions
-    ) -> UnifiedSearchContainerModifier
-
     associatedtype UnifiedSearchContentViewType: View
     /// Creates the content of the unified search: the states, the sections and the screens they open.
     ///
     /// Return `UnifiedSearchContentView` to keep the default layout and pass your own sections above or below it.
+    /// The default content applies `UnifiedSearchContainerViewModifier`, which shows the opening snack bar. Leave
+    /// that modifier off to show none, or apply your own.
     /// - Parameter options: the options for creating the content, with the view model and how the results are opened.
     func makeUnifiedSearchContentView(options: UnifiedSearchContentViewOptions) -> UnifiedSearchContentViewType
 

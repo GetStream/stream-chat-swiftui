@@ -136,13 +136,14 @@ struct HiddenTabBarBottomInsetModifier: ViewModifier {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     @Binding var bottomInset: CGFloat
+    var isEnabled = true
 
     func body(content: Content) -> some View {
         content
             .ignoresSafeArea(.container, edges: bottomInset > 0 ? .bottom : [])
             .background(
                 TabBarAccessor { tabBar in
-                    guard horizontalSizeClass != .regular, tabBar.isHidden else { return }
+                    guard isEnabled, horizontalSizeClass != .regular, tabBar.isHidden else { return }
                     bottomInset = tabBar.window?.safeAreaInsets.bottom ?? 0
                 }
             )

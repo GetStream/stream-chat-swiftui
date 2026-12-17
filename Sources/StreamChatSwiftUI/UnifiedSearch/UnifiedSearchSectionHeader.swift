@@ -18,18 +18,18 @@ public struct UnifiedSearchSectionHeader: View {
 
     private let entity: UnifiedSearchEntity
     private let title: String
-    private let onSeeAll: (@MainActor () -> Void)?
+    private let onShowAllResults: (@MainActor () -> Void)?
 
     /// Creates the header of a section.
     ///
     /// - Parameters:
     ///   - entity: The entity the header belongs to.
     ///   - title: The title of the section.
-    ///   - onSeeAll: Opens the full list of the section. The button is hidden when `nil`.
-    public init(entity: UnifiedSearchEntity, title: String, onSeeAll: (@MainActor () -> Void)?) {
+    ///   - onShowAllResults: Opens the full list of the section. The button is hidden when `nil`.
+    public init(entity: UnifiedSearchEntity, title: String, onShowAllResults: (@MainActor () -> Void)?) {
         self.entity = entity
         self.title = title
-        self.onSeeAll = onSeeAll
+        self.onShowAllResults = onShowAllResults
     }
 
     public var body: some View {
@@ -56,7 +56,7 @@ public struct UnifiedSearchSectionHeader: View {
 
     // At accessibility sizes the title and See all may not fit on one line, so See all moves below the title.
     private var stacksSeeAll: Bool {
-        onSeeAll != nil && sizeCategory.isAccessibilityCategory
+        onShowAllResults != nil && sizeCategory.isAccessibilityCategory
     }
 
     private var titleText: some View {
@@ -69,8 +69,8 @@ public struct UnifiedSearchSectionHeader: View {
     }
 
     @ViewBuilder private var seeAllButton: some View {
-        if let onSeeAll {
-            Button(action: onSeeAll) {
+        if let onShowAllResults {
+            Button(action: onShowAllResults) {
                 Text(L10n.UnifiedSearch.Section.seeAll)
                     .font(fonts.subheadlineBold)
                     .foregroundColor(Color(colors.textLink))

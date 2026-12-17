@@ -1442,7 +1442,12 @@ import XCTest
         )
 
         // Then
-        XCTAssert(view is UnifiedSearchContentView<DefaultViewFactory, EmptyView, EmptyView>)
+        XCTAssert(
+            view is ModifiedContent<
+                UnifiedSearchContentView<DefaultViewFactory, EmptyView, EmptyView>,
+                UnifiedSearchContainerViewModifier
+            >
+        )
     }
 
     func test_viewFactory_makeUnifiedSearchSection() {
@@ -1454,25 +1459,6 @@ import XCTest
 
         // Then
         XCTAssert(view is UnifiedSearchSectionView<UnifiedSearchRowView<DefaultViewFactory>>)
-    }
-
-    func test_viewFactory_makeUnifiedSearchContainerViewModifier() {
-        // Given
-        let viewFactory = DefaultViewFactory.shared
-
-        // When
-        let modifier = viewFactory.makeUnifiedSearchContainerViewModifier(
-            options: UnifiedSearchContainerModifierOptions(
-                viewModel: UnifiedSearchViewModel(),
-                openingState: .loading,
-                onRetry: nil,
-                onDismiss: {},
-                bottomOffset: 16
-            )
-        )
-
-        // Then
-        XCTAssert(modifier is UnifiedSearchContainerViewModifier)
     }
 
     func test_viewFactory_makeChannelListUnifiedSearchView() {
@@ -1498,7 +1484,12 @@ import XCTest
         )
 
         // Then
-        XCTAssert(view is UnifiedSearchEntityResultsView<DefaultViewFactory>)
+        XCTAssert(
+            view is ModifiedContent<
+                UnifiedSearchEntityResultsView<DefaultViewFactory>,
+                UnifiedSearchContainerViewModifier
+            >
+        )
     }
 
     func test_viewFactory_makeUnifiedSearchDestination_channelIsInSplitView() {
@@ -1561,7 +1552,7 @@ import XCTest
             entity: .messages,
             viewModel: UnifiedSearchViewModel(),
             title: "Messages",
-            onSeeAll: {},
+            onShowAllResults: {},
             showsHeader: true,
             showsLoadingRows: false,
             error: nil,

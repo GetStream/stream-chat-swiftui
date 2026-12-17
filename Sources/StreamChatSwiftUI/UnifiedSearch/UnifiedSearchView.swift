@@ -167,7 +167,6 @@ public struct UnifiedSearchContentView<Factory: ViewFactory, Top: View, Bottom: 
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .modifier(factory.makeUnifiedSearchContainerViewModifier(options: containerOptions(bottomOffset: tokens.spacingMd)))
         .background(Color(colors.backgroundCoreApp).ignoresSafeArea())
         .background(
             UnifiedSearchNavigationLink(state: $sectionNavigation, isDetailLink: false) { section in
@@ -247,7 +246,7 @@ public struct UnifiedSearchContentView<Factory: ViewFactory, Top: View, Bottom: 
             }
         }
         .modifier(UnifiedSearchKeyboardDismissModifier())
-        .onDisappear { selection.cancelTask() }
+        .onDisappear { viewModel.cancelOpening(for: selection.id) }
         .accessibilityIdentifier("UnifiedSearchResultsList")
     }
 
@@ -256,7 +255,7 @@ public struct UnifiedSearchContentView<Factory: ViewFactory, Top: View, Bottom: 
             query: viewModel.requestedText,
             viewModel: viewModel,
             onChannelSelected: { info in
-                selection.cancelTask()
+                viewModel.cancelOpening()
                 if let onChannelSelected = navigation.onChannelSelected {
                     onChannelSelected(info)
                 } else {
@@ -265,7 +264,7 @@ public struct UnifiedSearchContentView<Factory: ViewFactory, Top: View, Bottom: 
                 }
             },
             onUserSelected: { destination in
-                selection.cancelTask()
+                viewModel.cancelOpening()
                 if let onUserSelected = navigation.onUserSelected {
                     onUserSelected(destination)
                 } else {
@@ -288,7 +287,7 @@ public struct UnifiedSearchContentView<Factory: ViewFactory, Top: View, Bottom: 
             entity: section,
             viewModel: viewModel,
             title: viewModel.title(for: section),
-            onSeeAll: seeAll,
+            onShowAllResults: seeAll,
             showsHeader: true,
             showsLoadingRows: showsLoadingRows,
             error: showsLoadingRows ? nil : viewModel.error(for: section),
@@ -300,24 +299,6 @@ public struct UnifiedSearchContentView<Factory: ViewFactory, Top: View, Bottom: 
 
     private func titles(for sections: [UnifiedSearchEntity]) -> [UnifiedSearchEntity: String] {
         Dictionary(sections.map { ($0, viewModel.title(for: $0)) }, uniquingKeysWith: { first, _ in first })
-    }
-
-    // The closure keeps the binding, so a snack bar dismissed after a newer state was set leaves that state on screen.
-    private func containerOptions(bottomOffset: CGFloat) -> UnifiedSearchContainerModifierOptions {
-        let state = selection.openingState
-        let selection = $selection
-        return UnifiedSearchContainerModifierOptions(
-            viewModel: viewModel,
-            openingState: state,
-            onRetry: selection.wrappedValue.openingRetry,
-            onDismiss: {
-                guard let state, selection.wrappedValue.openingState == state else { return }
-                withAnimation {
-                    selection.wrappedValue.opening = nil
-                }
-            },
-            bottomOffset: bottomOffset
-        )
     }
 }
 
@@ -369,7 +350,7 @@ public struct UnifiedSearchEntityResultsView<Factory: ViewFactory>: View {
                         entity: entity,
                         viewModel: viewModel,
                         title: viewModel.title(for: entity),
-                        onSeeAll: nil,
+                        onShowAllResults: nil,
                         showsHeader: false,
                         showsLoadingRows: false,
                         error: nil,
@@ -397,7 +378,7 @@ public struct UnifiedSearchEntityResultsView<Factory: ViewFactory>: View {
             .padding(.bottom, hiddenTabBarBottomInset)
         }
         .onDisappear {
-            selection.cancelTask()
+            viewModel.cancelOpening(for: selection.id)
             viewModel.snackBarText = nil
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -408,11 +389,6 @@ public struct UnifiedSearchEntityResultsView<Factory: ViewFactory>: View {
             icon: images.snackBarError,
             action: SnackBarAction(title: L10n.UnifiedSearch.Error.retry) { viewModel.loadMore(entity) },
             bottomOffset: tokens.spacingMd + hiddenTabBarBottomInset
-        )
-        .modifier(
-            factory.makeUnifiedSearchContainerViewModifier(
-                options: containerOptions(bottomOffset: tokens.spacingMd + hiddenTabBarBottomInset)
-            )
         )
         .modifier(HiddenTabBarBottomInsetModifier(bottomInset: $hiddenTabBarBottomInset))
         .background(Color(colors.backgroundCoreApp).ignoresSafeArea())
@@ -444,24 +420,6 @@ public struct UnifiedSearchEntityResultsView<Factory: ViewFactory>: View {
     private var showsOwnBackButton: Bool {
         navigation.onChannelSelected != nil
     }
-
-    // The closure keeps the binding, so a snack bar dismissed after a newer state was set leaves that state on screen.
-    private func containerOptions(bottomOffset: CGFloat) -> UnifiedSearchContainerModifierOptions {
-        let state = selection.openingState
-        let selection = $selection
-        return UnifiedSearchContainerModifierOptions(
-            viewModel: viewModel,
-            openingState: state,
-            onRetry: selection.wrappedValue.openingRetry,
-            onDismiss: {
-                guard let state, selection.wrappedValue.openingState == state else { return }
-                withAnimation {
-                    selection.wrappedValue.opening = nil
-                }
-            },
-            bottomOffset: bottomOffset
-        )
-    }
 }
 
 /// One section of the unified search: its header, its rows, its error or its placeholder rows.
@@ -480,11 +438,11 @@ public struct UnifiedSearchSectionView<Row: View>: View {
     ///   - options: The section to show.
     ///   - showsHeader: Whether the section shows its header. `nil` uses `options.showsHeader`, so pass `false` to draw
     ///   your own header and keep the rows.
-    ///   - row: The row of one result. The section opens the result when the row is tapped.
+    ///   - row: The row of one result. The closure is a view builder, and the section opens the result when the row is tapped.
     public init(
         options: UnifiedSearchSectionOptions,
         showsHeader: Bool? = nil,
-        row: @escaping (UnifiedSearchRowContent) -> Row
+        @ViewBuilder row: @escaping (UnifiedSearchRowContent) -> Row
     ) {
         self.options = options
         showsHeaderOverride = showsHeader
@@ -495,7 +453,7 @@ public struct UnifiedSearchSectionView<Row: View>: View {
     public var body: some View {
         Group {
             if showsHeader {
-                UnifiedSearchSectionHeader(entity: options.entity, title: options.title, onSeeAll: options.onSeeAll)
+                UnifiedSearchSectionHeader(entity: options.entity, title: options.title, onShowAllResults: options.onShowAllResults)
             }
             if options.showsLoadingRows {
                 UnifiedSearchSkeletonRows(section: options.entity, count: options.previewLimit ?? viewModel.config.previewItemsCount)
@@ -596,7 +554,7 @@ struct UnifiedSearchSectionRows<Row: View>: View {
                     rowButton(identifier: "UnifiedSearchUserItem") {
                         guard viewModel.canSelect(user) else { return }
                         if let destination = viewModel.storedUserDestination(for: user) {
-                            selection.cancelTask()
+                            viewModel.cancelOpening()
                             show(destination)
                         } else {
                             openWhenLoaded(
@@ -695,40 +653,42 @@ struct UnifiedSearchSectionRows<Row: View>: View {
         show: @escaping @MainActor (Destination) -> Void
     ) {
         guard startOpen(retry: { openWhenLoaded(load, show: show) }) else { return }
-        selection.opening = .loading
-        selection.task = Task {
+        let owner = selection.id
+        let task = Task {
             let destination = await load()
             guard !Task.isCancelled else { return }
             guard let destination else {
-                selection.opening = .failed(retry: { openWhenLoaded(load, show: show) })
+                viewModel.setOpening(.failed(retry: { openWhenLoaded(load, show: show) }), for: owner)
                 return
             }
-            selection.opening = nil
+            viewModel.setOpening(nil, for: owner)
             show(destination)
         }
+        viewModel.startOpening(owner: owner, task: task, opening: .loading)
     }
 
     // Opening waits on the socket while it is reconnecting, so a disconnected client fails immediately.
     // Try again shows Opening once more, and that snack bar is replaced by the error if it is still disconnected.
     private func startOpen(retry: @escaping @MainActor () -> Void) -> Bool {
-        let isRetry = if case .failed = selection.opening { true } else { false }
-        selection.cancelTask()
+        let isRetry = if case .failed = viewModel.opening { true } else { false }
+        let owner = selection.id
+        viewModel.cancelOpening()
         viewModel.snackBarText = nil
         guard viewModel.isConnected else {
             guard isRetry else {
-                selection.opening = .failed(retry: retry)
+                viewModel.startOpening(owner: owner, opening: .failed(retry: retry))
                 return false
             }
-            selection.opening = .loading
-            selection.task = Task { @MainActor in
+            let task = Task { @MainActor in
                 await Task.yield()
                 guard !Task.isCancelled else { return }
                 guard viewModel.isConnected else {
-                    selection.opening = .failed(retry: retry)
+                    viewModel.setOpening(.failed(retry: retry), for: owner)
                     return
                 }
                 retry()
             }
+            viewModel.startOpening(owner: owner, task: task, opening: .loading)
             return false
         }
         return true
@@ -993,66 +953,62 @@ public struct UnifiedSearchDestinationView<Factory: ViewFactory>: View {
     }
 }
 
-// What the rows of a list opened, and the task loading the channel of the last selected row.
+// What the rows of a list opened.
 struct UnifiedSearchSelection {
-    enum Opening {
-        case loading
-        case failed(retry: @MainActor () -> Void)
-    }
-
+    let id = UUID()
     var channelNavigation = UnifiedSearchNavigationState<ChannelSelectionInfo>()
     var userNavigation = UnifiedSearchNavigationState<UnifiedSearchUserDestinationOptions>()
-    var task: Task<Void, Never>?
-    var opening: Opening?
-
-    var openingState: UnifiedSearchOpeningState? {
-        switch opening {
-        case .loading: .loading
-        case .failed: .failed
-        case nil: nil
-        }
-    }
-
-    var openingRetry: (@MainActor () -> Void)? {
-        guard case let .failed(retry) = opening else { return nil }
-        return retry
-    }
-
-    mutating func cancelTask() {
-        task?.cancel()
-        task = nil
-        opening = nil
-    }
 }
 
-/// Shows the opening view of the unified search over its content.
+/// Shows the opening snack bar of the unified search over its content.
 ///
-/// The default container modifier. A result that is opening shows `UnifiedSearchOpeningSnackBar`.
+/// `makeUnifiedSearchContentView` and `makeUnifiedSearchEntityResultsView` apply it. A result that is opening shows
+/// `UnifiedSearchOpeningSnackBar`.
 public struct UnifiedSearchContainerViewModifier: ViewModifier {
-    private let options: UnifiedSearchContainerModifierOptions
+    @Injected(\.tokens) private var tokens
+
+    @ObservedObject private var viewModel: UnifiedSearchViewModel
+    @State private var hiddenTabBarBottomInset: CGFloat = 0
+
+    private let bottomOffset: CGFloat?
+    private let adjustsForHiddenTabBar: Bool
 
     public init(options: UnifiedSearchContainerModifierOptions) {
-        self.options = options
+        viewModel = options.viewModel
+        bottomOffset = options.bottomOffset
+        adjustsForHiddenTabBar = options.adjustsForHiddenTabBar
     }
 
     public func body(content: Content) -> some View {
-        content.overlay(
-            Group {
-                if let state = options.openingState {
-                    UnifiedSearchOpeningSnackBar(
-                        options: UnifiedSearchOpeningViewOptions(
-                            state: state,
-                            onRetry: options.onRetry,
-                            onDismiss: options.onDismiss
+        let state = viewModel.openingState
+        content
+            .overlay(
+                Group {
+                    if let state {
+                        UnifiedSearchOpeningSnackBar(
+                            options: UnifiedSearchOpeningViewOptions(
+                                state: state,
+                                onRetry: viewModel.onRetryOpening,
+                                onDismiss: {
+                                    withAnimation {
+                                        viewModel.dismissOpening(if: state)
+                                    }
+                                }
+                            )
                         )
-                    )
-                    .id(state)
+                        .id(state)
+                    }
                 }
-            }
-            .animation(.easeInOut, value: options.openingState)
-            .offset(y: -options.bottomOffset),
-            alignment: .bottom
-        )
+                .animation(.easeInOut, value: state)
+                .offset(y: -((bottomOffset ?? tokens.spacingMd) + hiddenTabBarBottomInset)),
+                alignment: .bottom
+            )
+            .modifier(
+                HiddenTabBarBottomInsetModifier(
+                    bottomInset: $hiddenTabBarBottomInset,
+                    isEnabled: adjustsForHiddenTabBar
+                )
+            )
     }
 }
 

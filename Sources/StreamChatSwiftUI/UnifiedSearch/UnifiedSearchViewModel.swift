@@ -142,6 +142,60 @@ public extension UnifiedSearchViewState {
     /// The text of the snack bar shown when the next page of a section failed to load. `nil` hides it.
     @Published public var snackBarText: String?
 
+    enum Opening {
+        case loading
+        case failed(retry: @MainActor () -> Void)
+    }
+
+    @Published var opening: Opening?
+    private var openingTask: Task<Void, Never>?
+    private var openingOwner: UUID?
+
+    /// The state of opening a selected result whose channel wasn't loaded yet. `nil` when no result is opening.
+    public var openingState: UnifiedSearchOpeningState? {
+        switch opening {
+        case .loading: .loading
+        case .failed: .failed
+        case nil: nil
+        }
+    }
+
+    /// Loads the channel of the last selected result again, and opens it once loaded. `nil` while it loads.
+    public var onRetryOpening: (@MainActor () -> Void)? {
+        guard case let .failed(retry) = opening else { return nil }
+        return retry
+    }
+
+    /// Hides the opening view.
+    public func dismissOpening() {
+        opening = nil
+    }
+
+    func dismissOpening(if state: UnifiedSearchOpeningState) {
+        guard openingState == state else { return }
+        opening = nil
+    }
+
+    func startOpening(owner: UUID, task: Task<Void, Never>? = nil, opening: Opening?) {
+        openingTask?.cancel()
+        openingOwner = owner
+        openingTask = task
+        self.opening = opening
+    }
+
+    func setOpening(_ opening: Opening?, for owner: UUID) {
+        guard openingOwner == owner else { return }
+        self.opening = opening
+    }
+
+    func cancelOpening(for owner: UUID? = nil) {
+        if let owner, openingOwner != owner { return }
+        openingTask?.cancel()
+        openingTask = nil
+        openingOwner = nil
+        opening = nil
+    }
+
     var isShowingSnackBar: Bool {
         snackBarText != nil
     }
@@ -273,6 +327,7 @@ public extension UnifiedSearchViewState {
     /// Called when the search text changes. The search is debounced by `ChatUnifiedSearchController`.
     /// It sets `hasCustomSectionResults` and `isLoadingCustomSections` to false first.
     open func search() {
+        cancelOpening()
         hasCustomSectionResults = false
         isLoadingCustomSections = false
         searchRequestId += 1

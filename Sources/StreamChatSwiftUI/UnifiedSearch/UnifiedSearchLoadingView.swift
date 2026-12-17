@@ -74,7 +74,7 @@ public struct UnifiedSearchLoadingView: View {
         ScrollView {
             LazyVStack(spacing: 0) {
                 ForEach(sections, id: \.self) { section in
-                    UnifiedSearchSectionHeader(entity: section, title: titles[section] ?? "", onSeeAll: nil)
+                    UnifiedSearchSectionHeader(entity: section, title: titles[section] ?? "", onShowAllResults: nil)
                     UnifiedSearchSkeletonRows(section: section, count: itemsCount)
                 }
             }

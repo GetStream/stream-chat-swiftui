@@ -217,7 +217,7 @@ public final class UnifiedSearchSectionOptions {
     /// The title of the section.
     public let title: String
     /// Opens the full list of the section. `nil` when there is no list to open, such as while loading.
-    public let onSeeAll: (@MainActor () -> Void)?
+    public let onShowAllResults: (@MainActor () -> Void)?
     /// True when the section shows its header. **See all** sets this to false, since its title is in the navigation bar.
     public let showsHeader: Bool
     /// True when the section shows placeholder rows instead of results.
@@ -234,7 +234,7 @@ public final class UnifiedSearchSectionOptions {
         entity: UnifiedSearchEntity,
         viewModel: UnifiedSearchViewModel,
         title: String,
-        onSeeAll: (@MainActor () -> Void)?,
+        onShowAllResults: (@MainActor () -> Void)?,
         showsHeader: Bool,
         showsLoadingRows: Bool,
         error: UnifiedSearchSectionError?,
@@ -245,7 +245,7 @@ public final class UnifiedSearchSectionOptions {
         self.entity = entity
         self.viewModel = viewModel
         self.title = title
-        self.onSeeAll = onSeeAll
+        self.onShowAllResults = onShowAllResults
         self.showsHeader = showsHeader
         self.showsLoadingRows = showsLoadingRows
         self.error = error
@@ -291,34 +291,31 @@ public struct UnifiedSearchRowContent {
     }
 }
 
-/// Options for the modifier applied to the unified search results and to **See all**.
-///
-/// The default modifier shows the view of a result that is opening. Use it to replace that view, or to add your own
-/// views around the search, the way `makeThreadListContainerViewModifier` does for the thread list.
-public final class UnifiedSearchContainerModifierOptions {
+/// Options for `UnifiedSearchContainerViewModifier`, which shows the opening snack bar over the unified search.
+public final class UnifiedSearchContainerModifierOptions: Sendable {
     /// The view model of the search.
     public let viewModel: UnifiedSearchViewModel
-    /// The state of the result that is opening. `nil` when no result is opening.
-    public let openingState: UnifiedSearchOpeningState?
-    /// Loads the channel again, and opens the result once loaded. `nil` while it loads.
-    public let onRetry: (@MainActor () -> Void)?
-    /// Hides the opening view. The search hides it when the result opens, or when another result is selected.
-    public let onDismiss: @MainActor () -> Void
-    /// The distance of the opening view from the bottom of the search.
-    public let bottomOffset: CGFloat
+    /// The distance of the opening snack bar from the bottom of the search. `nil` uses `tokens.spacingMd`.
+    public let bottomOffset: CGFloat?
+    let adjustsForHiddenTabBar: Bool
 
     public init(
         viewModel: UnifiedSearchViewModel,
-        openingState: UnifiedSearchOpeningState?,
-        onRetry: (@MainActor () -> Void)?,
-        onDismiss: @escaping @MainActor () -> Void,
-        bottomOffset: CGFloat
+        bottomOffset: CGFloat? = nil
     ) {
         self.viewModel = viewModel
-        self.openingState = openingState
-        self.onRetry = onRetry
-        self.onDismiss = onDismiss
         self.bottomOffset = bottomOffset
+        adjustsForHiddenTabBar = false
+    }
+
+    init(
+        viewModel: UnifiedSearchViewModel,
+        bottomOffset: CGFloat? = nil,
+        adjustsForHiddenTabBar: Bool
+    ) {
+        self.viewModel = viewModel
+        self.bottomOffset = bottomOffset
+        self.adjustsForHiddenTabBar = adjustsForHiddenTabBar
     }
 }
 

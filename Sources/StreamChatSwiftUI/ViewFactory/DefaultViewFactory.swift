@@ -1190,14 +1190,13 @@ extension ViewFactory {
         )
     }
 
-    public func makeUnifiedSearchContainerViewModifier(
-        options: UnifiedSearchContainerModifierOptions
-    ) -> some ViewModifier {
-        UnifiedSearchContainerViewModifier(options: options)
-    }
-
     public func makeUnifiedSearchContentView(options: UnifiedSearchContentViewOptions) -> some View {
         UnifiedSearchContentView(factory: self, options: options)
+            .modifier(
+                UnifiedSearchContainerViewModifier(
+                    options: UnifiedSearchContainerModifierOptions(viewModel: options.viewModel)
+                )
+            )
     }
 
     public func makeUnifiedSearchSection(options: UnifiedSearchSectionOptions) -> some View {
@@ -1212,6 +1211,14 @@ extension ViewFactory {
             onChannelSelected: options.onChannelSelected,
             onUserSelected: options.onUserSelected,
             onChannelWillBePushed: options.onChannelWillBePushed
+        )
+        .modifier(
+            UnifiedSearchContainerViewModifier(
+                options: UnifiedSearchContainerModifierOptions(
+                    viewModel: options.viewModel,
+                    adjustsForHiddenTabBar: true
+                )
+            )
         )
     }
 
