@@ -159,9 +159,7 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
                     channelText(channelName)
                         .lineLimit(1)
                 }
-                highlightedText
-                    .font(fonts.subheadline)
-                    .foregroundColor(Color(colors.textSecondary))
+                messagePreview
                     .lineLimit(usesLargeTextLayout ? 2 : 1)
                     .fixedSize(horizontal: false, vertical: usesLargeTextLayout)
                 if sizeCategory.isAccessibilityCategory {
@@ -247,10 +245,86 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
         return formattedChannelName
     }
 
-    private var highlightedText: Text {
+    private var previewText: String {
         // The row renders a single line, so cap long messages before highlighting to avoid large `Text` trees.
-        let previewText = String(message.text.prefix(UnifiedSearchMetrics.maximumMessagePreviewLength))
-        return UnifiedSearchTextHighlighter.highlightedText(of: previewText, matching: query)
+        String(message.text.prefix(UnifiedSearchMetrics.maximumMessagePreviewLength))
+    }
+
+    @ViewBuilder private var messagePreview: some View {
+        if #available(iOS 15, *) {
+            UnifiedSearchMessagePreviewText(
+                text: previewText,
+                query: query,
+                font: fonts.subheadline,
+                foreground: Color(colors.textSecondary)
+            )
+        } else {
+            UnifiedSearchTextHighlighter.highlightedText(of: previewText, matching: query)
+                .font(fonts.subheadline)
+                .foregroundColor(Color(colors.textSecondary))
+        }
+    }
+}
+
+/// Styles each segment of the message preview in a unified search row.
+///
+/// Without this modifier, matches use a heavier font weight. A segment with no foreground color keeps the row's
+/// secondary text color.
+@available(iOS 15, *)
+public extension View {
+    func searchHighlightText(
+        _ highlight: @escaping @MainActor (UnifiedSearchTextHighlighter.Segment) -> AttributedString
+    ) -> some View {
+        environment(\.unifiedSearchHighlightText, highlight)
+    }
+}
+
+@available(iOS 15, *)
+private struct UnifiedSearchHighlightTextKey: EnvironmentKey {
+    static let defaultValue: UnifiedSearchHighlightText? = nil
+}
+
+@available(iOS 15, *)
+private typealias UnifiedSearchHighlightText = @MainActor (UnifiedSearchTextHighlighter.Segment) -> AttributedString
+
+@available(iOS 15, *)
+private extension EnvironmentValues {
+    var unifiedSearchHighlightText: UnifiedSearchHighlightText? {
+        get { self[UnifiedSearchHighlightTextKey.self] }
+        set { self[UnifiedSearchHighlightTextKey.self] = newValue }
+    }
+}
+
+@available(iOS 15, *)
+private struct UnifiedSearchMessagePreviewText: View {
+    @Environment(\.unifiedSearchHighlightText) private var highlightText
+
+    let text: String
+    let query: String
+    let font: Font
+    let foreground: Color
+
+    var body: some View {
+        if let highlightText {
+            Text(highlighted(highlightText))
+                .font(font)
+        } else {
+            UnifiedSearchTextHighlighter.highlightedText(of: text, matching: query)
+                .font(font)
+                .foregroundColor(foreground)
+        }
+    }
+
+    private func highlighted(
+        _ highlight: @MainActor (UnifiedSearchTextHighlighter.Segment) -> AttributedString
+    ) -> AttributedString {
+        UnifiedSearchTextHighlighter.segments(of: text, matching: query).reduce(into: AttributedString()) { result, segment in
+            var piece = highlight(segment)
+            if piece.foregroundColor == nil {
+                piece.foregroundColor = foreground
+            }
+            result.append(piece)
+        }
     }
 }
 
