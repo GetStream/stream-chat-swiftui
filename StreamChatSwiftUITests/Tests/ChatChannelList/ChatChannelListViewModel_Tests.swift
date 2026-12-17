@@ -516,6 +516,23 @@ import XCTest
         XCTAssertNil(viewModel.channelSearchController, "Channel search controller should be cleared when search ends")
     }
     
+    func test_openChannel_whenUnifiedSearchIsPresented_shouldDismissIt() {
+        // Given
+        let existingChannel = ChatChannel.mockDMChannel()
+        let viewModel = ChatChannelListViewModel(
+            channelListController: makeChannelListController(channels: [existingChannel]),
+            selectedChannelId: nil,
+            searchType: .unified
+        )
+        viewModel.isUnifiedSearchPresented = true
+
+        // When
+        viewModel.openChannel(with: existingChannel.cid)
+
+        // Then
+        XCTAssertFalse(viewModel.isUnifiedSearchPresented)
+    }
+
     func test_openChannel_whenSelectedChannelIsSet_shouldClearSelectedChannel() {
         // Given
         let existingChannel = ChatChannel.mockDMChannel()

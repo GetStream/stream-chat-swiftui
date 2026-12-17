@@ -334,7 +334,8 @@ public struct ChatChannelListContentView<Factory: ViewFactory>: View {
                 options: ChannelListTopViewOptions()
             )
             
-            if viewModel.isSearching, viewModel.searchType == .unified {
+            // Unified search replaces the channel list as soon as the field is active, including while it is empty.
+            if viewModel.searchType == .unified, viewModel.isSearching || viewModel.isUnifiedSearchPresented {
                 viewFactory.makeChannelListUnifiedSearchView(options: unifiedSearchOptions)
             } else if viewModel.isSearching {
                 viewFactory.makeSearchResultsView(
@@ -372,7 +373,10 @@ public struct ChatChannelListContentView<Factory: ViewFactory>: View {
             viewFactory.makeChannelListStickyFooterView(options: ChannelListStickyFooterViewOptions())
         }
         .modifier(viewFactory.styles.makeSearchableModifier(
-            options: SearchableModifierOptions(searchText: $viewModel.searchText)
+            options: SearchableModifierOptions(
+                searchText: $viewModel.searchText,
+                isPresented: viewModel.searchType == .unified ? $viewModel.isUnifiedSearchPresented : nil
+            )
         ))
         .background(Color(colors.backgroundCoreApp))
         .modifier(viewFactory.styles.makeChannelListContentModifier(options: ChannelListContentModifierOptions()))

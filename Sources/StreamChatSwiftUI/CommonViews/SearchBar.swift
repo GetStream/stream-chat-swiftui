@@ -17,17 +17,20 @@ struct SearchBar: View, KeyboardReadable {
     @Binding var text: String
     private let focusesOnAppear: Bool
     private let onCancel: (@MainActor () -> Void)?
+    private let isEditingBinding: Binding<Bool>?
     @State private var isEditing = false
     @State private var isFocused = false
 
     init(
         text: Binding<String>,
         focusesOnAppear: Bool = false,
-        onCancel: (@MainActor () -> Void)? = nil
+        onCancel: (@MainActor () -> Void)? = nil,
+        isEditing: Binding<Bool>? = nil
     ) {
         _text = text
         self.focusesOnAppear = focusesOnAppear
         self.onCancel = onCancel
+        isEditingBinding = isEditing
     }
 
     var body: some View {
@@ -80,6 +83,11 @@ struct SearchBar: View, KeyboardReadable {
                 if !shown && isEditing {
                     isEditing = false
                 }
+            }
+            // The field's focus, not the keyboard: any other field's keyboard also posts keyboard notifications.
+            .onChange(of: isFocused) { newValue in
+                guard isEditingBinding?.wrappedValue != newValue else { return }
+                isEditingBinding?.wrappedValue = newValue
             }
             .accessibilityIdentifier("SearchBar")
         }

@@ -231,6 +231,45 @@ import XCTest
         XCTAssertNil(viewModel.selectedChannel)
     }
 
+    func test_channelListView_whenUnifiedSearchIsPresentedWithoutText_showsUnifiedSearch() {
+        // Given
+        let controller = makeChannelListController()
+        let viewModel = ChatChannelListViewModel(channelListController: controller, selectedChannelId: nil, searchType: .unified)
+        let factory = UnifiedSearchRecordingFactory()
+        _ = showView(
+            ChatChannelListView(viewFactory: factory, viewModel: viewModel, channelListController: controller),
+            size: CGSize(width: 390, height: 844)
+        )
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+        XCTAssertFalse(factory.showsUnifiedSearch)
+
+        // When
+        viewModel.isUnifiedSearchPresented = true
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+
+        // Then
+        XCTAssertTrue(viewModel.searchText.isEmpty)
+        XCTAssertTrue(factory.showsUnifiedSearch)
+    }
+
+    func test_channelListView_whenMessageSearchIsPresentedWithoutText_showsTheChannelList() {
+        // Given
+        let controller = makeChannelListController()
+        let viewModel = ChatChannelListViewModel(channelListController: controller, selectedChannelId: nil, searchType: .messages)
+        let factory = UnifiedSearchRecordingFactory()
+        _ = showView(
+            ChatChannelListView(viewFactory: factory, viewModel: viewModel, channelListController: controller),
+            size: CGSize(width: 390, height: 844)
+        )
+
+        // When
+        viewModel.isUnifiedSearchPresented = true
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+
+        // Then
+        XCTAssertFalse(factory.showsUnifiedSearch)
+    }
+
     func test_channelListView_splitView_showsTheUnifiedSearchUserDestinationInTheDetailColumn() {
         // Given
         let controller = makeChannelListController()
@@ -297,6 +336,18 @@ import XCTest
             channels.append(channel)
         }
         return channels
+    }
+}
+
+private final class UnifiedSearchRecordingFactory: ViewFactory {
+    @Injected(\.chatClient) var chatClient
+    var styles = LiquidGlassStyles()
+    var showsUnifiedSearch = false
+
+    func makeChannelListUnifiedSearchView(options: ChannelListUnifiedSearchViewOptions) -> some View {
+        Text("Unified search")
+            .onAppear { self.showsUnifiedSearch = true }
+            .onDisappear { self.showsUnifiedSearch = false }
     }
 }
 

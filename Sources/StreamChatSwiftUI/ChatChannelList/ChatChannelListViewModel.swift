@@ -164,6 +164,8 @@ import UIKit
     public var isSearching: Bool {
         !searchText.isEmpty
     }
+
+    @Published var isUnifiedSearchPresented = false
     
     /// Creates a view model for the `ChatChannelListView`.
     ///
@@ -254,6 +256,7 @@ import UIKit
         if isSearching {
             searchText = ""
         }
+        isUnifiedSearchPresented = false
         
         if selectedChannel != nil {
             selectedChannel = nil
