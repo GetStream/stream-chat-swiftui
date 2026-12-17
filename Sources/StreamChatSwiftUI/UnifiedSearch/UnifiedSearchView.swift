@@ -859,7 +859,8 @@ public struct UnifiedSearchUserDestinationView<Factory: ViewFactory>: View {
             EmptyContentView(
                 image: images.noContent,
                 title: L10n.UnifiedSearch.Error.title,
-                description: L10n.UnifiedSearch.Error.message
+                description: L10n.UnifiedSearch.Error.message,
+                descriptionMaxWidth: UnifiedSearchEmptyQueryView.descriptionMaxWidth
             )
             .accessibilityIdentifier("UnifiedSearchUserDestinationErrorView")
         }

@@ -16,6 +16,7 @@ struct EmptyContentView: View {
     var shouldRotateImage: Bool = false
     var size: CGSize = CGSize(width: 32, height: 32)
     var action: EmptyContentAction?
+    var descriptionMaxWidth: CGFloat?
 
     public var body: some View {
         VStack(spacing: 8) {
@@ -39,6 +40,7 @@ struct EmptyContentView: View {
                     .font(fonts.body)
                     .multilineTextAlignment(.center)
                     .foregroundColor(Color(colors.textSecondary))
+                    .frame(maxWidth: descriptionMaxWidth)
                 if let action {
                     StreamTextButton(role: .secondary, style: .outline, size: .medium) {
                         action.action()
