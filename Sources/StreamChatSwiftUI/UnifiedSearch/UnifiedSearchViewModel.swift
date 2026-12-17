@@ -369,19 +369,22 @@ public extension UnifiedSearchViewState {
 
     /// The controller of the direct message channel to open when a user result is selected.
     ///
-    /// The channel is created when the controller is synchronized, if it does not exist yet.
-    /// Returns `nil` when there is no current user or when the selected user is the current user.
+    /// Returns the controller of the stored channel when one exists, so it opens immediately. Otherwise the channel
+    /// is created when the controller is synchronized. Returns `nil` when there is no current user or when the
+    /// selected user is the current user.
     open func directMessageChannelController(for user: ChatUser) -> ChatChannelController? {
         guard user.id != chatClient.currentUserId else { return nil }
+        if let channel = controller.dataStore.directMessageChannel(with: user.id) {
+            return chatClient.channelController(for: channel.cid)
+        }
         return chatClient.directMessageChannelController(with: user.id)
     }
 
     func storedUserDestination(for user: ChatUser) -> UnifiedSearchUserDestinationOptions? {
-        guard canSelect(user), let channel = controller.dataStore.directMessageChannel(with: user.id) else { return nil }
-        return UnifiedSearchUserDestinationOptions(
-            user: user,
-            channelController: chatClient.channelController(for: channel.cid)
-        )
+        guard canSelect(user),
+              controller.dataStore.directMessageChannel(with: user.id) != nil,
+              let channelController = directMessageChannelController(for: user) else { return nil }
+        return UnifiedSearchUserDestinationOptions(user: user, channelController: channelController)
     }
 
     func loadUserDestination(for user: ChatUser) async -> UnifiedSearchUserDestinationOptions? {

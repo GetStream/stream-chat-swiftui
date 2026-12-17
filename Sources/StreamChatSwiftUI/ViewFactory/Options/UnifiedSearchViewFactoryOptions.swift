@@ -270,15 +270,15 @@ public final class UnifiedSearchSectionListViewOptions: Sendable {
 
 /// Options for creating the view opened when a user is selected in the unified search.
 ///
-/// The default view is the direct message channel with the user. It loads the channel, creating it when it doesn't exist
-/// yet, and shows an error with a retry button when it fails to load. Return your own view, such as the profile of the
+/// The default view is the direct message channel with the user. Return your own view, such as the profile of the
 /// user, to open it instead.
 public final class UnifiedSearchUserDestinationOptions: Sendable {
     /// The selected user.
     public let user: ChatUser
-    /// The controller of the direct message channel with the user, `nil` when it can't be created.
+    /// The controller of the direct message channel with the user, `nil` when it can't be opened.
     ///
-    /// The channel is created when the controller is synchronized, if it does not exist yet.
+    /// When the channel is already stored, this is its controller. Otherwise the channel is created when the
+    /// controller is synchronized.
     public let channelController: ChatChannelController?
     /// True, if the view is shown in the detail column of a split view.
     public let isInSplitView: Bool

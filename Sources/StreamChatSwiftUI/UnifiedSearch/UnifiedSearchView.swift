@@ -557,11 +557,26 @@ struct UnifiedSearchSectionRows<Factory: ViewFactory>: View {
     }
 
     // Opening waits on the socket while it is reconnecting, so a disconnected client fails immediately.
+    // Try again shows Opening once more, and that snack bar is replaced by the error if it is still disconnected.
     private func startOpen(retry: @escaping @MainActor () -> Void) -> Bool {
+        let isRetry = if case .failed = selection.opening { true } else { false }
         selection.cancelTask()
         viewModel.snackBarText = nil
         guard viewModel.isConnected else {
-            selection.opening = .failed(retry: retry)
+            guard isRetry else {
+                selection.opening = .failed(retry: retry)
+                return false
+            }
+            selection.opening = .loading
+            selection.task = Task { @MainActor in
+                await Task.yield()
+                guard !Task.isCancelled else { return }
+                guard viewModel.isConnected else {
+                    selection.opening = .failed(retry: retry)
+                    return
+                }
+                retry()
+            }
             return false
         }
         return true
@@ -798,7 +813,11 @@ struct UnifiedSearchOpeningModifier<Factory: ViewFactory>: ViewModifier {
             Group {
                 if let state = selection.openingState {
                     factory.makeUnifiedSearchOpeningView(
-                        options: UnifiedSearchOpeningViewOptions(state: state, onRetry: retry, onDismiss: { dismiss(state) })
+                        options: UnifiedSearchOpeningViewOptions(
+                            state: state,
+                            onRetry: retry,
+                            onDismiss: { dismiss(state) }
+                        )
                     )
                     .id(state)
                 }
@@ -814,7 +833,8 @@ struct UnifiedSearchOpeningModifier<Factory: ViewFactory>: ViewModifier {
         return retry
     }
 
-    // A state set since this one appeared stays, such as the loading state that the retry shows.
+    // The snack bar dismisses itself after its action. A state set since this one appeared stays, such as the
+    // Opening state a retry shows, or the error that replaces it.
     private func dismiss(_ state: UnifiedSearchOpeningState) {
         guard selection.openingState == state else { return }
         withAnimation {
