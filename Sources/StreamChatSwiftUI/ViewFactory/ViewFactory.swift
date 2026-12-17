@@ -732,100 +732,29 @@ import SwiftUI
         options: ChannelListUnifiedSearchViewOptions
     ) -> ChannelListUnifiedSearchViewType
 
-    associatedtype UnifiedSearchUserItemType: View
-    /// Creates the row of a user in the unified search.
-    /// - Parameter options: the options for creating the row, with the user.
-    func makeUnifiedSearchUserItem(options: UnifiedSearchUserItemOptions) -> UnifiedSearchUserItemType
-
-    associatedtype UnifiedSearchChannelItemType: View
-    /// Creates the row of a channel in the unified search.
-    /// - Parameter options: the options for creating the row, with the channel and its name.
-    func makeUnifiedSearchChannelItem(options: UnifiedSearchChannelItemOptions) -> UnifiedSearchChannelItemType
-
-    associatedtype UnifiedSearchMessageItemType: View
-    /// Creates the row of a message in the unified search.
-    /// - Parameter options: the options for creating the row, with the message and the searched text.
-    func makeUnifiedSearchMessageItem(options: UnifiedSearchMessageItemOptions) -> UnifiedSearchMessageItemType
-
-    associatedtype UnifiedSearchSectionHeaderType: View
-    /// Creates the header of a section in the unified search.
-    /// - Parameter options: the options for creating the header, with the title and what opens the full list.
-    func makeUnifiedSearchSectionHeader(options: UnifiedSearchSectionHeaderOptions) -> UnifiedSearchSectionHeaderType
-
-    associatedtype UnifiedSearchTopSectionsViewType: View
-    /// Creates the sections shown above the built-in sections of the unified search.
+    associatedtype UnifiedSearchContainerModifier: ViewModifier
+    /// Creates the modifier applied to the unified search results and to **See all**.
     ///
-    /// Shown inside the results list. Nothing is shown by default. The list is on screen when `hasCustomSectionResults` is
-    /// true, including when the built-in sections are empty, still loading, or failed.
-    /// - Parameter options: the options for creating the sections, with the searched text, the view model and the
-    /// actions opening a channel or a user.
-    func makeUnifiedSearchTopSectionsView(options: UnifiedSearchCustomSectionsViewOptions) -> UnifiedSearchTopSectionsViewType
+    /// The default modifier shows the opening view. Replace it to show your own, or to add views around the search.
+    /// - Parameter options: the options for creating the modifier, with the view model and the result that is opening.
+    func makeUnifiedSearchContainerViewModifier(
+        options: UnifiedSearchContainerModifierOptions
+    ) -> UnifiedSearchContainerModifier
 
-    associatedtype UnifiedSearchBottomSectionsViewType: View
-    /// Creates the sections shown below the built-in sections of the unified search.
+    associatedtype UnifiedSearchContentViewType: View
+    /// Creates the content of the unified search: the states, the sections and the screens they open.
     ///
-    /// Shown inside the results list. Nothing is shown by default.
-    /// - Parameter options: the options for creating the sections, with the searched text, the view model and the
-    /// actions opening a channel or a user.
-    func makeUnifiedSearchBottomSectionsView(
-        options: UnifiedSearchCustomSectionsViewOptions
-    ) -> UnifiedSearchBottomSectionsViewType
+    /// Return `UnifiedSearchContentView` to keep the default layout and pass your own sections above or below it.
+    /// - Parameter options: the options for creating the content, with the view model and how the results are opened.
+    func makeUnifiedSearchContentView(options: UnifiedSearchContentViewOptions) -> UnifiedSearchContentViewType
 
-    associatedtype UnifiedSearchEmptyQueryViewType: View
-    /// Creates the view shown by the unified search before anything is typed.
-    /// - Parameter options: the options for creating the view.
-    func makeUnifiedSearchEmptyQueryView(options: UnifiedSearchEmptyQueryViewOptions) -> UnifiedSearchEmptyQueryViewType
-
-    associatedtype UnifiedSearchLoadingViewType: View
-    /// Creates the view shown while the unified search loads the results.
-    /// - Parameter options: the options for creating the view, with the sections which are being loaded.
-    func makeUnifiedSearchLoadingView(options: UnifiedSearchLoadingViewOptions) -> UnifiedSearchLoadingViewType
-
-    associatedtype UnifiedSearchLoadingItemType: View
-    /// Creates one placeholder row of a section of the unified search while its results load.
+    associatedtype UnifiedSearchSectionType: View
+    /// Creates one section of the unified search: its header, its rows, its error and its placeholder rows.
     ///
-    /// Used by the default loading view, while a failed section is requested again, and while "See all" loads the next page.
-    /// - Parameter options: the options for creating the row, with the section which is loading.
-    func makeUnifiedSearchLoadingItem(options: UnifiedSearchLoadingItemOptions) -> UnifiedSearchLoadingItemType
-
-    associatedtype UnifiedSearchLoadMoreErrorViewType: View
-    /// Creates the view shown at the end of the "See all" list of the unified search when its next page failed to load.
-    /// - Parameter options: the options for creating the view, with the action requesting the page again.
-    func makeUnifiedSearchLoadMoreErrorView(
-        options: UnifiedSearchLoadMoreErrorViewOptions
-    ) -> UnifiedSearchLoadMoreErrorViewType
-
-    associatedtype UnifiedSearchOpeningViewType: View
-    /// Creates the view shown while the channel of a selected message loads, and when it fails to load.
-    ///
-    /// A message result can come without its channel, which is loaded before the message opens. The view is shown at the
-    /// bottom of the results and of the "See all" list. By default, it's a snack bar.
-    /// - Parameter options: the options for creating the view, with the state and the actions retrying and hiding it.
-    func makeUnifiedSearchOpeningView(options: UnifiedSearchOpeningViewOptions) -> UnifiedSearchOpeningViewType
-
-    associatedtype UnifiedSearchNoResultsViewType: View
-    /// Creates the view shown when the unified search has no results.
-    /// - Parameter options: the options for creating the view, with the searched text.
-    func makeUnifiedSearchNoResultsView(options: UnifiedSearchNoResultsViewOptions) -> UnifiedSearchNoResultsViewType
-
-    associatedtype UnifiedSearchErrorViewType: View
-    /// Creates the view shown when the whole unified search request failed.
-    /// - Parameter options: the options for creating the view, with the action of the retry button.
-    func makeUnifiedSearchErrorView(options: UnifiedSearchErrorViewOptions) -> UnifiedSearchErrorViewType
-
-    associatedtype UnifiedSearchSectionErrorViewType: View
-    /// Creates the view shown in place of the results of a section of the unified search which failed.
-    /// - Parameter options: the options for creating the view, with the error texts and the action of the retry button.
-    func makeUnifiedSearchSectionErrorView(
-        options: UnifiedSearchSectionErrorViewOptions
-    ) -> UnifiedSearchSectionErrorViewType
-
-    associatedtype UnifiedSearchLimitNoticeViewType: View
-    /// Creates the notice shown above the unified search results when the search text reached its maximum length.
-    /// - Parameter options: the options for creating the notice, with the maximum length of the search text.
-    func makeUnifiedSearchLimitNoticeView(
-        options: UnifiedSearchLimitNoticeViewOptions
-    ) -> UnifiedSearchLimitNoticeViewType
+    /// **See all** uses it too, with `showsHeader` set to false. Return `UnifiedSearchSectionView` to keep the default
+    /// section and replace a row.
+    /// - Parameter options: the options for creating the section.
+    func makeUnifiedSearchSection(options: UnifiedSearchSectionOptions) -> UnifiedSearchSectionType
 
     associatedtype UnifiedSearchSectionListViewType: View
     /// Creates the full list of a section of the unified search, opened with "See all".
@@ -835,31 +764,12 @@ import SwiftUI
         options: UnifiedSearchSectionListViewOptions
     ) -> UnifiedSearchSectionListViewType
 
-    associatedtype UnifiedSearchChannelDestinationType: View
-    /// Creates the view opened when a channel is selected in the unified search.
-    /// - Parameter options: the options for creating the view, with the channel.
-    /// - Returns: view pushed on the navigation stack, or shown in the detail column of a split view. By default the channel.
-    func makeUnifiedSearchChannelDestination(
-        options: UnifiedSearchChannelDestinationOptions
-    ) -> UnifiedSearchChannelDestinationType
-
-    associatedtype UnifiedSearchMessageDestinationType: View
-    /// Creates the view opened when a message is selected in the unified search.
-    /// - Parameter options: the options for creating the view, with the message and its channel.
-    /// - Returns: view pushed on the navigation stack, or shown in the detail column of a split view. By default the
-    /// channel of the message, scrolled to it.
-    func makeUnifiedSearchMessageDestination(
-        options: UnifiedSearchMessageDestinationOptions
-    ) -> UnifiedSearchMessageDestinationType
-
-    associatedtype UnifiedSearchUserDestinationType: View
-    /// Creates the view opened when a user is selected in the unified search.
-    /// - Parameter options: the options for creating the view, with the user and the direct message channel with them.
-    /// - Returns: view pushed on the navigation stack, or shown in the detail column of a split view. By default the direct
-    /// message channel.
-    func makeUnifiedSearchUserDestination(
-        options: UnifiedSearchUserDestinationOptions
-    ) -> UnifiedSearchUserDestinationType
+    associatedtype UnifiedSearchDestinationType: View
+    /// Creates the view opened when a result is selected in the unified search.
+    /// - Parameter options: the options for creating the view. One of `userDestination`, `channelDestination` and
+    /// `messageDestination` is set.
+    /// - Returns: view pushed on the navigation stack, or shown in the detail column of a split view.
+    func makeUnifiedSearchDestination(options: UnifiedSearchDestinationOptions) -> UnifiedSearchDestinationType
 
     associatedtype AttachmentTextViewType: View
     /// Creates a text caption view displayed below attachments inside ``MessageAttachmentsView``.

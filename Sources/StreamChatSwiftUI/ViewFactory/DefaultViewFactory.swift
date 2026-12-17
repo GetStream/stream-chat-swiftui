@@ -1179,75 +1179,6 @@ extension ViewFactory {
 
     // MARK: - Unified Search
 
-    public func makeUnifiedSearchUserItem(options: UnifiedSearchUserItemOptions) -> some View {
-        UnifiedSearchUserItem(factory: self, user: options.user, handle: options.handle)
-    }
-
-    public func makeUnifiedSearchChannelItem(options: UnifiedSearchChannelItemOptions) -> some View {
-        UnifiedSearchChannelItem(factory: self, channel: options.channel, channelName: options.channelName)
-    }
-
-    public func makeUnifiedSearchMessageItem(options: UnifiedSearchMessageItemOptions) -> some View {
-        UnifiedSearchMessageItem(
-            factory: self,
-            messageResult: options.messageResult,
-            query: options.query,
-            channelName: options.channelName
-        )
-    }
-
-    public func makeUnifiedSearchSectionHeader(options: UnifiedSearchSectionHeaderOptions) -> some View {
-        UnifiedSearchSectionHeader(entity: options.entity, title: options.title, onSeeAll: options.onSeeAll)
-    }
-
-    public func makeUnifiedSearchTopSectionsView(options: UnifiedSearchCustomSectionsViewOptions) -> some View {
-        EmptyView()
-    }
-
-    public func makeUnifiedSearchBottomSectionsView(options: UnifiedSearchCustomSectionsViewOptions) -> some View {
-        EmptyView()
-    }
-
-    public func makeUnifiedSearchEmptyQueryView(options: UnifiedSearchEmptyQueryViewOptions) -> some View {
-        EmptyContentView(
-            image: InjectedValues[\.images].noContent,
-            description: L10n.UnifiedSearch.Empty.message,
-            descriptionMaxWidth: UnifiedSearchMetrics.emptyStateDescriptionWidth
-        )
-        .accessibilityIdentifier("UnifiedSearchEmptyQueryView")
-    }
-
-    public func makeUnifiedSearchLoadingView(options: UnifiedSearchLoadingViewOptions) -> some View {
-        UnifiedSearchLoadingView(
-            factory: self,
-            sections: options.sections,
-            titles: options.titles,
-            itemsCount: options.itemsCount
-        )
-    }
-
-    public func makeUnifiedSearchLoadingItem(options: UnifiedSearchLoadingItemOptions) -> some View {
-        UnifiedSearchSkeletonRow(section: options.entity)
-    }
-
-    public func makeUnifiedSearchLoadMoreErrorView(options: UnifiedSearchLoadMoreErrorViewOptions) -> some View {
-        UnifiedSearchLoadMoreErrorView(onRetry: options.onRetry)
-    }
-
-    public func makeUnifiedSearchOpeningView(options: UnifiedSearchOpeningViewOptions) -> some View {
-        UnifiedSearchOpeningSnackBar(options: options)
-    }
-
-    public func makeUnifiedSearchNoResultsView(options: UnifiedSearchNoResultsViewOptions) -> some View {
-        EmptyContentView(
-            image: InjectedValues[\.images].noContent,
-            title: L10n.UnifiedSearch.NoResults.title(options.query),
-            description: L10n.UnifiedSearch.NoResults.message,
-            descriptionMaxWidth: UnifiedSearchMetrics.emptyStateDescriptionWidth
-        )
-        .accessibilityIdentifier("UnifiedSearchNoResultsView")
-    }
-
     public func makeChannelListUnifiedSearchView(options: ChannelListUnifiedSearchViewOptions) -> some View {
         UnifiedSearchResultsView(
             factory: self,
@@ -1259,19 +1190,18 @@ extension ViewFactory {
         )
     }
 
-    public func makeUnifiedSearchErrorView(options: UnifiedSearchErrorViewOptions) -> some View {
-        EmptyContentView(
-            image: InjectedValues[\.images].noContent,
-            title: L10n.UnifiedSearch.Error.title,
-            description: L10n.UnifiedSearch.Error.message,
-            action: .init(title: L10n.UnifiedSearch.Error.retry, action: options.onRetry),
-            descriptionMaxWidth: UnifiedSearchMetrics.emptyStateDescriptionWidth
-        )
-        .accessibilityIdentifier("UnifiedSearchErrorView")
+    public func makeUnifiedSearchContainerViewModifier(
+        options: UnifiedSearchContainerModifierOptions
+    ) -> some ViewModifier {
+        UnifiedSearchContainerViewModifier(options: options)
     }
 
-    public func makeUnifiedSearchLimitNoticeView(options: UnifiedSearchLimitNoticeViewOptions) -> some View {
-        UnifiedSearchLimitNoticeView(maximumTextLength: options.maximumTextLength)
+    public func makeUnifiedSearchContentView(options: UnifiedSearchContentViewOptions) -> some View {
+        UnifiedSearchContentView(factory: self, options: options)
+    }
+
+    public func makeUnifiedSearchSection(options: UnifiedSearchSectionOptions) -> some View {
+        UnifiedSearchSectionView(factory: self, options: options)
     }
 
     public func makeUnifiedSearchSectionListView(options: UnifiedSearchSectionListViewOptions) -> some View {
@@ -1279,41 +1209,14 @@ extension ViewFactory {
             factory: self,
             viewModel: options.viewModel,
             section: options.entity,
-            navigation: UnifiedSearchNavigationHandlers(
-                onChannelSelected: options.onChannelSelected,
-                onUserSelected: options.onUserSelected,
-                onWillPushChannel: options.onChannelWillBePushed
-            )
+            onChannelSelected: options.onChannelSelected,
+            onUserSelected: options.onUserSelected,
+            onChannelWillBePushed: options.onChannelWillBePushed
         )
     }
 
-    public func makeUnifiedSearchChannelDestination(options: UnifiedSearchChannelDestinationOptions) -> some View {
-        makeChannelDestination(options: ChannelDestinationOptions(isInSplitView: options.isInSplitView))(
-            ChannelSelectionInfo(channel: options.channel, message: nil, searchType: .channels)
-        )
-    }
-
-    public func makeUnifiedSearchMessageDestination(options: UnifiedSearchMessageDestinationOptions) -> some View {
-        makeChannelDestination(options: ChannelDestinationOptions(isInSplitView: options.isInSplitView))(
-            ChannelSelectionInfo(channel: options.channel, message: options.message, searchType: .messages)
-        )
-    }
-
-    public func makeUnifiedSearchSectionErrorView(options: UnifiedSearchSectionErrorViewOptions) -> some View {
-        UnifiedSearchSectionErrorView(
-            title: options.title,
-            message: options.message,
-            retryAccessibilityIdentifier: "UnifiedSearchSectionRetryButton-\(options.entity.rawValue)",
-            onRetry: options.onRetry
-        )
-    }
-
-    public func makeUnifiedSearchUserDestination(options: UnifiedSearchUserDestinationOptions) -> some View {
-        UnifiedSearchUserDestinationView(
-            factory: self,
-            channelController: options.channelController,
-            isInSplitView: options.isInSplitView
-        )
+    public func makeUnifiedSearchDestination(options: UnifiedSearchDestinationOptions) -> some View {
+        UnifiedSearchDestinationView(factory: self, options: options)
     }
 
     // MARK: - Deprecated

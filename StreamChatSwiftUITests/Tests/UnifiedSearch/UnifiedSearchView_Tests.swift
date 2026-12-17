@@ -453,10 +453,14 @@ import XCTest
     private func makeView(opening selection: UnifiedSearchSelection) -> some View {
         UnifiedSearchView(viewModel: self.viewModel, onCancel: {})
             .modifier(
-                UnifiedSearchOpeningModifier(
-                    factory: DefaultViewFactory.shared,
-                    selection: .constant(selection),
-                    bottomOffset: 16
+                UnifiedSearchContainerViewModifier(
+                    options: UnifiedSearchContainerModifierOptions(
+                        viewModel: viewModel,
+                        openingState: selection.openingState,
+                        onRetry: selection.openingRetry,
+                        onDismiss: {},
+                        bottomOffset: 16
+                    )
                 )
             )
             .applySize(size)
@@ -573,9 +577,13 @@ import XCTest
     var styles = RegularStyles()
     var options: UnifiedSearchCustomSectionsViewOptions?
 
-    func makeUnifiedSearchTopSectionsView(options: UnifiedSearchCustomSectionsViewOptions) -> some View {
-        self.options = options
-        return EmptyView()
+    func makeUnifiedSearchContentView(options: UnifiedSearchContentViewOptions) -> some View {
+        UnifiedSearchContentView(factory: self, options: options, top: { sections in
+            self.options = sections
+            return EmptyView()
+        }, bottom: { _ in
+            EmptyView()
+        })
     }
 }
 
@@ -587,8 +595,12 @@ private final class TopSectionViewFactory: ViewFactory {
     @Injected(\.chatClient) var chatClient
     var styles = RegularStyles()
 
-    func makeUnifiedSearchTopSectionsView(options: UnifiedSearchCustomSectionsViewOptions) -> some View {
-        TasksSection(query: options.query, viewModel: options.viewModel)
+    func makeUnifiedSearchContentView(options: UnifiedSearchContentViewOptions) -> some View {
+        UnifiedSearchContentView(factory: self, options: options, top: { sections in
+            TasksSection(query: sections.query, viewModel: sections.viewModel)
+        }, bottom: { _ in
+            EmptyView()
+        })
     }
 }
 

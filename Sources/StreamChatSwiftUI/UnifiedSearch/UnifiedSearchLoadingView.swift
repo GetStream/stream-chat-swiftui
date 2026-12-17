@@ -5,24 +5,77 @@
 import StreamChat
 import SwiftUI
 
-struct UnifiedSearchLoadingView<Factory: ViewFactory>: View {
-    let factory: Factory
-    let sections: [UnifiedSearchEntity]
-    let titles: [UnifiedSearchEntity: String]
-    let itemsCount: Int
+/// The view shown by the unified search before anything is typed.
+public struct UnifiedSearchEmptyQueryView: View {
+    public init() {}
 
-    var body: some View {
+    public var body: some View {
+        EmptyContentView(
+            image: InjectedValues[\.images].noContent,
+            description: L10n.UnifiedSearch.Empty.message,
+            descriptionMaxWidth: UnifiedSearchMetrics.emptyStateDescriptionWidth
+        )
+        .accessibilityIdentifier("UnifiedSearchEmptyQueryView")
+    }
+}
+
+/// The view shown when the unified search has no results.
+public struct UnifiedSearchNoResultsView: View {
+    private let query: String
+
+    public init(query: String) {
+        self.query = query
+    }
+
+    public var body: some View {
+        EmptyContentView(
+            image: InjectedValues[\.images].noContent,
+            title: L10n.UnifiedSearch.NoResults.title(query),
+            description: L10n.UnifiedSearch.NoResults.message,
+            descriptionMaxWidth: UnifiedSearchMetrics.emptyStateDescriptionWidth
+        )
+        .accessibilityIdentifier("UnifiedSearchNoResultsView")
+    }
+}
+
+/// The view shown when the whole unified search request failed.
+public struct UnifiedSearchErrorView: View {
+    private let onRetry: @MainActor () -> Void
+
+    public init(onRetry: @escaping @MainActor () -> Void) {
+        self.onRetry = onRetry
+    }
+
+    public var body: some View {
+        EmptyContentView(
+            image: InjectedValues[\.images].noContent,
+            title: L10n.UnifiedSearch.Error.title,
+            description: L10n.UnifiedSearch.Error.message,
+            action: .init(title: L10n.UnifiedSearch.Error.retry, action: onRetry),
+            descriptionMaxWidth: UnifiedSearchMetrics.emptyStateDescriptionWidth
+        )
+        .accessibilityIdentifier("UnifiedSearchErrorView")
+    }
+}
+
+/// The view shown while the unified search loads the results.
+public struct UnifiedSearchLoadingView: View {
+    private let sections: [UnifiedSearchEntity]
+    private let titles: [UnifiedSearchEntity: String]
+    private let itemsCount: Int
+
+    public init(sections: [UnifiedSearchEntity], titles: [UnifiedSearchEntity: String], itemsCount: Int) {
+        self.sections = sections
+        self.titles = titles
+        self.itemsCount = itemsCount
+    }
+
+    public var body: some View {
         ScrollView {
             LazyVStack(spacing: 0) {
                 ForEach(sections, id: \.self) { section in
-                    factory.makeUnifiedSearchSectionHeader(
-                        options: UnifiedSearchSectionHeaderOptions(
-                            entity: section,
-                            title: titles[section] ?? "",
-                            onSeeAll: nil
-                        )
-                    )
-                    UnifiedSearchSkeletonRows(factory: factory, section: section, count: itemsCount)
+                    UnifiedSearchSectionHeader(entity: section, title: titles[section] ?? "", onSeeAll: nil)
+                    UnifiedSearchSkeletonRows(section: section, count: itemsCount)
                 }
             }
         }
@@ -31,23 +84,27 @@ struct UnifiedSearchLoadingView<Factory: ViewFactory>: View {
     }
 }
 
-struct UnifiedSearchSkeletonRows<Factory: ViewFactory>: View {
-    let factory: Factory
+struct UnifiedSearchSkeletonRows: View {
     let section: UnifiedSearchEntity
     let count: Int
 
     var body: some View {
         ForEach(0..<max(count, 0), id: \.self) { _ in
-            factory.makeUnifiedSearchLoadingItem(options: UnifiedSearchLoadingItemOptions(entity: section))
+            UnifiedSearchSkeletonRow(section: section)
                 .accessibilityHidden(true)
         }
     }
 }
 
-struct UnifiedSearchSkeletonRow: View {
-    let section: UnifiedSearchEntity
+/// One placeholder row of a section of the unified search.
+public struct UnifiedSearchSkeletonRow: View {
+    private let section: UnifiedSearchEntity
 
-    var body: some View {
+    public init(section: UnifiedSearchEntity) {
+        self.section = section
+    }
+
+    public var body: some View {
         Group {
             if section == .users {
                 UnifiedSearchUserSkeletonRow()

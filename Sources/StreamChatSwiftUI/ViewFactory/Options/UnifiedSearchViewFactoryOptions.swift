@@ -5,115 +5,6 @@
 import StreamChat
 import SwiftUI
 
-/// Options for creating the row of a user in the unified search.
-public final class UnifiedSearchUserItemOptions: Sendable {
-    /// The user to display.
-    public let user: ChatUser
-    /// The handle shown below the name of the user, from `UnifiedSearchViewModel.handle(for:)`.
-    public let handle: String
-
-    public init(user: ChatUser, handle: String) {
-        self.user = user
-        self.handle = handle
-    }
-}
-
-/// Options for creating the row of a channel in the unified search.
-public final class UnifiedSearchChannelItemOptions: Sendable {
-    /// The channel to display.
-    public let channel: ChatChannel
-    /// The name of the channel.
-    public let channelName: String
-
-    public init(channel: ChatChannel, channelName: String) {
-        self.channel = channel
-        self.channelName = channelName
-    }
-}
-
-/// Options for creating the row of a message in the unified search.
-public final class UnifiedSearchMessageItemOptions: Sendable {
-    /// The message to display, with its channel when known.
-    public let messageResult: UnifiedSearchMessageResult
-    /// The searched text, which is emphasized in the text of the message.
-    public let query: String
-    /// The name of the channel of the message, from `UnifiedSearchViewModel.name(for:)`. `nil` when the channel is not known.
-    public let channelName: String?
-
-    public init(messageResult: UnifiedSearchMessageResult, query: String, channelName: String?) {
-        self.messageResult = messageResult
-        self.query = query
-        self.channelName = channelName
-    }
-}
-
-/// Options for creating the header of a section in the unified search.
-public final class UnifiedSearchSectionHeaderOptions: Sendable {
-    /// The entity the header belongs to.
-    public let entity: UnifiedSearchEntity
-    /// The title of the section.
-    public let title: String
-    /// Opens the full list of the section. `nil` when there is no list to open, such as while loading.
-    public let onSeeAll: (@MainActor () -> Void)?
-
-    public init(entity: UnifiedSearchEntity, title: String, onSeeAll: (@MainActor () -> Void)?) {
-        self.entity = entity
-        self.title = title
-        self.onSeeAll = onSeeAll
-    }
-}
-
-/// Options for creating the view shown by the unified search before anything is typed.
-public final class UnifiedSearchEmptyQueryViewOptions: Sendable {
-    /// The sections which are searched, in the order they are shown.
-    public let sections: [UnifiedSearchEntity]
-
-    public init(sections: [UnifiedSearchEntity]) {
-        self.sections = sections
-    }
-}
-
-/// Options for creating the loading view of the unified search.
-public final class UnifiedSearchLoadingViewOptions: Sendable {
-    /// The sections which are being loaded, in the order they are shown.
-    public let sections: [UnifiedSearchEntity]
-    /// The titles of the sections.
-    public let titles: [UnifiedSearchEntity: String]
-    /// The number of placeholder rows of each section.
-    public let itemsCount: Int
-
-    public init(sections: [UnifiedSearchEntity], titles: [UnifiedSearchEntity: String], itemsCount: Int) {
-        self.sections = sections
-        self.titles = titles
-        self.itemsCount = itemsCount
-    }
-}
-
-/// Options for creating one placeholder row of a section while its results load.
-///
-/// Used by the default loading view, while a failed section is requested again, and while "See all" loads the next page.
-public final class UnifiedSearchLoadingItemOptions: Sendable {
-    /// The entity whose row is loading.
-    public let entity: UnifiedSearchEntity
-
-    public init(entity: UnifiedSearchEntity) {
-        self.entity = entity
-    }
-}
-
-/// Options for creating the view shown at the end of the "See all" list when its next page failed to load.
-public final class UnifiedSearchLoadMoreErrorViewOptions: Sendable {
-    /// The entity whose next page failed to load.
-    public let entity: UnifiedSearchEntity
-    /// Requests the next page again.
-    public let onRetry: @MainActor () -> Void
-
-    public init(entity: UnifiedSearchEntity, onRetry: @escaping @MainActor () -> Void) {
-        self.entity = entity
-        self.onRetry = onRetry
-    }
-}
-
 /// The state of opening the channel of a selected message, when the result doesn't have the channel loaded.
 ///
 /// More states may be added in later versions, so compare with the constants, such as `state == .loading`, instead
@@ -158,70 +49,6 @@ public final class UnifiedSearchOpeningViewOptions: Sendable {
     }
 }
 
-/// Options for creating the view shown when the unified search has no results.
-public final class UnifiedSearchNoResultsViewOptions: Sendable {
-    /// The searched text.
-    public let query: String
-
-    public init(query: String) {
-        self.query = query
-    }
-}
-
-/// Options for creating the view shown when the whole unified search request failed.
-public final class UnifiedSearchErrorViewOptions: Sendable {
-    /// The errors of the sections, when every requested section failed. Empty when the request itself failed.
-    public let sectionErrors: [UnifiedSearchEntity: UnifiedSearchSectionError]
-    /// Called when the retry button is tapped.
-    public let onRetry: @MainActor () -> Void
-
-    public init(
-        sectionErrors: [UnifiedSearchEntity: UnifiedSearchSectionError] = [:],
-        onRetry: @escaping @MainActor () -> Void
-    ) {
-        self.sectionErrors = sectionErrors
-        self.onRetry = onRetry
-    }
-}
-
-/// Options for creating the view shown in place of the results of a section which failed.
-public final class UnifiedSearchSectionErrorViewOptions: Sendable {
-    /// The entity whose search failed.
-    public let entity: UnifiedSearchEntity
-    /// The error of the section.
-    public let error: UnifiedSearchSectionError
-    /// The title of the error, from `UnifiedSearchViewModel.errorTitle(for:error:)`.
-    public let title: String
-    /// The description of the error, from `UnifiedSearchViewModel.errorMessage(for:error:)`. `nil` when there is no subtitle.
-    public let message: String?
-    /// Requests only this section again. `nil` when the error can't be fixed by requesting it again.
-    public let onRetry: (@MainActor () -> Void)?
-
-    public init(
-        entity: UnifiedSearchEntity,
-        error: UnifiedSearchSectionError,
-        title: String,
-        message: String?,
-        onRetry: (@MainActor () -> Void)?
-    ) {
-        self.entity = entity
-        self.error = error
-        self.title = title
-        self.message = message
-        self.onRetry = onRetry
-    }
-}
-
-/// Options for creating the notice shown when the search text reached its maximum length.
-public final class UnifiedSearchLimitNoticeViewOptions: Sendable {
-    /// The maximum number of Unicode scalars of the search text.
-    public let maximumTextLength: Int
-
-    public init(maximumTextLength: Int) {
-        self.maximumTextLength = maximumTextLength
-    }
-}
-
 /// Options for creating the full list of a section, opened with "See all".
 public final class UnifiedSearchSectionListViewOptions: Sendable {
     /// The entity which is listed.
@@ -255,7 +82,7 @@ public final class UnifiedSearchSectionListViewOptions: Sendable {
 /// Options for creating the view opened when a user is selected in the unified search.
 ///
 /// The default view is the direct message channel with the user. Return your own view, such as the profile of the
-/// user, to open it instead.
+/// user, from `makeUnifiedSearchDestination`, to open it instead.
 public final class UnifiedSearchUserDestinationOptions: Sendable {
     /// The selected user.
     public let user: ChatUser
@@ -339,8 +166,9 @@ public final class ChannelListUnifiedSearchViewOptions: Sendable {
 
 /// Options for the sections shown above or below the built-in sections of the unified search.
 ///
-/// The SDK does not search the content of these sections. Search `query` and draw the rows here. The slots are inside
-/// the results list, which is shown when `hasCustomSectionResults` is true or a built-in section has rows.
+/// The SDK does not search the content of these sections. Search `query` and draw the rows here. Pass the sections to
+/// `UnifiedSearchContentView`. The results list, which shows them, is on screen when `hasCustomSectionResults` is true
+/// or a built-in section has rows.
 public final class UnifiedSearchCustomSectionsViewOptions: Sendable {
     /// The searched text, without leading and trailing whitespace.
     ///
@@ -365,5 +193,151 @@ public final class UnifiedSearchCustomSectionsViewOptions: Sendable {
         self.viewModel = viewModel
         self.onChannelSelected = onChannelSelected
         self.onUserSelected = onUserSelected
+    }
+}
+
+/// Options for creating the unified search content: its states, its sections and the screens it opens.
+public final class UnifiedSearchContentViewOptions {
+    /// The view model of the search.
+    public let viewModel: UnifiedSearchViewModel
+    let navigation: UnifiedSearchNavigationHandlers
+
+    init(viewModel: UnifiedSearchViewModel, navigation: UnifiedSearchNavigationHandlers = UnifiedSearchNavigationHandlers()) {
+        self.viewModel = viewModel
+        self.navigation = navigation
+    }
+}
+
+/// Options for creating one section of the unified search, including its header, rows, error and placeholder rows.
+public final class UnifiedSearchSectionOptions {
+    /// The entity the section lists.
+    public let entity: UnifiedSearchEntity
+    /// The view model of the search.
+    public let viewModel: UnifiedSearchViewModel
+    /// The title of the section.
+    public let title: String
+    /// Opens the full list of the section. `nil` when there is no list to open, such as while loading.
+    public let onSeeAll: (@MainActor () -> Void)?
+    /// True when the section shows its header. **See all** sets this to false, since its title is in the navigation bar.
+    public let showsHeader: Bool
+    /// True when the section shows placeholder rows instead of results.
+    public let showsLoadingRows: Bool
+    /// The error of the section, when it failed and has no results to show.
+    public let error: UnifiedSearchSectionError?
+    /// The maximum number of rows to show. `nil` shows every loaded row.
+    public let previewLimit: Int?
+
+    let selection: Binding<UnifiedSearchSelection>
+    let navigation: UnifiedSearchNavigationHandlers
+
+    init(
+        entity: UnifiedSearchEntity,
+        viewModel: UnifiedSearchViewModel,
+        title: String,
+        onSeeAll: (@MainActor () -> Void)?,
+        showsHeader: Bool,
+        showsLoadingRows: Bool,
+        error: UnifiedSearchSectionError?,
+        previewLimit: Int?,
+        selection: Binding<UnifiedSearchSelection>,
+        navigation: UnifiedSearchNavigationHandlers
+    ) {
+        self.entity = entity
+        self.viewModel = viewModel
+        self.title = title
+        self.onSeeAll = onSeeAll
+        self.showsHeader = showsHeader
+        self.showsLoadingRows = showsLoadingRows
+        self.error = error
+        self.previewLimit = previewLimit
+        self.selection = selection
+        self.navigation = navigation
+    }
+}
+
+/// One row of a unified search section.
+public struct UnifiedSearchRowContent {
+    /// The entity the row belongs to.
+    public let entity: UnifiedSearchEntity
+    /// The user, when the row is a user.
+    public let user: ChatUser?
+    /// The handle shown below the name of a user, from `UnifiedSearchViewModel.handle(for:)`.
+    public let userHandle: String?
+    /// The channel, when the row is a channel.
+    public let channel: ChatChannel?
+    /// The name of a channel row.
+    public let channelName: String?
+    /// The message, with its channel when known, when the row is a message.
+    public let messageResult: UnifiedSearchMessageResult?
+    /// The searched text.
+    public let query: String
+
+    public init(
+        entity: UnifiedSearchEntity,
+        user: ChatUser?,
+        userHandle: String?,
+        channel: ChatChannel?,
+        channelName: String?,
+        messageResult: UnifiedSearchMessageResult?,
+        query: String
+    ) {
+        self.entity = entity
+        self.user = user
+        self.userHandle = userHandle
+        self.channel = channel
+        self.channelName = channelName
+        self.messageResult = messageResult
+        self.query = query
+    }
+}
+
+/// Options for the modifier applied to the unified search results and to **See all**.
+///
+/// The default modifier shows the view of a result that is opening. Use it to replace that view, or to add your own
+/// views around the search, the way `makeThreadListContainerViewModifier` does for the thread list.
+public final class UnifiedSearchContainerModifierOptions {
+    /// The view model of the search.
+    public let viewModel: UnifiedSearchViewModel
+    /// The state of the result that is opening. `nil` when no result is opening.
+    public let openingState: UnifiedSearchOpeningState?
+    /// Loads the channel again, and opens the result once loaded. `nil` while it loads.
+    public let onRetry: (@MainActor () -> Void)?
+    /// Hides the opening view. The search hides it when the result opens, or when another result is selected.
+    public let onDismiss: @MainActor () -> Void
+    /// The distance of the opening view from the bottom of the search.
+    public let bottomOffset: CGFloat
+
+    public init(
+        viewModel: UnifiedSearchViewModel,
+        openingState: UnifiedSearchOpeningState?,
+        onRetry: (@MainActor () -> Void)?,
+        onDismiss: @escaping @MainActor () -> Void,
+        bottomOffset: CGFloat
+    ) {
+        self.viewModel = viewModel
+        self.openingState = openingState
+        self.onRetry = onRetry
+        self.onDismiss = onDismiss
+        self.bottomOffset = bottomOffset
+    }
+}
+
+/// Options for creating the screen opened when a result is selected in the unified search.
+public final class UnifiedSearchDestinationOptions {
+    /// The selected user. Set when a user result is selected.
+    public let userDestination: UnifiedSearchUserDestinationOptions?
+    /// The selected channel. Set when a channel result is selected.
+    public let channelDestination: UnifiedSearchChannelDestinationOptions?
+    /// The selected message. Set when a message result is selected.
+    public let messageDestination: UnifiedSearchMessageDestinationOptions?
+
+    public init(
+        userDestination: UnifiedSearchUserDestinationOptions? = nil,
+        channelDestination: UnifiedSearchChannelDestinationOptions? = nil,
+        messageDestination: UnifiedSearchMessageDestinationOptions? = nil
+    ) {
+        self.userDestination = userDestination
+        self.channelDestination = channelDestination
+        self.messageDestination = messageDestination
     }
 }

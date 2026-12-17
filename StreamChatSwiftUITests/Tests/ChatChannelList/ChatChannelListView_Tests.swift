@@ -357,14 +357,16 @@ private final class UserDestinationRecordingFactory: ViewFactory {
     var shownUser: UnifiedSearchUserDestinationOptions?
     var shownMessage: UnifiedSearchMessageDestinationOptions?
 
-    func makeUnifiedSearchUserDestination(options: UnifiedSearchUserDestinationOptions) -> some View {
-        Text(options.user.id)
-            .onAppear { self.shownUser = options }
-    }
-
-    func makeUnifiedSearchMessageDestination(options: UnifiedSearchMessageDestinationOptions) -> some View {
-        Text(options.message.id)
-            .onAppear { self.shownMessage = options }
+    @ViewBuilder func makeUnifiedSearchDestination(options: UnifiedSearchDestinationOptions) -> some View {
+        if let userDestination = options.userDestination {
+            Text(userDestination.user.id)
+                .onAppear { self.shownUser = userDestination }
+        } else if let messageDestination = options.messageDestination {
+            Text(messageDestination.message.id)
+                .onAppear { self.shownMessage = messageDestination }
+        } else {
+            DefaultViewFactory.shared.makeUnifiedSearchDestination(options: options)
+        }
     }
 }
 

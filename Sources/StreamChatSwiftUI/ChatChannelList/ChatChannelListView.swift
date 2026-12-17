@@ -222,7 +222,7 @@ public struct ChatChannelListView<Factory: ViewFactory>: View {
     private func splitViewDetail() -> some View {
         NavigationStack {
             if let destination = viewModel.unifiedSearchDestination {
-                UnifiedSearchDestinationView(factory: viewFactory, destination: destination)
+                viewFactory.makeUnifiedSearchDestination(options: UnifiedSearchDestinationOptions(destination))
             } else if let selectedChannel = viewModel.selectedChannel {
                 splitViewChannelDestination(selectedChannel)
             } else {
