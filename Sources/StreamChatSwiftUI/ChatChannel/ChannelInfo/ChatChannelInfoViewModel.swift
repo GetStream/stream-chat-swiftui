@@ -121,7 +121,7 @@ import SwiftUI
     // `participants` only holds the limited `lastActiveMembers` preview, so a multi-person
     // direct message can look like a one-to-one channel. Delete and leave routing uses the full count.
     private var isOneToOneDirectMessage: Bool {
-        channel.isDirectMessageChannel && channel.memberCount <= 2
+        channel.isOneToOneDirectMessage
     }
 
     public var displayedParticipants: [ParticipantInfo] {

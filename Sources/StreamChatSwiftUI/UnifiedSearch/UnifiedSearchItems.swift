@@ -102,7 +102,7 @@ public struct UnifiedSearchChannelItem<Factory: ViewFactory>: View {
     }
 
     private var subtitle: String {
-        channel.isOneToOneChat ? L10n.UnifiedSearch.Channel.directMessage : L10n.UnifiedSearch.Channel.members(channel.memberCount)
+        channel.isOneToOneDirectMessage ? L10n.UnifiedSearch.Channel.directMessage : L10n.UnifiedSearch.Channel.members(channel.memberCount)
     }
 }
 
@@ -239,9 +239,13 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
             .foregroundColor(Color(colors.textSecondary))
     }
 
-    // A message from a one to one chat shows only its sender.
+    // A message from a one to one direct message, or a channel named after the sender, shows only its sender.
     private var channelName: String? {
-        guard systemMessageChannel == nil, messageResult.channel?.isOneToOneChat == false else { return nil }
+        guard systemMessageChannel == nil,
+              let channel = messageResult.channel,
+              !channel.isOneToOneDirectMessage,
+              let formattedChannelName,
+              formattedChannelName != name else { return nil }
         return formattedChannelName
     }
 
@@ -327,13 +331,6 @@ private struct UnifiedSearchMessagePreviewText: View {
             }
             result.append(piece)
         }
-    }
-}
-
-extension ChatChannel {
-    // A DM, or an unnamed channel of two people.
-    var isOneToOneChat: Bool {
-        memberCount <= 2 && (isDirectMessageChannel || (name ?? "").isEmpty)
     }
 }
 

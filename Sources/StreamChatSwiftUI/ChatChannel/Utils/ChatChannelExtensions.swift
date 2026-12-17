@@ -10,6 +10,10 @@ extension ChatChannel {
         memberCount == 2
     }
 
+    var isOneToOneDirectMessage: Bool {
+        isDirectMessageChannel && memberCount <= 2
+    }
+
     /// Returns the online info text for a channel.
     /// - Parameters:
     ///  - currentUserId: the id of the current user.
