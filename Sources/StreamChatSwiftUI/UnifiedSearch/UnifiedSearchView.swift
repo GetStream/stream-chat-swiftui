@@ -533,8 +533,12 @@ struct UnifiedSearchSectionRows<Factory: ViewFactory>: View {
     }
 
     private func showChannel(_ channel: ChatChannel) {
-        guard startOpen(retry: { showChannel(channel) }) else { return }
-        show(viewModel.channelSelectionInfo(for: channel))
+        if let info = viewModel.channelSelectionInfoIfLoaded(for: channel) {
+            guard startOpen(retry: { showChannel(channel) }) else { return }
+            show(info)
+        } else {
+            openWhenLoaded({ await viewModel.loadedChannelSelectionInfo(for: channel) }, show: show)
+        }
     }
 
     // The destination is shown once loaded, unless another row was selected or the list went away meanwhile.

@@ -347,6 +347,20 @@ public extension UnifiedSearchViewState {
         ChannelSelectionInfo(channel: channel, message: nil, searchType: .channels)
     }
 
+    func channelSelectionInfoIfLoaded(for channel: ChatChannel) -> ChannelSelectionInfo? {
+        guard channelController(for: channel.cid).channel != nil else { return nil }
+        return channelSelectionInfo(for: channel)
+    }
+
+    func loadedChannelSelectionInfo(for channel: ChatChannel) async -> ChannelSelectionInfo? {
+        guard await loadedChannel(of: channelController(for: channel.cid)) != nil else { return nil }
+        return channelSelectionInfo(for: channel)
+    }
+
+    private func channelController(for cid: ChannelId) -> ChatChannelController {
+        InjectedValues[\.utils].channelControllerFactory.makeChannelController(for: cid)
+    }
+
     /// The channel to open, scrolled to the message, when a message result is selected.
     ///
     /// The channel is fetched when the result does not have it. `nil` is returned when it can't be fetched.
