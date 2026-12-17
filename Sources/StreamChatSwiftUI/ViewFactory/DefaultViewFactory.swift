@@ -1230,10 +1230,6 @@ extension ViewFactory {
         UnifiedSearchSkeletonRow(section: options.entity)
     }
 
-    public func makeUnifiedSearchSeeAllTitleView(options: UnifiedSearchSeeAllTitleViewOptions) -> some View {
-        UnifiedSearchSeeAllTitleView(title: options.title, query: options.query)
-    }
-
     public func makeUnifiedSearchLoadMoreErrorView(options: UnifiedSearchLoadMoreErrorViewOptions) -> some View {
         UnifiedSearchLoadMoreErrorView(onRetry: options.onRetry)
     }

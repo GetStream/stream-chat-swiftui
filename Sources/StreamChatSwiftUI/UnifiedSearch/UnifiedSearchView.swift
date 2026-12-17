@@ -431,13 +431,7 @@ struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
                 }
             }
             ToolbarItem(placement: .principal) {
-                factory.makeUnifiedSearchSeeAllTitleView(
-                    options: UnifiedSearchSeeAllTitleViewOptions(
-                        entity: section,
-                        title: viewModel.title(for: section),
-                        query: viewModel.query
-                    )
-                )
+                UnifiedSearchSeeAllTitleView(title: viewModel.title(for: section), query: viewModel.query)
             }
         }
         .accessibilityIdentifier("UnifiedSearchSectionListView")

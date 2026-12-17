@@ -101,22 +101,6 @@ public final class UnifiedSearchLoadingItemOptions: Sendable {
     }
 }
 
-/// Options for creating the title of the "See all" list of a section, shown in its navigation bar.
-public final class UnifiedSearchSeeAllTitleViewOptions: Sendable {
-    /// The entity which is listed.
-    public let entity: UnifiedSearchEntity
-    /// The title of the section.
-    public let title: String
-    /// The searched text.
-    public let query: String
-
-    public init(entity: UnifiedSearchEntity, title: String, query: String) {
-        self.entity = entity
-        self.title = title
-        self.query = query
-    }
-}
-
 /// Options for creating the view shown at the end of the "See all" list when its next page failed to load.
 public final class UnifiedSearchLoadMoreErrorViewOptions: Sendable {
     /// The entity whose next page failed to load.

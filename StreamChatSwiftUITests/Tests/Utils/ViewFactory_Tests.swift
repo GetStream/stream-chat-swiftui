@@ -1575,19 +1575,6 @@ import XCTest
         XCTAssert(view is UnifiedSearchSkeletonRow)
     }
 
-    func test_viewFactory_makeUnifiedSearchSeeAllTitleView() {
-        // Given
-        let viewFactory = DefaultViewFactory.shared
-
-        // When
-        let view = viewFactory.makeUnifiedSearchSeeAllTitleView(
-            options: UnifiedSearchSeeAllTitleViewOptions(entity: .channels, title: "Channels", query: "Mateo")
-        )
-
-        // Then
-        XCTAssert(view is UnifiedSearchSeeAllTitleView)
-    }
-
     func test_viewFactory_makeUnifiedSearchLoadMoreErrorView() {
         // Given
         let viewFactory = DefaultViewFactory.shared

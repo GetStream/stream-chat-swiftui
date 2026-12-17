@@ -788,11 +788,6 @@ import SwiftUI
     /// - Parameter options: the options for creating the row, with the section which is loading.
     func makeUnifiedSearchLoadingItem(options: UnifiedSearchLoadingItemOptions) -> UnifiedSearchLoadingItemType
 
-    associatedtype UnifiedSearchSeeAllTitleViewType: View
-    /// Creates the title of the "See all" list of a section of the unified search, shown in its navigation bar.
-    /// - Parameter options: the options for creating the title, with the title of the section and the searched text.
-    func makeUnifiedSearchSeeAllTitleView(options: UnifiedSearchSeeAllTitleViewOptions) -> UnifiedSearchSeeAllTitleViewType
-
     associatedtype UnifiedSearchLoadMoreErrorViewType: View
     /// Creates the view shown at the end of the "See all" list of the unified search when its next page failed to load.
     /// - Parameter options: the options for creating the view, with the action requesting the page again.
