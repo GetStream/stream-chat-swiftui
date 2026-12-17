@@ -146,6 +146,10 @@ public extension UnifiedSearchViewState {
         snackBarText != nil
     }
 
+    var isConnected: Bool {
+        chatClient.connectionStatus == .connected
+    }
+
     private var searchRequestId = 0
     private var isCappingSearchText = false
     private var didRejectSearchText = false
@@ -370,6 +374,21 @@ public extension UnifiedSearchViewState {
     open func directMessageChannelController(for user: ChatUser) -> ChatChannelController? {
         guard user.id != chatClient.currentUserId else { return nil }
         return chatClient.directMessageChannelController(with: user.id)
+    }
+
+    func storedUserDestination(for user: ChatUser) -> UnifiedSearchUserDestinationOptions? {
+        guard canSelect(user), let channel = controller.dataStore.directMessageChannel(with: user.id) else { return nil }
+        return UnifiedSearchUserDestinationOptions(
+            user: user,
+            channelController: chatClient.channelController(for: channel.cid)
+        )
+    }
+
+    func loadUserDestination(for user: ChatUser) async -> UnifiedSearchUserDestinationOptions? {
+        if let destination = storedUserDestination(for: user) { return destination }
+        guard let channelController = directMessageChannelController(for: user),
+              await loadedChannel(of: channelController) != nil else { return nil }
+        return UnifiedSearchUserDestinationOptions(user: user, channelController: channelController)
     }
 
     // MARK: - Private

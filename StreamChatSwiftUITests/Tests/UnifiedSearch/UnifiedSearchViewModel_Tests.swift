@@ -914,6 +914,16 @@ import XCTest
 
     // MARK: - Selection
 
+    func test_isConnected_isFalseUntilTheClientIsConnected() {
+        XCTAssertFalse(viewModel.isConnected)
+
+        chatClient.connectionStatus_mock = .connecting
+        XCTAssertFalse(viewModel.isConnected)
+
+        chatClient.connectionStatus_mock = .connected
+        XCTAssertTrue(viewModel.isConnected)
+    }
+
     func test_channelSelectionInfo_forAChannel_opensTheChannel() {
         let channel = ChatChannel.mock(cid: .unique, name: "Team Mateo")
 
@@ -949,6 +959,37 @@ import XCTest
         let controller = viewModel.directMessageChannelController(for: .mock(id: currentUserId))
 
         XCTAssertNil(controller)
+    }
+
+    func test_loadUserDestination_whenTheChannelLoads_returnsTheDestination() async {
+        let user = ChatUser.mock(id: .unique)
+        let channel = ChatChannel.mock(cid: ChannelId(type: .messaging, id: "!members-\(String.unique)"))
+        let channelController = SynchronizingChannelController_Mock.make(client: chatClient)
+        channelController.loadedChannel = channel
+        let viewModel = UserChannelUnifiedSearchViewModel(controller: controller, userChannelController: channelController)
+
+        let destination = await viewModel.loadUserDestination(for: user)
+
+        XCTAssertEqual(channelController.synchronize_callCount, 1)
+        XCTAssertEqual(destination?.user.id, user.id)
+        XCTAssertTrue(destination?.channelController === channelController)
+    }
+
+    func test_loadUserDestination_whenTheChannelFailsToLoad_returnsNil() async {
+        let channelController = SynchronizingChannelController_Mock.make(client: chatClient)
+        channelController.synchronizeError = TestError()
+        let viewModel = UserChannelUnifiedSearchViewModel(controller: controller, userChannelController: channelController)
+
+        let destination = await viewModel.loadUserDestination(for: .mock(id: .unique))
+
+        XCTAssertEqual(channelController.synchronize_callCount, 1)
+        XCTAssertNil(destination)
+    }
+
+    func test_loadUserDestination_whenTheUserIsTheCurrentUser_returnsNil() async {
+        let destination = await viewModel.loadUserDestination(for: .mock(id: chatClient.currentUserId!))
+
+        XCTAssertNil(destination)
     }
 
     func test_canSelectUser_whenUserIsCurrentUser_returnsFalse() {
@@ -1003,6 +1044,43 @@ import XCTest
         let cancellable = publisher.first(where: isExpected).sink { _ in expectation.fulfill() }
         await fulfillment(of: [expectation], timeout: defaultTimeout)
         cancellable.cancel()
+    }
+}
+
+@MainActor private final class UserChannelUnifiedSearchViewModel: UnifiedSearchViewModel {
+    let userChannelController: ChatChannelController
+
+    init(controller: ChatUnifiedSearchController, userChannelController: ChatChannelController) {
+        self.userChannelController = userChannelController
+        super.init(controller: controller)
+    }
+
+    override func directMessageChannelController(for user: ChatUser) -> ChatChannelController? {
+        userChannelController
+    }
+}
+
+private final class SynchronizingChannelController_Mock: ChatChannelController_Mock, @unchecked Sendable {
+    var loadedChannel: ChatChannel?
+    var synchronizeError: Error?
+
+    static func make(client: ChatClient) -> SynchronizingChannelController_Mock {
+        SynchronizingChannelController_Mock(
+            channelQuery: .init(cid: .unique),
+            channelListQuery: nil,
+            client: client
+        )
+    }
+
+    override func synchronize(_ completion: (@MainActor (Error?) -> Void)? = nil) {
+        super.synchronize(completion)
+        if let loadedChannel {
+            channel_mock = loadedChannel
+        }
+        let error = synchronizeError
+        DispatchQueue.main.async {
+            completion?(error)
+        }
     }
 }
 

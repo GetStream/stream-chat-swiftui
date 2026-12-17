@@ -464,15 +464,14 @@ struct UnifiedSearchSectionRows<Factory: ViewFactory>: View {
                 ForEach(limited(viewModel.users?.items ?? []), id: \.id) { user in
                     row(identifier: "UnifiedSearchUserItem") {
                         guard viewModel.canSelect(user) else { return }
-                        selection.cancelTask()
-                        let destination = UnifiedSearchUserDestinationOptions(
-                            user: user,
-                            channelController: viewModel.directMessageChannelController(for: user)
-                        )
-                        if let onUserSelected = navigation.onUserSelected {
-                            onUserSelected(destination)
+                        if let destination = viewModel.storedUserDestination(for: user) {
+                            selection.cancelTask()
+                            show(destination)
                         } else {
-                            selection.userNavigation.show(destination)
+                            openWhenLoaded(
+                                { await viewModel.loadUserDestination(for: user) },
+                                show: show
+                            )
                         }
                     } content: {
                         factory.makeUnifiedSearchUserItem(
@@ -483,8 +482,7 @@ struct UnifiedSearchSectionRows<Factory: ViewFactory>: View {
             case .channels:
                 ForEach(limited(viewModel.channels?.items ?? []), id: \.cid) { channel in
                     row(identifier: "UnifiedSearchChannelItem") {
-                        selection.cancelTask()
-                        show(viewModel.channelSelectionInfo(for: channel))
+                        showChannel(channel)
                     } content: {
                         factory.makeUnifiedSearchChannelItem(
                             options: UnifiedSearchChannelItemOptions(
@@ -497,7 +495,10 @@ struct UnifiedSearchSectionRows<Factory: ViewFactory>: View {
             case .messages:
                 ForEach(limited(viewModel.messages?.items ?? [])) { messageResult in
                     row(identifier: "UnifiedSearchMessageItem") {
-                        showWhenLoaded { await viewModel.channelSelectionInfo(for: messageResult) }
+                        openWhenLoaded(
+                            { await viewModel.channelSelectionInfo(for: messageResult) },
+                            show: show
+                        )
                     } content: {
                         factory.makeUnifiedSearchMessageItem(
                             options: UnifiedSearchMessageItemOptions(
@@ -523,21 +524,47 @@ struct UnifiedSearchSectionRows<Factory: ViewFactory>: View {
         selection.channelNavigation.show(info)
     }
 
-    // The channel is shown once loaded, unless another row was selected or the list went away meanwhile.
-    private func showWhenLoaded(_ loadInfo: @escaping @MainActor () async -> ChannelSelectionInfo?) {
-        selection.cancelTask()
-        viewModel.snackBarText = nil
+    private func show(_ destination: UnifiedSearchUserDestinationOptions) {
+        if let onUserSelected = navigation.onUserSelected {
+            onUserSelected(destination)
+            return
+        }
+        selection.userNavigation.show(destination)
+    }
+
+    private func showChannel(_ channel: ChatChannel) {
+        guard startOpen(retry: { showChannel(channel) }) else { return }
+        show(viewModel.channelSelectionInfo(for: channel))
+    }
+
+    // The destination is shown once loaded, unless another row was selected or the list went away meanwhile.
+    private func openWhenLoaded<Destination>(
+        _ load: @escaping @MainActor () async -> Destination?,
+        show: @escaping @MainActor (Destination) -> Void
+    ) {
+        guard startOpen(retry: { openWhenLoaded(load, show: show) }) else { return }
         selection.opening = .loading
         selection.task = Task {
-            let info = await loadInfo()
+            let destination = await load()
             guard !Task.isCancelled else { return }
-            guard let info else {
-                selection.opening = .failed(retry: { showWhenLoaded(loadInfo) })
+            guard let destination else {
+                selection.opening = .failed(retry: { openWhenLoaded(load, show: show) })
                 return
             }
             selection.opening = nil
-            show(info)
+            show(destination)
         }
+    }
+
+    // Opening waits on the socket while it is reconnecting, so a disconnected client fails immediately.
+    private func startOpen(retry: @escaping @MainActor () -> Void) -> Bool {
+        selection.cancelTask()
+        viewModel.snackBarText = nil
+        guard viewModel.isConnected else {
+            selection.opening = .failed(retry: retry)
+            return false
+        }
+        return true
     }
 
     private func limited<Item>(_ items: [Item]) -> [Item] {
