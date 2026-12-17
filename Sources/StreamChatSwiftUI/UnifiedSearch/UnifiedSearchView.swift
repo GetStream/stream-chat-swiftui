@@ -172,8 +172,8 @@ public struct UnifiedSearchContentView<Factory: ViewFactory, Top: View, Bottom: 
         .background(
             UnifiedSearchNavigationLink(state: $sectionNavigation, isDetailLink: false) { section in
                 LazyView(
-                    factory.makeUnifiedSearchSectionListView(
-                        options: UnifiedSearchSectionListViewOptions(
+                    factory.makeUnifiedSearchEntityResultsView(
+                        options: UnifiedSearchEntityResultsViewOptions(
                             entity: section,
                             viewModel: viewModel,
                             onChannelSelected: navigation.onChannelSelected,
@@ -328,8 +328,8 @@ extension UnifiedSearchContentView where Top == EmptyView, Bottom == EmptyView {
     }
 }
 
-/// The full list of one section of the unified search, opened with **See all**.
-public struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
+/// The full results of one entity of the unified search, opened with **See all**.
+public struct UnifiedSearchEntityResultsView<Factory: ViewFactory>: View {
     @Injected(\.colors) private var colors
     @Injected(\.images) private var images
     @Injected(\.tokens) private var tokens
@@ -340,20 +340,20 @@ public struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
     @Environment(\.presentationMode) private var presentationMode
 
     private let factory: Factory
-    private let section: UnifiedSearchEntity
+    private let entity: UnifiedSearchEntity
     private let navigation: UnifiedSearchNavigationHandlers
 
     public init(
         factory: Factory,
         viewModel: UnifiedSearchViewModel,
-        section: UnifiedSearchEntity,
+        entity: UnifiedSearchEntity,
         onChannelSelected: (@MainActor (ChannelSelectionInfo) -> Void)? = nil,
         onUserSelected: (@MainActor (UnifiedSearchUserDestinationOptions) -> Void)? = nil,
         onChannelWillBePushed: (@MainActor (ChannelSelectionInfo) -> Void)? = nil
     ) {
         self.factory = factory
         self.viewModel = viewModel
-        self.section = section
+        self.entity = entity
         navigation = UnifiedSearchNavigationHandlers(
             onChannelSelected: onChannelSelected,
             onUserSelected: onUserSelected,
@@ -366,9 +366,9 @@ public struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
             LazyVStack(spacing: 0) {
                 factory.makeUnifiedSearchSection(
                     options: UnifiedSearchSectionOptions(
-                        entity: section,
+                        entity: entity,
                         viewModel: viewModel,
-                        title: viewModel.title(for: section),
+                        title: viewModel.title(for: entity),
                         onSeeAll: nil,
                         showsHeader: false,
                         showsLoadingRows: false,
@@ -378,19 +378,19 @@ public struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
                         navigation: navigation
                     )
                 )
-                if viewModel.hasMoreItems(in: section) {
-                    if !viewModel.failedLoadMoreSections.contains(section) {
-                        UnifiedSearchSkeletonRow(section: section)
-                            .id(viewModel.itemsCount(of: section))
+                if viewModel.hasMoreItems(in: entity) {
+                    if !viewModel.failedLoadMoreSections.contains(entity) {
+                        UnifiedSearchSkeletonRow(section: entity)
+                            .id(viewModel.itemsCount(of: entity))
                             .onAppear {
-                                viewModel.loadMore(section)
+                                viewModel.loadMore(entity)
                             }
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel(Text(L10n.UnifiedSearch.LoadMore.loading))
                             .accessibilityIdentifier("UnifiedSearchLoadingMoreView")
                     } else if !viewModel.isShowingSnackBar {
                         // The snack bar offers the retry while it shows, so the list offers it once it is gone.
-                        UnifiedSearchLoadMoreErrorView(onRetry: { viewModel.loadMore(section) })
+                        UnifiedSearchLoadMoreErrorView(onRetry: { viewModel.loadMore(entity) })
                     }
                 }
             }
@@ -406,7 +406,7 @@ public struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
         .snackBar(
             text: $viewModel.snackBarText,
             icon: images.snackBarError,
-            action: SnackBarAction(title: L10n.UnifiedSearch.Error.retry) { viewModel.loadMore(section) },
+            action: SnackBarAction(title: L10n.UnifiedSearch.Error.retry) { viewModel.loadMore(entity) },
             bottomOffset: tokens.spacingMd + hiddenTabBarBottomInset
         )
         .modifier(
@@ -430,14 +430,14 @@ public struct UnifiedSearchSectionListView<Factory: ViewFactory>: View {
                             .foregroundColor(Color(colors.navigationBarTitle))
                     }
                     .accessibilityLabel(Text(L10n.UnifiedSearch.SeeAll.back))
-                    .accessibilityIdentifier("UnifiedSearchSectionListBackButton")
+                    .accessibilityIdentifier("UnifiedSearchEntityResultsBackButton")
                 }
             }
             ToolbarItem(placement: .principal) {
-                UnifiedSearchSeeAllTitleView(title: viewModel.title(for: section), query: viewModel.query)
+                UnifiedSearchSeeAllTitleView(title: viewModel.title(for: entity), query: viewModel.query)
             }
         }
-        .accessibilityIdentifier("UnifiedSearchSectionListView")
+        .accessibilityIdentifier("UnifiedSearchEntityResultsView")
     }
 
     // The sidebar of a split view shows no back button for a view pushed inside it.

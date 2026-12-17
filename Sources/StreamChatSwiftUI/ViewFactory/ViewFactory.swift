@@ -756,13 +756,13 @@ import SwiftUI
     /// - Parameter options: the options for creating the section.
     func makeUnifiedSearchSection(options: UnifiedSearchSectionOptions) -> UnifiedSearchSectionType
 
-    associatedtype UnifiedSearchSectionListViewType: View
-    /// Creates the full list of a section of the unified search, opened with "See all".
-    /// - Parameter options: the options for creating the list, with the section, the view model and how the results are opened.
-    /// - Returns: view pushed on the navigation stack, by default the paginated list of the section.
-    func makeUnifiedSearchSectionListView(
-        options: UnifiedSearchSectionListViewOptions
-    ) -> UnifiedSearchSectionListViewType
+    associatedtype UnifiedSearchEntityResultsViewType: View
+    /// Creates the full results of one entity of the unified search, opened with "See all".
+    /// - Parameter options: the options for creating the results, with the entity, the view model and how the results are opened.
+    /// - Returns: view pushed on the navigation stack, by default the paginated results of the entity.
+    func makeUnifiedSearchEntityResultsView(
+        options: UnifiedSearchEntityResultsViewOptions
+    ) -> UnifiedSearchEntityResultsViewType
 
     associatedtype UnifiedSearchDestinationType: View
     /// Creates the view opened when a result is selected in the unified search.

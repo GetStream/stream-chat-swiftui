@@ -1204,11 +1204,11 @@ extension ViewFactory {
         UnifiedSearchSectionView(factory: self, options: options)
     }
 
-    public func makeUnifiedSearchSectionListView(options: UnifiedSearchSectionListViewOptions) -> some View {
-        UnifiedSearchSectionListView(
+    public func makeUnifiedSearchEntityResultsView(options: UnifiedSearchEntityResultsViewOptions) -> some View {
+        UnifiedSearchEntityResultsView(
             factory: self,
             viewModel: options.viewModel,
-            section: options.entity,
+            entity: options.entity,
             onChannelSelected: options.onChannelSelected,
             onUserSelected: options.onUserSelected,
             onChannelWillBePushed: options.onChannelWillBePushed

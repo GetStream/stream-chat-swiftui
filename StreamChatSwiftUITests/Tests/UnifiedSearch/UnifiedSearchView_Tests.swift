@@ -468,7 +468,7 @@ import XCTest
 
     private func makeSectionListView(_ section: UnifiedSearchEntity) -> some View {
         NavigationContainerView(embedInNavigationView: true) {
-            UnifiedSearchSectionListView(factory: DefaultViewFactory.shared, viewModel: self.viewModel, section: section)
+            UnifiedSearchEntityResultsView(factory: DefaultViewFactory.shared, viewModel: self.viewModel, entity: section)
         }
         .applySize(size)
     }

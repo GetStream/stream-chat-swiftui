@@ -1488,17 +1488,17 @@ import XCTest
         XCTAssert(view is UnifiedSearchResultsView<DefaultViewFactory>)
     }
 
-    func test_viewFactory_makeUnifiedSearchSectionListView() {
+    func test_viewFactory_makeUnifiedSearchEntityResultsView() {
         // Given
         let viewFactory = DefaultViewFactory.shared
 
         // When
-        let view = viewFactory.makeUnifiedSearchSectionListView(
-            options: UnifiedSearchSectionListViewOptions(entity: .messages, viewModel: UnifiedSearchViewModel())
+        let view = viewFactory.makeUnifiedSearchEntityResultsView(
+            options: UnifiedSearchEntityResultsViewOptions(entity: .messages, viewModel: UnifiedSearchViewModel())
         )
 
         // Then
-        XCTAssert(view is UnifiedSearchSectionListView<DefaultViewFactory>)
+        XCTAssert(view is UnifiedSearchEntityResultsView<DefaultViewFactory>)
     }
 
     func test_viewFactory_makeUnifiedSearchDestination_channelIsInSplitView() {

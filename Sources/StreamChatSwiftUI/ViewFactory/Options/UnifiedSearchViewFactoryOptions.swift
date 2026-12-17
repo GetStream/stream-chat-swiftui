@@ -49,11 +49,11 @@ public final class UnifiedSearchOpeningViewOptions: Sendable {
     }
 }
 
-/// Options for creating the full list of a section, opened with "See all".
-public final class UnifiedSearchSectionListViewOptions: Sendable {
+/// Options for creating the full results of one entity, opened with "See all".
+public final class UnifiedSearchEntityResultsViewOptions: Sendable {
     /// The entity which is listed.
     public let entity: UnifiedSearchEntity
-    /// The view model of the search, with the results of the section and the actions loading more of them.
+    /// The view model of the search, with the results of the entity and the actions loading more of them.
     public let viewModel: UnifiedSearchViewModel
     /// Opens a channel or a message outside of the search, for example in the detail column of a split view.
     /// When `nil`, the list pushes the destination on the navigation stack.
