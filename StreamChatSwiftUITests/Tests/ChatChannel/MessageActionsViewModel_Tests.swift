@@ -19,7 +19,7 @@ import XCTest
                     text: "test",
                     author: .mock(id: .unique)
                 ),
-                channel: .mockDMChannel(ownCapabilities: [.sendMessage, .uploadFile, .pinMessage, .readEvents]),
+                channel: .mockDMChannel(ownCapabilities: [.sendMessage, .uploadFile, .pinMessage, .markRead]),
                 onFinish: { _ in },
                 onError: { _ in }
             )

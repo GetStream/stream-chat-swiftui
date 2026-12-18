@@ -631,7 +631,7 @@ import XCTest
     func test_messageActions_otherUser_whenFlagCapability_offersFlagWithConfirmation() throws {
         // Given
         let channel = ChatChannel.mockDMChannel(
-            ownCapabilities: [.sendMessage, .readEvents, .flagMessage]
+            ownCapabilities: [.sendMessage, .markRead, .flagMessage]
         )
         let message = ChatMessage.mock(
             id: .unique,
@@ -666,6 +666,33 @@ import XCTest
         XCTAssertFalse(actionIds.contains(MessageActionId.flag))
     }
 
+    func test_messageActions_otherUser_whenMarkReadCapabilityIsMissing_doesNotOfferMarkUnread() {
+        // Given
+        let channel = ChatChannel.mockDMChannel(ownCapabilities: [.sendMessage, .readEvents])
+
+        // When
+        let actionIds = defaultActionIds(forMessageFrom: .mock(id: .unique), channel: channel)
+
+        // Then
+        XCTAssertFalse(actionIds.contains(MessageActionId.markUnread))
+    }
+
+    func test_messageActions_threadRoot_whenCanMarkRead_offersMarkThreadUnread() {
+        // When
+        let actionIds = threadRootActionIds(ownCapabilities: [.markRead])
+
+        // Then
+        XCTAssertTrue(actionIds.contains(MessageActionId.markUnread))
+    }
+
+    func test_messageActions_threadRoot_whenMarkReadCapabilityIsMissing_doesNotOfferMarkThreadUnread() {
+        // When
+        let actionIds = threadRootActionIds(ownCapabilities: [.readEvents])
+
+        // Then
+        XCTAssertFalse(actionIds.contains(MessageActionId.markUnread))
+    }
+
     // MARK: - Private
     
     private var mockDMChannel: ChatChannel {
@@ -676,7 +703,7 @@ import XCTest
                 .sendMessage,
                 .uploadFile,
                 .pinMessage,
-                .readEvents
+                .markRead
             ]
         )
     }
@@ -716,6 +743,36 @@ import XCTest
         .map(\.id)
     }
 
+    private func threadRootActionIds(ownCapabilities: Set<ChannelCapability>) -> [String] {
+        let channel = ChatChannel.mockDMChannel(ownCapabilities: ownCapabilities)
+        let message = ChatMessage.mock(
+            id: .unique,
+            cid: channel.cid,
+            text: "Test",
+            author: .mock(id: .unique),
+            replyCount: 1,
+            isSentByCurrentUser: false
+        )
+        let messageController = ChatMessageControllerSUI_Mock.mock(
+            chatClient: chatClient,
+            cid: channel.cid,
+            messageId: message.id
+        )
+        messageController.replies_mock = [.mock()]
+        let channelControllerFactory = MessageControllerFactory_Mock()
+        channelControllerFactory.messageController = messageController
+        streamChat?.utils.channelControllerFactory = channelControllerFactory
+        return MessageAction.defaultActions(
+            for: SupportedMessageActionsOptions(
+                message: message,
+                channel: channel,
+                onFinish: { _ in },
+                onError: { _ in }
+            )
+        )
+        .map(\.id)
+    }
+
     private func makeChannelController(messages: [ChatMessage] = []) -> ChatChannelController_Mock {
         let channelController = ChatChannelTestHelpers.makeChannelController(
             chatClient: chatClient,
@@ -727,5 +784,13 @@ import XCTest
             state: .initialized
         )
         return channelController
+    }
+}
+
+private final class MessageControllerFactory_Mock: ChannelControllerFactory {
+    var messageController: ChatMessageController?
+
+    override func makeMessageController(for messageId: MessageId, channelId: ChannelId) -> ChatMessageController {
+        messageController ?? super.makeMessageController(for: messageId, channelId: channelId)
     }
 }
