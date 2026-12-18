@@ -130,6 +130,26 @@ struct TabBarAccessor: UIViewControllerRepresentable {
     }
 }
 
+// A tab bar hidden through `isHidden`, like the channel list does, keeps its bottom safe area. The content ignores it
+// and gets the window's own bottom inset, for its padding and the offset of its snack bars.
+struct HiddenTabBarBottomInsetModifier: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    @Binding var bottomInset: CGFloat
+    var isEnabled = true
+
+    func body(content: Content) -> some View {
+        content
+            .ignoresSafeArea(.container, edges: bottomInset > 0 ? .bottom : [])
+            .background(
+                TabBarAccessor { tabBar in
+                    guard isEnabled, horizontalSizeClass != .regular, tabBar.isHidden else { return }
+                    bottomInset = tabBar.window?.safeAreaInsets.bottom ?? 0
+                }
+            )
+    }
+}
+
 var isIphone: Bool {
     UITraitCollection.current.userInterfaceIdiom == .phone
 }

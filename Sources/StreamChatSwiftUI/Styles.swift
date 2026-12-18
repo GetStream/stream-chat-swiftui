@@ -161,7 +161,11 @@ extension Styles {
     }
 
     public func makeSearchableModifier(options: SearchableModifierOptions) -> some ViewModifier {
-        DefaultSearchableModifier(searchText: options.searchText, prompt: options.prompt)
+        DefaultSearchableModifier(
+            searchText: options.searchText,
+            prompt: options.prompt,
+            isPresented: options.isPresented
+        )
     }
 }
 
@@ -447,13 +451,17 @@ public struct LiquidGlassScrollToBottomButtonModifier: ViewModifier {
 public final class SearchableModifierOptions {
     public let searchText: Binding<String>
     public let prompt: String
+    /// True while the search field is active. `nil` when the caller does not track it.
+    public let isPresented: Binding<Bool>?
 
     public init(
         searchText: Binding<String>,
-        prompt: String? = nil
+        prompt: String? = nil,
+        isPresented: Binding<Bool>? = nil
     ) {
         self.searchText = searchText
         self.prompt = prompt ?? L10n.Message.Search.title
+        self.isPresented = isPresented
     }
 }
 
@@ -462,26 +470,142 @@ public final class SearchableModifierOptions {
 public struct DefaultSearchableModifier: ViewModifier {
     @Binding var searchText: String
     let prompt: String
+    var isPresented: Binding<Bool>?
 
-    public init(searchText: Binding<String>, prompt: String) {
+    public init(searchText: Binding<String>, prompt: String, isPresented: Binding<Bool>? = nil) {
         _searchText = searchText
         self.prompt = prompt
+        self.isPresented = isPresented
     }
 
     public func body(content: Content) -> some View {
         if #available(iOS 17.1, *) {
-            content
-                .searchable(
-                    text: $searchText,
-                    placement: .navigationBarDrawer(displayMode: .automatic),
-                    prompt: Text(prompt)
-                )
+            // The display mode stays .automatic. Reading it from the text makes a new placement on every
+            // binding write, and the search session is rebuilt the first time the field is focused.
+            searchableContent(content)
                 .searchPresentationToolbarBehavior(.avoidHidingContent)
+                .background(
+                    SearchBarScrollVisibilityReader(
+                        hidesWhenScrolling: searchText.isEmpty && isPresented?.wrappedValue != true
+                    )
+                )
+                .modifier(EmptySearchDismissal(searchText: searchText, isPresented: isPresented))
         } else {
             VStack(spacing: 0) {
-                SearchBar(text: $searchText)
+                SearchBar(text: $searchText, isEditing: isPresented)
                 content
             }
+        }
+    }
+
+    @ViewBuilder
+    @available(iOS 17.1, *)
+    private func searchableContent(_ content: Content) -> some View {
+        if let isPresented {
+            content.searchable(
+                text: $searchText,
+                isPresented: isPresented,
+                placement: .navigationBarDrawer(displayMode: .automatic),
+                prompt: Text(prompt)
+            )
+        } else {
+            content.searchable(
+                text: $searchText,
+                placement: .navigationBarDrawer(displayMode: .automatic),
+                prompt: Text(prompt)
+            )
+        }
+    }
+}
+
+// An empty search that loses focus closes, since on iPad the field has no Cancel button to leave it.
+@available(iOS 17.1, *)
+private struct EmptySearchDismissal: ViewModifier {
+    let searchText: String
+    let isPresented: Binding<Bool>?
+    @FocusState private var isFocused: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content
+                .searchFocused($isFocused)
+                .onChange(of: isFocused) { _, isFocused in
+                    if !isFocused { dismissIfEmpty() }
+                }
+        } else {
+            content
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+                    dismissIfEmpty()
+                }
+        }
+    }
+
+    private func dismissIfEmpty() {
+        guard searchText.isEmpty, isPresented?.wrappedValue == true else { return }
+        isPresented?.wrappedValue = false
+    }
+}
+
+private struct SearchBarScrollVisibilityReader: View {
+    var hidesWhenScrolling: Bool
+
+    var body: some View {
+        SearchBarScrollVisibility(hidesWhenScrolling: hidesWhenScrolling)
+    }
+}
+
+private struct SearchBarScrollVisibility: UIViewControllerRepresentable {
+    var hidesWhenScrolling: Bool
+
+    func makeUIViewController(context: Context) -> ViewController {
+        let controller = ViewController()
+        controller.hidesWhenScrolling = hidesWhenScrolling
+        return controller
+    }
+
+    func updateUIViewController(_ controller: ViewController, context: Context) {
+        controller.hidesWhenScrolling = hidesWhenScrolling
+    }
+
+    final class ViewController: UIViewController {
+        var hidesWhenScrolling = true {
+            didSet {
+                guard hidesWhenScrolling != oldValue else { return }
+                apply()
+            }
+        }
+
+        override func viewDidLoad() {
+            super.viewDidLoad()
+            view.isUserInteractionEnabled = false
+            view.isHidden = true
+        }
+
+        override func didMove(toParent parent: UIViewController?) {
+            super.didMove(toParent: parent)
+            apply()
+        }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            apply()
+        }
+
+        private func apply() {
+            guard let item = searchNavigationItem,
+                  item.hidesSearchBarWhenScrolling != hidesWhenScrolling else { return }
+            item.hidesSearchBarWhenScrolling = hidesWhenScrolling
+        }
+
+        private var searchNavigationItem: UINavigationItem? {
+            var current: UIViewController? = self
+            while let controller = current {
+                if controller.navigationItem.searchController != nil {
+                    return controller.navigationItem
+                }
+                current = controller.parent
+            }
+            return nil
         }
     }
 }

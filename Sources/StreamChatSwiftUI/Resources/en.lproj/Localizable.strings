@@ -463,6 +463,32 @@
 "scheduled-messages.snackbar.sent" = "Scheduled message sent";
 "scheduled-messages.snackbar.still-sending" = "Still sending. Try again in a moment.";
 
+// - MARK: Unified Search
+"unified-search.channel.direct-message" = "Direct message";
+"unified-search.empty.message" = "Start typing to search";
+"unified-search.error.message" = "Something went wrong. Please try again.";
+"unified-search.error.retry" = "Try again";
+"unified-search.error.title" = "Couldn't load results";
+"unified-search.limit-notice.title" = "Searches can be up to %d characters";
+"unified-search.load-more.error" = "Error loading more";
+"unified-search.load-more.loading" = "Loading more results";
+"unified-search.open.error" = "Couldn't open";
+"unified-search.open.loading" = "Opening…";
+"unified-search.no-results.message" = "Check the spelling or try a different name.";
+"unified-search.no-results.title" = "No results for \"%@\"";
+"unified-search.search-bar.clear" = "Clear search";
+"unified-search.section.channels.error.title" = "Couldn't load channels";
+"unified-search.section.channels.title" = "Channels";
+"unified-search.section.error.message" = "Your other results are still available.";
+"unified-search.section.messages.error.title" = "Couldn't load messages";
+"unified-search.section.messages.title" = "Messages";
+"unified-search.section.see-all" = "See all";
+"unified-search.section.see-all.accessibility-label" = "See all, %@";
+"unified-search.section.users.error.title" = "Couldn't load people";
+"unified-search.section.users.title" = "People";
+"unified-search.see-all.back" = "Back to search results";
+"unified-search.see-all.subtitle" = "Results for \"%@\"";
+
 // - MARK: Message Annotations
 
 "message.annotation.sentInChannel" = "Also sent in channel";

@@ -231,6 +231,100 @@ import XCTest
         XCTAssertNil(viewModel.selectedChannel)
     }
 
+    func test_channelListView_whenUnifiedSearchIsPresentedWithoutText_showsUnifiedSearch() {
+        // Given
+        let controller = makeChannelListController()
+        let viewModel = ChatChannelListViewModel(channelListController: controller, selectedChannelId: nil, searchType: .unified)
+        let factory = UnifiedSearchRecordingFactory()
+        _ = showView(
+            ChatChannelListView(viewFactory: factory, viewModel: viewModel, channelListController: controller),
+            size: CGSize(width: 390, height: 844)
+        )
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+        XCTAssertFalse(factory.showsUnifiedSearch)
+
+        // When
+        viewModel.isUnifiedSearchPresented = true
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+
+        // Then
+        XCTAssertTrue(viewModel.searchText.isEmpty)
+        XCTAssertTrue(factory.showsUnifiedSearch)
+    }
+
+    func test_channelListView_whenMessageSearchIsPresentedWithoutText_showsTheChannelList() {
+        // Given
+        let controller = makeChannelListController()
+        let viewModel = ChatChannelListViewModel(channelListController: controller, selectedChannelId: nil, searchType: .messages)
+        let factory = UnifiedSearchRecordingFactory()
+        _ = showView(
+            ChatChannelListView(viewFactory: factory, viewModel: viewModel, channelListController: controller),
+            size: CGSize(width: 390, height: 844)
+        )
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+        XCTAssertFalse(factory.showsUnifiedSearch)
+
+        // When
+        viewModel.isUnifiedSearchPresented = true
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+
+        // Then
+        XCTAssertFalse(factory.showsUnifiedSearch)
+    }
+
+    func test_channelListView_splitView_showsTheUnifiedSearchUserDestinationInTheDetailColumn() {
+        // Given
+        let controller = makeChannelListController()
+        let viewModel = ChatChannelListViewModel(channelListController: controller)
+        let factory = UserDestinationRecordingFactory()
+        _ = showView(
+            ChannelListSizeClassHost(driver: ChannelListSizeClassDriver(.regular)) {
+                ChatChannelListView(viewFactory: factory, viewModel: viewModel, channelListController: controller)
+            },
+            size: CGSize(width: 1024, height: 768)
+        )
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+
+        // When
+        viewModel.selectedChannel = nil
+        viewModel.unifiedSearchDestination = .user(
+            UnifiedSearchUserDestinationOptions(user: .mock(id: "leia"), channelController: nil, isInSplitView: true)
+        )
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+
+        // Then
+        XCTAssertEqual(factory.shownUser?.user.id, "leia")
+        XCTAssertEqual(factory.shownUser?.isInSplitView, true)
+    }
+
+    func test_channelListView_splitView_showsTheUnifiedSearchMessageDestinationInTheDetailColumn() {
+        // Given
+        let controller = makeChannelListController()
+        let viewModel = ChatChannelListViewModel(channelListController: controller)
+        let factory = UserDestinationRecordingFactory()
+        _ = showView(
+            ChannelListSizeClassHost(driver: ChannelListSizeClassDriver(.regular)) {
+                ChatChannelListView(viewFactory: factory, viewModel: viewModel, channelListController: controller)
+            },
+            size: CGSize(width: 1024, height: 768)
+        )
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+        let selectionInfo = ChannelSelectionInfo(
+            channel: .mockDMChannel(),
+            message: .mock(id: "message"),
+            searchType: .messages
+        )
+
+        // When
+        viewModel.selectedChannel = selectionInfo
+        viewModel.unifiedSearchDestination = UnifiedSearchDestination(selectionInfo, isInSplitView: true)
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+
+        // Then
+        XCTAssertEqual(factory.shownMessage?.message.id, "message")
+        XCTAssertEqual(factory.shownMessage?.isInSplitView, true)
+    }
+
     private func makeChannelListController() -> ChatChannelListController_Mock {
         let channelListController = ChatChannelListController_Mock.mock(client: chatClient)
         channelListController.simulateInitial(channels: mockChannels(), state: .initialized)
@@ -244,6 +338,37 @@ import XCTest
             channels.append(channel)
         }
         return channels
+    }
+}
+
+private final class UnifiedSearchRecordingFactory: ViewFactory {
+    @Injected(\.chatClient) var chatClient
+    var styles = LiquidGlassStyles()
+    var showsUnifiedSearch = false
+
+    func makeChannelListUnifiedSearchView(options: ChannelListUnifiedSearchViewOptions) -> some View {
+        Text("Unified search")
+            .onAppear { self.showsUnifiedSearch = true }
+            .onDisappear { self.showsUnifiedSearch = false }
+    }
+}
+
+private final class UserDestinationRecordingFactory: ViewFactory {
+    @Injected(\.chatClient) var chatClient
+    var styles = LiquidGlassStyles()
+    var shownUser: UnifiedSearchUserDestinationOptions?
+    var shownMessage: UnifiedSearchMessageDestinationOptions?
+
+    @ViewBuilder func makeUnifiedSearchDestination(options: UnifiedSearchDestinationOptions) -> some View {
+        if let userDestination = options.userDestination {
+            Text(userDestination.user.id)
+                .onAppear { self.shownUser = userDestination }
+        } else if let messageDestination = options.messageDestination {
+            Text(messageDestination.message.id)
+                .onAppear { self.shownMessage = messageDestination }
+        } else {
+            DefaultViewFactory.shared.makeUnifiedSearchDestination(options: options)
+        }
     }
 }
 

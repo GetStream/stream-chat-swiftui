@@ -34,7 +34,7 @@ struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
         VStack(spacing: tokens.spacingMd) {
             previewView
             if let limitNoticeTitle = viewModel.limitNoticeTitle {
-                ScheduledMessageCustomTimeNoteView(style: .error, title: limitNoticeTitle, subtitle: nil)
+                InlineNotificationView(style: .error, title: limitNoticeTitle, icon: images.scheduledMessagesFailed)
             }
             DatePicker(
                 viewModel.title,
@@ -45,7 +45,7 @@ struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
             .datePickerStyle(GraphicalDatePickerStyle())
             .labelsHidden()
             .accentColor(Color(colors.accentPrimary))
-            ScheduledMessageCustomTimeNoteView(
+            InlineNotificationView(
                 style: .info,
                 title: viewModel.noteTitle(timeZone: timeZone),
                 subtitle: viewModel.noteDescription(timeZone: timeZone)
@@ -96,47 +96,5 @@ struct ScheduledMessageCustomTimeView<Factory: ViewFactory>: View {
         .modifier(ReferenceMessageViewBackgroundModifier(backgroundColor: colors.chatBackgroundOutgoing.toColor))
         .fixedSize(horizontal: false, vertical: true)
         .frame(minHeight: 56)
-    }
-}
-
-private struct ScheduledMessageCustomTimeNoteView: View {
-    @Injected(\.colors) private var colors
-    @Injected(\.fonts) private var fonts
-    @Injected(\.images) private var images
-    @Injected(\.tokens) private var tokens
-
-    enum Style {
-        case error
-        case info
-    }
-
-    let style: Style
-    let title: String
-    let subtitle: String?
-
-    var body: some View {
-        HStack(spacing: tokens.spacingXs) {
-            Image(uiImage: style == .info ? images.notificationInfo : images.scheduledMessagesFailed)
-                .customizable()
-                .frame(width: tokens.iconSizeMd, height: tokens.iconSizeMd)
-                .foregroundColor(Color(style == .info ? colors.accentPrimary : colors.accentError))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: tokens.spacingXxxs) {
-                Text(title)
-                    .font(fonts.footnoteBold)
-                if let subtitle {
-                    Text(subtitle)
-                        .font(fonts.footnote)
-                }
-            }
-            .foregroundColor(Color(colors.textPrimary))
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.vertical, tokens.spacingSm)
-        .padding(.leading, tokens.spacingSm)
-        .padding(.trailing, tokens.spacingLg)
-        .frame(minHeight: 46)
-        .background(RoundedRectangle(cornerRadius: tokens.radiusMd).fill(Color(style == .info ? colors.accentPrimarySubtle : colors.backgroundUtilityErrorSubtle)))
-        .accessibilityElement(children: .combine)
     }
 }

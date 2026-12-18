@@ -121,7 +121,7 @@ import SwiftUI
     // `participants` only holds the limited `lastActiveMembers` preview, so a multi-person
     // direct message can look like a one-to-one channel. Delete and leave routing uses the full count.
     private var isOneToOneDirectMessage: Bool {
-        channel.isDirectMessageChannel && channel.memberCount <= 2
+        channel.isOneToOneDirectMessage
     }
 
     public var displayedParticipants: [ParticipantInfo] {
@@ -549,12 +549,7 @@ import SwiftUI
     }
 
     func directMessageChannelController(for participant: ParticipantInfo) -> ChatChannelController? {
-        guard let currentUserId = chatClient.currentUserId else { return nil }
-        return try? chatClient.channelController(
-            createDirectMessageChannelWith: [currentUserId, participant.id],
-            team: channel.team,
-            extraData: [:]
-        )
+        chatClient.directMessageChannelController(with: participant.id, team: channel.team)
     }
 
     public func muteAction(

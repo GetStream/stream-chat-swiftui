@@ -221,7 +221,9 @@ public struct ChatChannelListView<Factory: ViewFactory>: View {
     @ViewBuilder
     private func splitViewDetail() -> some View {
         NavigationStack {
-            if let selectedChannel = viewModel.selectedChannel {
+            if let destination = viewModel.unifiedSearchDestination {
+                viewFactory.makeUnifiedSearchDestination(options: UnifiedSearchDestinationOptions(destination))
+            } else if let selectedChannel = viewModel.selectedChannel {
                 splitViewChannelDestination(selectedChannel)
             } else {
                 viewFactory.makeMessageListBackground(
@@ -230,7 +232,14 @@ public struct ChatChannelListView<Factory: ViewFactory>: View {
                 .accessibilityIdentifier("ChatChannelListSplitDetailPlaceholder")
             }
         }
-        .id(viewModel.selectedChannel?.id)
+        .id(splitViewDetailId)
+    }
+
+    private var splitViewDetailId: String? {
+        if let destination = viewModel.unifiedSearchDestination {
+            return "unified-search-\(destination.id)"
+        }
+        return viewModel.selectedChannel?.id
     }
 }
 
@@ -279,13 +288,56 @@ public struct ChatChannelListContentView<Factory: ViewFactory>: View {
         }
     }
 
+    // In a split view the channel or the user opens in the detail column. Otherwise the search pushes it,
+    // and the tab bar is hidden while a pushed view is shown, like when a channel is opened from the list.
+    private var unifiedSearchOptions: ChannelListUnifiedSearchViewOptions {
+        if channelDestination == nil {
+            return ChannelListUnifiedSearchViewOptions(
+                searchText: viewModel.searchText,
+                onChannelSelected: { [weak viewModel] selectionInfo in
+                    guard let viewModel else { return }
+                    viewModel.selectedChannel = selectionInfo
+                    viewModel.unifiedSearchDestination = UnifiedSearchDestination(selectionInfo, isInSplitView: true)
+                },
+                onUserSelected: { [weak viewModel] destination in
+                    guard let viewModel else { return }
+                    viewModel.selectedChannel = nil
+                    viewModel.unifiedSearchDestination = .user(
+                        UnifiedSearchUserDestinationOptions(
+                            user: destination.user,
+                            channelController: destination.channelController,
+                            isInSplitView: true
+                        )
+                    )
+                }
+            )
+        }
+        return ChannelListUnifiedSearchViewOptions(
+            searchText: viewModel.searchText,
+            onChannelWillBePushed: { [weak viewModel] in viewModel?.selectedChannel = $0 },
+            onPushedViewChange: { [weak viewModel] isShowingPushedView in
+                guard let viewModel else { return }
+                if !isShowingPushedView, viewModel.selectedChannel != nil {
+                    viewModel.selectedChannel = nil
+                }
+                // Publishing the same value again while the channel is being pushed can make its layout loop.
+                if viewModel.hideTabBar != isShowingPushedView {
+                    viewModel.hideTabBar = isShowingPushedView
+                }
+            }
+        )
+    }
+
     public var body: some View {
         VStack(spacing: 0) {
             viewFactory.makeChannelListTopView(
                 options: ChannelListTopViewOptions()
             )
             
-            if viewModel.isSearching {
+            // Unified search replaces the channel list as soon as the field is active, including while it is empty.
+            if viewModel.searchType == .unified, viewModel.isSearching || viewModel.isUnifiedSearchPresented {
+                viewFactory.makeChannelListUnifiedSearchView(options: unifiedSearchOptions)
+            } else if viewModel.isSearching {
                 viewFactory.makeSearchResultsView(
                     options: SearchResultsViewOptions(
                         selectedChannel: $viewModel.selectedChannel,
@@ -321,7 +373,10 @@ public struct ChatChannelListContentView<Factory: ViewFactory>: View {
             viewFactory.makeChannelListStickyFooterView(options: ChannelListStickyFooterViewOptions())
         }
         .modifier(viewFactory.styles.makeSearchableModifier(
-            options: SearchableModifierOptions(searchText: $viewModel.searchText)
+            options: SearchableModifierOptions(
+                searchText: $viewModel.searchText,
+                isPresented: viewModel.searchType == .unified ? $viewModel.isUnifiedSearchPresented : nil
+            )
         ))
         .background(Color(colors.backgroundCoreApp))
         .modifier(viewFactory.styles.makeChannelListContentModifier(options: ChannelListContentModifierOptions()))

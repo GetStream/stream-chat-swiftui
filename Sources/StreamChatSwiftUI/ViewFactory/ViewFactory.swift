@@ -722,6 +722,51 @@ import SwiftUI
         options: ScheduledMessageListLoadingViewOptions
     ) -> ScheduledMessageListLoadingViewType
 
+    // MARK: - Unified Search
+
+    associatedtype ChannelListUnifiedSearchViewType: View
+    /// Creates the view shown when the user is searching the channel list with `ChannelListSearchType.unified`.
+    /// - Parameter options: the options for creating the view, with the searched text and how the results are opened.
+    /// - Returns: view shown in the channel list search results slot.
+    func makeChannelListUnifiedSearchView(
+        options: ChannelListUnifiedSearchViewOptions
+    ) -> ChannelListUnifiedSearchViewType
+
+    associatedtype UnifiedSearchContentViewType: View
+    /// Creates the content of the unified search: the states, the sections and the screens they open.
+    ///
+    /// Return `UnifiedSearchContentView` to keep the default layout and pass your own sections above or below it.
+    /// The default content applies `UnifiedSearchContainerViewModifier`, which shows the opening snack bar. Leave
+    /// that modifier off to show none, or apply your own.
+    /// - Parameter options: the options for creating the content, with the view model and how the results are opened.
+    func makeUnifiedSearchContentView(options: UnifiedSearchContentViewOptions) -> UnifiedSearchContentViewType
+
+    associatedtype UnifiedSearchSectionType: View
+    /// Creates one section of the unified search: its header, its rows, its error and its placeholder rows.
+    ///
+    /// **See all** uses it too, with `showsHeader` set to false. Return `UnifiedSearchSectionView` to keep the default
+    /// section and replace a row.
+    /// - Parameter options: the options for creating the section.
+    func makeUnifiedSearchSection(options: UnifiedSearchSectionOptions) -> UnifiedSearchSectionType
+
+    associatedtype UnifiedSearchEntityResultsViewType: View
+    /// Creates the full results of one entity of the unified search, opened with "See all".
+    ///
+    /// The default results apply `UnifiedSearchContainerViewModifier`, which shows the opening snack bar. Leave that
+    /// modifier off to show none, or apply your own.
+    /// - Parameter options: the options for creating the results, with the entity, the view model and how the results are opened.
+    /// - Returns: view pushed on the navigation stack, by default the paginated results of the entity.
+    func makeUnifiedSearchEntityResultsView(
+        options: UnifiedSearchEntityResultsViewOptions
+    ) -> UnifiedSearchEntityResultsViewType
+
+    associatedtype UnifiedSearchDestinationType: View
+    /// Creates the view opened when a result is selected in the unified search.
+    /// - Parameter options: the options for creating the view. One of `userDestination`, `channelDestination` and
+    /// `messageDestination` is set.
+    /// - Returns: view pushed on the navigation stack, or shown in the detail column of a split view.
+    func makeUnifiedSearchDestination(options: UnifiedSearchDestinationOptions) -> UnifiedSearchDestinationType
+
     associatedtype AttachmentTextViewType: View
     /// Creates a text caption view displayed below attachments inside ``MessageAttachmentsView``.
     /// - Parameter options: Configuration options for the attachment text view.

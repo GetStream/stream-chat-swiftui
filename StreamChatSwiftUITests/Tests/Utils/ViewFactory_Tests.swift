@@ -1431,6 +1431,136 @@ import XCTest
         // Then
         XCTAssert(view is MessageTopView)
     }
+
+    func test_viewFactory_makeUnifiedSearchContentView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeUnifiedSearchContentView(
+            options: UnifiedSearchContentViewOptions(viewModel: UnifiedSearchViewModel())
+        )
+
+        // Then
+        XCTAssert(
+            view is ModifiedContent<
+                UnifiedSearchContentView<DefaultViewFactory, EmptyView, EmptyView>,
+                UnifiedSearchContainerViewModifier
+            >
+        )
+    }
+
+    func test_viewFactory_makeUnifiedSearchSection() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeUnifiedSearchSection(options: sectionOptions)
+
+        // Then
+        XCTAssert(view is UnifiedSearchSectionView<UnifiedSearchRowView<DefaultViewFactory>>)
+    }
+
+    func test_viewFactory_makeChannelListUnifiedSearchView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeChannelListUnifiedSearchView(
+            options: ChannelListUnifiedSearchViewOptions(searchText: "Mateo")
+        )
+
+        // Then
+        XCTAssert(view is UnifiedSearchResultsView<DefaultViewFactory>)
+    }
+
+    func test_viewFactory_makeUnifiedSearchEntityResultsView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeUnifiedSearchEntityResultsView(
+            options: UnifiedSearchEntityResultsViewOptions(entity: .messages, viewModel: UnifiedSearchViewModel())
+        )
+
+        // Then
+        XCTAssert(
+            view is ModifiedContent<
+                UnifiedSearchEntityResultsView<DefaultViewFactory>,
+                UnifiedSearchContainerViewModifier
+            >
+        )
+    }
+
+    func test_viewFactory_makeUnifiedSearchDestination_channelIsInSplitView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeUnifiedSearchDestination(
+            options: UnifiedSearchDestinationOptions(
+                channelDestination: UnifiedSearchChannelDestinationOptions(channel: .mockDMChannel(), isInSplitView: true)
+            )
+        )
+
+        // Then
+        XCTAssertEqual(
+            (view as? UnifiedSearchDestinationView<DefaultViewFactory>)?.options.channelDestination?.isInSplitView,
+            true
+        )
+    }
+
+    func test_viewFactory_makeUnifiedSearchDestination_messageIsNotInSplitView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeUnifiedSearchDestination(
+            options: UnifiedSearchDestinationOptions(
+                messageDestination: UnifiedSearchMessageDestinationOptions(message: .mock(), channel: .mockDMChannel())
+            )
+        )
+
+        // Then
+        XCTAssertEqual(
+            (view as? UnifiedSearchDestinationView<DefaultViewFactory>)?.options.messageDestination?.isInSplitView,
+            false
+        )
+    }
+
+    func test_viewFactory_makeUnifiedSearchDestination_user() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+        let user = ChatUser.mock(id: .unique)
+
+        // When
+        let view = viewFactory.makeUnifiedSearchDestination(
+            options: UnifiedSearchDestinationOptions(
+                userDestination: UnifiedSearchUserDestinationOptions(user: user, channelController: nil)
+            )
+        )
+
+        // Then
+        XCTAssertEqual(
+            (view as? UnifiedSearchDestinationView<DefaultViewFactory>)?.options.userDestination?.user.id,
+            user.id
+        )
+    }
+
+    private var sectionOptions: UnifiedSearchSectionOptions {
+        UnifiedSearchSectionOptions(
+            entity: .messages,
+            viewModel: UnifiedSearchViewModel(),
+            title: "Messages",
+            onShowAllResults: {},
+            showsHeader: true,
+            showsLoadingRows: false,
+            error: nil,
+            previewLimit: 3,
+            selection: .constant(UnifiedSearchSelection()),
+            navigation: UnifiedSearchNavigationHandlers()
+        )
+    }
 }
 
 extension ChannelAction: @retroactive Equatable {
