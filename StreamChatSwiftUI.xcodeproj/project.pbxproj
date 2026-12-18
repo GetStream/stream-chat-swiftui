@@ -1559,7 +1559,7 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/GetStream/stream-chat-swift.git";
 			requirement = {
-				branch = develop;
+				branch = "add-mark-read-capability";
 				kind = branch;
 			};
 		};
