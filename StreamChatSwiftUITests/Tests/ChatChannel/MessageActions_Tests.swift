@@ -666,7 +666,64 @@ import XCTest
         XCTAssertFalse(actionIds.contains(MessageActionId.flag))
     }
 
+    // MARK: - Message Edit and Delete Windows
+
+    func test_editAction_whenEditWindowExpired_showsSnackBarInsteadOfEditing() throws {
+        nonisolated(unsafe) var finishedIdentifier: String?
+        let actions = windowExpiredActions(onFinish: { finishedIdentifier = $0.identifier })
+        let editAction = try XCTUnwrap(actions.first { $0.id == MessageActionId.edit })
+        let snackBar = snackBarExpectation(L10n.Message.Actions.Edit.windowExpired)
+
+        editAction.action()
+
+        wait(for: [snackBar], timeout: defaultTimeout)
+        XCTAssertNotNil(finishedIdentifier)
+        XCTAssertNotEqual(finishedIdentifier, "edit")
+    }
+
+    func test_deleteAction_whenDeleteWindowExpired_showsSnackBarWithoutConfirmation() throws {
+        let deleteAction = try XCTUnwrap(windowExpiredActions().first { $0.id == MessageActionId.delete })
+        let snackBar = snackBarExpectation(L10n.Message.Actions.Delete.windowExpired)
+
+        deleteAction.action()
+
+        wait(for: [snackBar], timeout: defaultTimeout)
+        XCTAssertNil(deleteAction.confirmationPopup)
+    }
+
     // MARK: - Private
+
+    private func windowExpiredActions(
+        onFinish: @escaping @MainActor (MessageActionInfo) -> Void = { _ in }
+    ) -> [MessageAction] {
+        let channel = ChatChannel.mock(
+            cid: .unique,
+            config: .mock(messageEditWindow: 60, messageDeleteWindow: 60),
+            ownCapabilities: [.updateOwnMessage, .deleteOwnMessage]
+        )
+        let message = ChatMessage.mock(
+            id: .unique,
+            cid: channel.cid,
+            text: "Test",
+            author: .mock(id: chatClient.currentUserId!),
+            createdAt: Date(timeIntervalSinceNow: -120),
+            isSentByCurrentUser: true
+        )
+        return MessageAction.defaultActions(
+            for: SupportedMessageActionsOptions(
+                message: message,
+                channel: channel,
+                onFinish: onFinish,
+                onError: { _ in }
+            )
+        )
+    }
+
+    private func snackBarExpectation(_ text: String) -> XCTestExpectation {
+        expectation(forNotification: .showChannelSnackBarNotification, object: nil) { notification in
+            notification.object as? String == text
+        }
+    }
     
     private var mockDMChannel: ChatChannel {
         ChatChannel.mockDMChannel(

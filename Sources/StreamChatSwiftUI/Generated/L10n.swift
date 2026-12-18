@@ -891,6 +891,12 @@ internal enum L10n {
         internal static var confirmationMessage: String { L10n.tr("Localizable", "message.actions.delete.confirmation-message") }
         /// Delete Message
         internal static var confirmationTitle: String { L10n.tr("Localizable", "message.actions.delete.confirmation-title") }
+        /// You can no longer delete this message
+        internal static var windowExpired: String { L10n.tr("Localizable", "message.actions.delete.window-expired") }
+      }
+      internal enum Edit {
+        /// You can no longer edit this message
+        internal static var windowExpired: String { L10n.tr("Localizable", "message.actions.edit.window-expired") }
       }
       internal enum Flag {
         /// Do you want to send a copy of this message to a moderator for further investigation?

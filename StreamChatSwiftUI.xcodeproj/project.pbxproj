@@ -1562,7 +1562,7 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/GetStream/stream-chat-swift.git";
 			requirement = {
-				branch = develop;
+				branch = "add/message-edit-delete-windows";
 				kind = branch;
 			};
 		};
