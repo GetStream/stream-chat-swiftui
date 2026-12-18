@@ -264,6 +264,14 @@ public extension MessageAction {
             title: L10n.Message.Actions.edit,
             iconName: "icn_edit",
             action: {
+                if channel.isEditWindowExpired(for: message) {
+                    NotificationCenter.default.post(
+                        name: .showChannelSnackBarNotification,
+                        object: L10n.Message.Actions.Edit.windowExpired
+                    )
+                    onFinish(MessageActionInfo(message: message, identifier: "editWindowExpired"))
+                    return
+                }
                 onFinish(
                     MessageActionInfo(
                         message: message,
@@ -419,9 +427,30 @@ public extension MessageAction {
             messageId: message.id
         )
 
+        let showDeleteWindowExpired: @MainActor () -> Void = {
+            NotificationCenter.default.post(
+                name: .showChannelSnackBarNotification,
+                object: L10n.Message.Actions.Delete.windowExpired
+            )
+            onFinish(MessageActionInfo(message: message, identifier: "deleteWindowExpired"))
+        }
+
+        if channel.isDeleteWindowExpired(for: message) {
+            return MessageAction(
+                id: MessageActionId.delete,
+                title: L10n.Message.Actions.delete,
+                iconName: "trash",
+                action: showDeleteWindowExpired,
+                confirmationPopup: nil,
+                isDestructive: true
+            )
+        }
+
         let deleteAction: @MainActor () -> Void = {
             messageController.deleteMessage { error in
-                if let error {
+                if error is ClientError.MessageDeleteWindowExpired {
+                    showDeleteWindowExpired()
+                } else if let error {
                     onError(error)
                 } else {
                     onFinish(

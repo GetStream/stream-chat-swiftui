@@ -150,6 +150,10 @@ import SwiftUI
     public var navigationBarDisplayMode: NavigationBarItem.TitleDisplayMode
     
     /// Returns the supported  message actions.
+    ///
+    /// After the channel's edit or delete window, the default Edit and Delete actions tell the user the window has expired.
+    /// To hide them instead, filter ``MessageActionId/edit`` and ``MessageActionId/delete`` out of
+    /// `MessageAction.defaultActions(for:)` with `ChatChannel.isEditWindowExpired(for:)` and `isDeleteWindowExpired(for:)`.
     /// - Parameter options: the options for getting supported message actions.
     /// - Returns: list of `MessageAction` items.
     public var supportedMessageActions: @MainActor (SupportedMessageActionsOptions) -> [MessageAction]
