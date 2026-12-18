@@ -128,7 +128,7 @@ jobs:
 
   automated-code-review:
     name: Automated Code Review
-    runs-on: { group: github-public-amd64 }
+    runs-on: { group: stream-public-amd64, labels: public-amd64-2core }
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - uses: ./.github/actions/ruby-cache
@@ -138,7 +138,7 @@ jobs:
 
   slack:
     name: Slack Report
-    runs-on: { group: github-public-amd64 }
+    runs-on: { group: stream-public-amd64, labels: public-amd64-small }
     needs: [test-e2e-debug, build-apps, build-old-xcode, automated-code-review]
     if: failure() && github.event_name == 'schedule'
     steps:
