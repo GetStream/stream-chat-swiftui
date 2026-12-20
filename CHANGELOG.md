@@ -3,6 +3,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 # Upcoming
 
+### 🔄 Changed
+
+# [5.19.0](https://github.com/GetStream/stream-chat-swiftui/releases/tag/5.19.0)
+_December 20, 2026_
+
 ### ✅ Added
 - Add voice message transcription support [#1688](https://github.com/GetStream/stream-chat-swiftui/pull/1688)
 - Add scheduled messages UI components: schedule a message from the composer, and see, edit, reschedule, send or delete scheduled messages [#1690](https://github.com/GetStream/stream-chat-swiftui/pull/1690) [#1691](https://github.com/GetStream/stream-chat-swiftui/pull/1691) [#1692](https://github.com/GetStream/stream-chat-swiftui/pull/1692) [#1693](https://github.com/GetStream/stream-chat-swiftui/pull/1693) [#1694](https://github.com/GetStream/stream-chat-swiftui/pull/1694)
