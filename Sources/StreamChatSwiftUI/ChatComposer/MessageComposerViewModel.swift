@@ -1082,7 +1082,10 @@ import SwiftUI
             mentionedGroupIds: mentionedGroupIds,
             mentionedRoles: mentionedRoles
         ) { [weak self] error in
-            if error != nil {
+            if error is ClientError.MessageEditWindowExpired {
+                self?.showSnackBar(L10n.Message.Actions.Edit.windowExpired)
+                completion()
+            } else if error != nil {
                 self?.isSendingMessage = false
                 self?.errorShown = true
             } else {
