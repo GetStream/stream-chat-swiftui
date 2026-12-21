@@ -3,7 +3,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 # Upcoming
 
-### 🔄 Changed
+### ✅ Added
+- Show a snack bar when editing or deleting a message after the channel's edit or delete window [#1726](https://github.com/GetStream/stream-chat-swiftui/pull/1726)
+
+### 🎭 New Localizations
+- Add `message.actions.edit.window-expired` and `message.actions.delete.window-expired` keys [#1726](https://github.com/GetStream/stream-chat-swiftui/pull/1726)
 
 # [5.19.0](https://github.com/GetStream/stream-chat-swiftui/releases/tag/5.19.0)
 _December 20, 2026_
@@ -13,7 +17,6 @@ _December 20, 2026_
 - Add scheduled messages UI components: schedule a message from the composer, and see, edit, reschedule, send or delete scheduled messages [#1690](https://github.com/GetStream/stream-chat-swiftui/pull/1690) [#1691](https://github.com/GetStream/stream-chat-swiftui/pull/1691) [#1692](https://github.com/GetStream/stream-chat-swiftui/pull/1692) [#1693](https://github.com/GetStream/stream-chat-swiftui/pull/1693) [#1694](https://github.com/GetStream/stream-chat-swiftui/pull/1694)
 - Add played receipts for voice messages, audio files and videos, in channel types with the played mark enabled [#1697](https://github.com/GetStream/stream-chat-swiftui/pull/1697)
 - Add unified search: search users, channels and messages from one field [#1717](https://github.com/GetStream/stream-chat-swiftui/pull/1717)
-- Show a snack bar when editing or deleting a message after the channel's edit or delete window [#1726](https://github.com/GetStream/stream-chat-swiftui/pull/1726)
 
 ### 🐞 Fixed
 - Fix the keyboard covering the composer after returning from channel info [#1706](https://github.com/GetStream/stream-chat-swiftui/pull/1706)
@@ -27,7 +30,6 @@ _December 20, 2026_
 - Add `message.voice-recording.transcript.*` keys [#1688](https://github.com/GetStream/stream-chat-swiftui/pull/1688)
 - Add `message.played-receipt.*`, `message.accessibility.status-played` and `message.accessibility.status-played-by` keys [#1697](https://github.com/GetStream/stream-chat-swiftui/pull/1697)
 - Add `unified-search.*` keys [#1717](https://github.com/GetStream/stream-chat-swiftui/pull/1717)
-- Add `message.actions.edit.window-expired` and `message.actions.delete.window-expired` keys [#1726](https://github.com/GetStream/stream-chat-swiftui/pull/1726)
 
 Add localizable keys for scheduled messages:
 - `chat-info.scheduled-messages.title`
