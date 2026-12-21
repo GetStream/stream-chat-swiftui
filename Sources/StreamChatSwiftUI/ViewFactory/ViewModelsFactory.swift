@@ -137,4 +137,18 @@ import SwiftUI
             parentMessageId: parentMessageId
         )
     }
+
+    /// Creates the `UnifiedSearchViewModel`.
+    ///
+    /// - Parameters:
+    ///    - controller: The controller searching users, channels and messages. One is created from the chat client
+    ///    when `nil`.
+    ///    - config: The configuration of the search. The one of `Utils` is used when `nil`.
+    /// - Returns: `UnifiedSearchViewModel`.
+    public static func makeUnifiedSearchViewModel(
+        controller: ChatUnifiedSearchController? = nil,
+        config: UnifiedSearchConfig? = nil
+    ) -> UnifiedSearchViewModel {
+        UnifiedSearchViewModel(controller: controller, config: config)
+    }
 }

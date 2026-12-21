@@ -64,6 +64,10 @@ import UIKit
             if newValue != nil {
                 shouldPreselectChannel = false
             }
+            // A channel or a message opened from the search goes away with its channel. A user is shown without one.
+            if let unifiedSearchDestination, newValue != nil || !unifiedSearchDestination.isUser {
+                self.unifiedSearchDestination = nil
+            }
             if selectedChannel != nil && newValue == nil {
                 // pop happened, apply the queued changes.
                 if skippedChannelUpdates {
@@ -147,6 +151,8 @@ import UIKit
     @Published public var loadingSearchResults = false
     @Published public var searchResults = [ChannelSelectionInfo]()
     @Published var hideTabBar = false
+    // What the unified search opened in the detail column of the split view.
+    @Published var unifiedSearchDestination: UnifiedSearchDestination?
     @Published public var searchText = "" {
         didSet {
             if searchText != oldValue {
@@ -158,6 +164,8 @@ import UIKit
     public var isSearching: Bool {
         !searchText.isEmpty
     }
+
+    @Published var isUnifiedSearchPresented = false
     
     /// Creates a view model for the `ChatChannelListView`.
     ///
@@ -248,6 +256,7 @@ import UIKit
         if isSearching {
             searchText = ""
         }
+        isUnifiedSearchPresented = false
         
         if selectedChannel != nil {
             selectedChannel = nil
@@ -714,6 +723,11 @@ public final class ChannelListSearchType: Equatable, Sendable {
 
     public static let channels = ChannelListSearchType(type: "channels")
     public static let messages = ChannelListSearchType(type: "messages")
+    /// Searches the sections of `UnifiedSearchConfig.sections` at once: channels and messages by default, and people
+    /// when `.users` is included.
+    ///
+    /// The results are shown grouped in sections, like in `UnifiedSearchView`.
+    public static let unified = ChannelListSearchType(type: "unified")
     
     public static func == (lhs: ChannelListSearchType, rhs: ChannelListSearchType) -> Bool {
         lhs.type == rhs.type

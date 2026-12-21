@@ -13,10 +13,7 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View, KeyboardRead
     @Injected(\.colors) private var colors
     @Injected(\.tokens) private var tokens
 
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-
     @StateObject private var viewModel: ScheduledMessageListViewModel
-    // A tab bar hidden through `isHidden`, like the channel list does, keeps its bottom safe area.
     @State private var hiddenTabBarBottomInset: CGFloat = 0
     @State private var keyboardShown = false
 
@@ -76,14 +73,8 @@ public struct ScheduledMessageListView<Factory: ViewFactory>: View, KeyboardRead
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.bottom, keyboardShown ? 0 : hiddenTabBarBottomInset)
-            .ignoresSafeArea(.container, edges: hiddenTabBarBottomInset > 0 ? .bottom : [])
+            .modifier(HiddenTabBarBottomInsetModifier(bottomInset: $hiddenTabBarBottomInset))
             .background(Color(colors.backgroundCoreApp).ignoresSafeArea(edges: .bottom))
-            .background(
-                TabBarAccessor { tabBar in
-                    guard horizontalSizeClass != .regular, tabBar.isHidden else { return }
-                    hiddenTabBarBottomInset = tabBar.window?.safeAreaInsets.bottom ?? 0
-                }
-            )
             .onReceive(keyboardWillChangePublisher) { keyboardShown = $0 }
             .modifier(
                 viewFactory.makeScheduledMessageListHeaderViewModifier(

@@ -3,14 +3,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 # Upcoming
 
+### 🔄 Changed
+
+# [5.19.0](https://github.com/GetStream/stream-chat-swiftui/releases/tag/5.19.0)
+_December 20, 2026_
+
 ### ✅ Added
 - Add voice message transcription support [#1688](https://github.com/GetStream/stream-chat-swiftui/pull/1688)
 - Add scheduled messages UI components: schedule a message from the composer, and see, edit, reschedule, send or delete scheduled messages [#1690](https://github.com/GetStream/stream-chat-swiftui/pull/1690) [#1691](https://github.com/GetStream/stream-chat-swiftui/pull/1691) [#1692](https://github.com/GetStream/stream-chat-swiftui/pull/1692) [#1693](https://github.com/GetStream/stream-chat-swiftui/pull/1693) [#1694](https://github.com/GetStream/stream-chat-swiftui/pull/1694)
 - Add played receipts for voice messages, audio files and videos, in channel types with the played mark enabled [#1697](https://github.com/GetStream/stream-chat-swiftui/pull/1697)
+- Add unified search: search users, channels and messages from one field [#1717](https://github.com/GetStream/stream-chat-swiftui/pull/1717)
 
 ### 🐞 Fixed
 - Fix the keyboard covering the composer after returning from channel info [#1706](https://github.com/GetStream/stream-chat-swiftui/pull/1706)
 - Fix editing a direct-message channel without a name saving the generated title as its name [#1712](https://github.com/GetStream/stream-chat-swiftui/pull/1712)
+- Fix the snack bar hiding before there is time to read it or reach its button: it now stays 5 seconds by default, or 8 seconds with a button [#1717](https://github.com/GetStream/stream-chat-swiftui/pull/1717)
 
 ### ⚡ Performance
 - Reduce the memory and CPU use of GIF playback by replacing SwiftyGif with the Stream GIF renderer [#1708](https://github.com/GetStream/stream-chat-swiftui/pull/1708)
@@ -21,6 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### 🎭 New Localizations
 - Add `message.voice-recording.transcript.*` keys [#1688](https://github.com/GetStream/stream-chat-swiftui/pull/1688)
 - Add `message.played-receipt.*`, `message.accessibility.status-played` and `message.accessibility.status-played-by` keys [#1697](https://github.com/GetStream/stream-chat-swiftui/pull/1697)
+- Add `unified-search.*` keys [#1717](https://github.com/GetStream/stream-chat-swiftui/pull/1717)
 
 Add localizable keys for scheduled messages:
 - `chat-info.scheduled-messages.title`

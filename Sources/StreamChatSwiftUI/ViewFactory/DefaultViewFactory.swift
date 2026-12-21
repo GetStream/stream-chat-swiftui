@@ -1177,6 +1177,55 @@ extension ViewFactory {
         ScheduledMessageListLoadingView()
     }
 
+    // MARK: - Unified Search
+
+    public func makeChannelListUnifiedSearchView(options: ChannelListUnifiedSearchViewOptions) -> some View {
+        UnifiedSearchResultsView(
+            factory: self,
+            searchText: options.searchText,
+            onChannelSelected: options.onChannelSelected,
+            onUserSelected: options.onUserSelected,
+            onChannelWillBePushed: options.onChannelWillBePushed,
+            onPushedViewChange: options.onPushedViewChange
+        )
+    }
+
+    public func makeUnifiedSearchContentView(options: UnifiedSearchContentViewOptions) -> some View {
+        UnifiedSearchContentView(factory: self, options: options)
+            .modifier(
+                UnifiedSearchContainerViewModifier(
+                    options: UnifiedSearchContainerModifierOptions(viewModel: options.viewModel)
+                )
+            )
+    }
+
+    public func makeUnifiedSearchSection(options: UnifiedSearchSectionOptions) -> some View {
+        UnifiedSearchSectionView(factory: self, options: options)
+    }
+
+    public func makeUnifiedSearchEntityResultsView(options: UnifiedSearchEntityResultsViewOptions) -> some View {
+        UnifiedSearchEntityResultsView(
+            factory: self,
+            viewModel: options.viewModel,
+            entity: options.entity,
+            onChannelSelected: options.onChannelSelected,
+            onUserSelected: options.onUserSelected,
+            onChannelWillBePushed: options.onChannelWillBePushed
+        )
+        .modifier(
+            UnifiedSearchContainerViewModifier(
+                options: UnifiedSearchContainerModifierOptions(
+                    viewModel: options.viewModel,
+                    adjustsForHiddenTabBar: true
+                )
+            )
+        )
+    }
+
+    public func makeUnifiedSearchDestination(options: UnifiedSearchDestinationOptions) -> some View {
+        UnifiedSearchDestinationView(factory: self, options: options)
+    }
+
     // MARK: - Deprecated
 
     @available(*, deprecated, message: "Override `makeMediaViewer(options:)` for a custom full-screen video player, or `makeMediaViewerToolbarModifier`/`makeMediaViewerFooterView` to customize just the toolbar/bottom bar. Will be removed in a future major release.")

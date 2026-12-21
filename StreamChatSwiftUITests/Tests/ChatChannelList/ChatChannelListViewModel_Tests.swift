@@ -516,6 +516,23 @@ import XCTest
         XCTAssertNil(viewModel.channelSearchController, "Channel search controller should be cleared when search ends")
     }
     
+    func test_openChannel_whenUnifiedSearchIsPresented_shouldDismissIt() {
+        // Given
+        let existingChannel = ChatChannel.mockDMChannel()
+        let viewModel = ChatChannelListViewModel(
+            channelListController: makeChannelListController(channels: [existingChannel]),
+            selectedChannelId: nil,
+            searchType: .unified
+        )
+        viewModel.isUnifiedSearchPresented = true
+
+        // When
+        viewModel.openChannel(with: existingChannel.cid)
+
+        // Then
+        XCTAssertFalse(viewModel.isUnifiedSearchPresented)
+    }
+
     func test_openChannel_whenSelectedChannelIsSet_shouldClearSelectedChannel() {
         // Given
         let existingChannel = ChatChannel.mockDMChannel()
@@ -614,6 +631,64 @@ import XCTest
         notifyChannelDismiss()
 
         XCTAssertEqual(viewModel.selectedChannel?.channel.cid, otherChannel.cid)
+    }
+
+    func test_selectingAChannel_whenAUnifiedSearchUserIsShown_thenClearsTheUser() {
+        let channel = ChatChannel.mockDMChannel()
+        let controller = makeChannelListController(channels: [channel])
+        let viewModel = ChatChannelListViewModel(channelListController: controller)
+        viewModel.setSplitViewActive(true)
+        viewModel.unifiedSearchDestination = .user(
+            UnifiedSearchUserDestinationOptions(user: .mock(id: .unique), channelController: nil, isInSplitView: true)
+        )
+
+        viewModel.selectedChannel = channel.channelSelectionInfo
+
+        XCTAssertNil(viewModel.unifiedSearchDestination)
+    }
+
+    func test_clearingTheSelectedChannel_keepsTheUnifiedSearchUser() {
+        let channel = ChatChannel.mockDMChannel()
+        let controller = makeChannelListController(channels: [channel])
+        let viewModel = ChatChannelListViewModel(channelListController: controller)
+        viewModel.setSplitViewActive(true)
+        viewModel.selectedChannel = channel.channelSelectionInfo
+        viewModel.selectedChannel = nil
+        viewModel.unifiedSearchDestination = .user(
+            UnifiedSearchUserDestinationOptions(user: .mock(id: "leia"), channelController: nil, isInSplitView: true)
+        )
+
+        viewModel.selectedChannel = nil
+
+        XCTAssertEqual(viewModel.unifiedSearchDestination?.id, "user-leia")
+    }
+
+    func test_clearingTheSelectedChannel_clearsTheUnifiedSearchChannel() {
+        let channel = ChatChannel.mockDMChannel()
+        let controller = makeChannelListController(channels: [channel])
+        let viewModel = ChatChannelListViewModel(channelListController: controller)
+        viewModel.setSplitViewActive(true)
+        viewModel.selectedChannel = channel.channelSelectionInfo
+        viewModel.unifiedSearchDestination = UnifiedSearchDestination(channel.channelSelectionInfo, isInSplitView: true)
+
+        viewModel.selectedChannel = nil
+
+        XCTAssertNil(viewModel.unifiedSearchDestination)
+    }
+
+    func test_selectingAnotherChannel_whenAUnifiedSearchMessageIsShown_thenClearsTheMessage() {
+        let channel = ChatChannel.mockDMChannel()
+        let otherChannel = ChatChannel.mockDMChannel()
+        let controller = makeChannelListController(channels: [channel, otherChannel])
+        let viewModel = ChatChannelListViewModel(channelListController: controller)
+        viewModel.setSplitViewActive(true)
+        let selectionInfo = ChannelSelectionInfo(channel: channel, message: .mock(), searchType: .messages)
+        viewModel.selectedChannel = selectionInfo
+        viewModel.unifiedSearchDestination = UnifiedSearchDestination(selectionInfo, isInSplitView: true)
+
+        viewModel.selectedChannel = otherChannel.channelSelectionInfo
+
+        XCTAssertNil(viewModel.unifiedSearchDestination)
     }
 
     func test_channelDismissed_whenStackedNavigation_thenClearsSelection() {

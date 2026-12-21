@@ -204,6 +204,16 @@ Button(action: onRemove) { icon }
 - When the condition decides a whole group of modifiers, move it into a `ViewModifier` (or the options of a view factory modifier) that is always applied and handles the "off" case through its values.
 - Use an `if`/`else` in the view body only when the branches really are different views.
 
+Component & ViewFactory design
+
+- Keep `ViewFactory` methods minimal: aim for at most ~3 coarse slots per feature (for example content, section/row, destination). Every `associatedtype` on `ViewFactory` multiplies generic specializations, build time, and binary size.
+- Do not add factory methods for titles, isolated states (empty/loading/error), or minor sub-elements. Instead, expose the default views as `public` and composable (via `@ViewBuilder` slots or init parameters) so apps can wrap or partially override them without reimplementing the feature.
+- Pass every `ViewFactory` slot's inputs through a single `public final class …Options` type under `Sources/StreamChatSwiftUI/ViewFactory/Options/`. Conform to `Sendable` when all stored properties are `Sendable`, and keep internal plumbing (`Binding`, internal navigation closures) `internal`.
+- Model growable state or kind types as a `public struct` with `rawValue` and `static let` constants rather than a `public enum`, so future cases are non-breaking.
+- Keep layout constants `private` on the view that owns them rather than creating `…Metrics` enum namespaces or exposing non-config tuning values.
+- Reuse existing SDK helpers and views before writing new ones, and verify every SwiftUI API against the `.iOS(.v14)` deployment floor in `Package.swift`.
+- For new features or major component customization work, read `.cursor/skills/customizable-component/SKILL.md` before designing the public API.
+
 Testing policy
 
 - Add/extend tests in `StreamChatSwiftUITests/Tests/` (mirrors the source directory structure)
@@ -211,6 +221,7 @@ Testing policy
 - Prefer using `AssertSnapshot` from `StreamSwiftTestHelpers` instead of using the SnapshotTesting framework directly.
 - Run and record snapshot tests on the **iPhone 17 Pro (iOS 26.5)** simulator to match CI (`IOS_SIMULATOR_DEVICE` in `.github/workflows/smoke-checks.yml`). Other devices or OS versions render differently (e.g. the system search bar) and fail against the reference images.
 - Avoid using `AssertAsync`; use `XCTestExpectation` directly whenever possible.
+- Reuse existing call-recording properties on mocks instead of introducing ad-hoc counter actors, and wait for initial render before asserting state-guarded view transitions.
 
 ### E2E tests & runtime UI debugging (mock server)
 

@@ -50,4 +50,16 @@ final class SnackBarView_Tests: StreamChatTestCase {
 
         AssertSnapshot(view)
     }
+
+    func test_duration_isFiveSecondsByDefault() {
+        XCTAssertEqual(SnackBarView(text: "Muted Elena Barros").duration, 5)
+    }
+
+    func test_duration_isLongerWithAnAction() {
+        XCTAssertEqual(SnackBarView(text: "Error loading more", action: .init(title: "Try again") {}).duration, 8)
+    }
+
+    func test_duration_isTheOneGiven() {
+        XCTAssertEqual(SnackBarView(text: "Error loading more", duration: 2, action: .init(title: "Try again") {}).duration, 2)
+    }
 }

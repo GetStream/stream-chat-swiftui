@@ -8,6 +8,10 @@ import SwiftUI
 ///
 /// The snack bar automatically triggers `onDismiss` after `duration` seconds, or after at least 5 seconds while
 /// VoiceOver is running. Tapping the action also triggers it.
+///
+/// Without a `duration`, it stays 5 seconds, or 8 seconds when it has an action, which gives time to read it and reach the button.
+/// With an infinite `duration`, it stays until it is dismissed by its action or by its presenter, such as one with a spinner
+/// shown while something is in progress.
 public struct SnackBarView: View {
     @Injected(\.colors) private var colors
     @Injected(\.fonts) private var fonts
@@ -28,14 +32,14 @@ public struct SnackBarView: View {
         text: String,
         icon: UIImage? = nil,
         showsSpinner: Bool = false,
-        duration: TimeInterval = 3,
+        duration: TimeInterval? = nil,
         onDismiss: (() -> Void)? = nil,
         action: SnackBarAction? = nil
     ) {
         self.text = text
         self.icon = icon
         self.showsSpinner = showsSpinner
-        self.duration = duration
+        self.duration = duration ?? (action == nil ? 5 : 8)
         self.onDismiss = onDismiss
         self.action = action
     }
@@ -65,6 +69,7 @@ public struct SnackBarView: View {
                 } label: {
                     Text(action.title)
                         .font(fonts.bodyBold)
+                        .fixedSize()
                         .padding(.horizontal, tokens.buttonPaddingXWithLabelSm)
                         .frame(minHeight: tokens.buttonVisualHeightSm)
                         .overlay(Capsule().strokeBorder(Color(colors.borderCoreOnInverse), lineWidth: 1))
@@ -75,6 +80,7 @@ public struct SnackBarView: View {
                 .padding(.trailing, -tokens.spacingXs)
             }
         }
+        .frame(minHeight: tokens.buttonHitTargetMinHeight)
         .padding(.horizontal, tokens.spacingMd)
         .foregroundColor(Color(colors.textOnInverse))
         .background(Color(colors.backgroundCoreInverse))
@@ -86,6 +92,7 @@ public struct SnackBarView: View {
             y: tokens.lightElevation3.y
         )
         .compatibility.task(id: text) { @MainActor in
+            guard duration.isFinite else { return }
             // Reading the text and reaching the action with VoiceOver takes longer than a glance and a tap.
             let visibleDuration = UIAccessibility.isVoiceOverRunning ? max(duration, 5) : duration
             try? await Task.sleep(nanoseconds: UInt64(visibleDuration * 1_000_000_000))
@@ -119,6 +126,7 @@ extension View {
     /// Presents a floating snack bar above this view.
     ///
     /// The snack bar auto-dismisses after `duration` seconds.
+    /// Without a `duration`, it stays 5 seconds, or 8 seconds when it has an action. With an infinite one, it stays until `text` is `nil`.
     /// - Parameters:
     ///   - text: A binding to the text. Set to a non-nil value to show;
     ///     the modifier resets it to `nil` when the snack bar dismisses.
@@ -131,7 +139,7 @@ extension View {
         text: Binding<String?>,
         icon: UIImage? = nil,
         showsSpinner: Bool = false,
-        duration: TimeInterval = 3,
+        duration: TimeInterval? = nil,
         action: SnackBarAction? = nil,
         bottomOffset: CGFloat = 0
     ) -> some View {
