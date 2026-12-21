@@ -169,7 +169,7 @@ import XCTest
         let view = OverlayHostView {
             ReactionsOverlayView(
                 factory: DefaultViewFactory.shared,
-                channel: .mockDMChannel(ownCapabilities: [.sendMessage, .uploadFile, .pinMessage, .readEvents]),
+                channel: .mockDMChannel(ownCapabilities: [.sendMessage, .uploadFile, .pinMessage, .markRead]),
                 currentSnapshot: self.overlayImage,
                 messageDisplayInfo: messageDisplayInfo,
                 onBackgroundTap: {},
@@ -246,7 +246,7 @@ import XCTest
             isFirst: true
         )
         let channel = ChatChannel.mockDMChannel(
-            ownCapabilities: [.sendMessage, .uploadFile, .pinMessage, .updateOwnMessage, .deleteOwnMessage, .readEvents]
+            ownCapabilities: [.sendMessage, .uploadFile, .pinMessage, .updateOwnMessage, .deleteOwnMessage, .markRead]
         )
         let view = OverlayHostView {
             ReactionsOverlayView(
@@ -398,7 +398,7 @@ import XCTest
         let channel = ChatChannel.mock(
             cid: .unique,
             config: config,
-            ownCapabilities: [.sendMessage, .uploadFile, .readEvents],
+            ownCapabilities: [.sendMessage, .uploadFile, .markRead],
             membership: .mock(id: "test", language: .portuguese)
         )
 
