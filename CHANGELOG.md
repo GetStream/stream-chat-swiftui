@@ -4,6 +4,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 # Upcoming
 
 ### 🔄 Changed
+- Show the Mark Unread action only with the `mark-read` capability [#1724](https://github.com/GetStream/stream-chat-swiftui/pull/1724)
 
 # [5.19.0](https://github.com/GetStream/stream-chat-swiftui/releases/tag/5.19.0)
 _December 20, 2026_
@@ -21,9 +22,6 @@ _December 20, 2026_
 
 ### ⚡ Performance
 - Reduce the memory and CPU use of GIF playback by replacing SwiftyGif with the Stream GIF renderer [#1708](https://github.com/GetStream/stream-chat-swiftui/pull/1708)
-
-### 🔄 Changed
-- Show the Mark Unread action only with the `mark-read` capability [#1724](https://github.com/GetStream/stream-chat-swiftui/pull/1724)
 
 ### 🎭 New Localizations
 - Add `message.voice-recording.transcript.*` keys [#1688](https://github.com/GetStream/stream-chat-swiftui/pull/1688)
