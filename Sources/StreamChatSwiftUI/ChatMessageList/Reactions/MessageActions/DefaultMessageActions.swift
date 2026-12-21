@@ -114,7 +114,7 @@ public extension MessageAction {
             messageActions.append(copyAction)
         }
 
-        if message.isRootOfThread && isInsideThreadView {
+        if message.isRootOfThread && isInsideThreadView && channel.canMarkRead {
             let markThreadUnreadAction = markThreadAsUnreadAction(
                 messageController: messageController,
                 message: message,
@@ -122,7 +122,7 @@ public extension MessageAction {
                 onError: onError
             )
             messageActions.append(markThreadUnreadAction)
-        } else if !message.isSentByCurrentUser && channel.canReceiveReadEvents {
+        } else if !message.isSentByCurrentUser && channel.canMarkRead {
             if !message.isPartOfThread || message.showReplyInChannel {
                 let markUnreadAction = markAsUnreadAction(
                     for: message,

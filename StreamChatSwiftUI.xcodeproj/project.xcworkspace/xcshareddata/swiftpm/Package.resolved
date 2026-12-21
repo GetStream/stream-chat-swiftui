@@ -25,7 +25,7 @@
       "location" : "https://github.com/GetStream/stream-chat-swift.git",
       "state" : {
         "branch" : "add/message-edit-delete-windows",
-        "revision" : "0034929d1dc949138df364325ed40c2273556c16"
+        "revision" : "e78f97dc331cf008557c0caaab817ca0129f759e"
       }
     },
     {
