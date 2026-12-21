@@ -1562,8 +1562,8 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/GetStream/stream-chat-swift.git";
 			requirement = {
-				branch = "add-mark-read-capability";
-				kind = branch;
+				kind = revision;
+				revision = 4e65a673e0186479a859fbf5f9105620c3678187;
 			};
 		};
 		E3A1C01A282BAC66002D1E26 /* XCRemoteSwiftPackageReference "sentry-cocoa" */ = {

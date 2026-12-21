@@ -16,7 +16,7 @@ let package = Package(
         )
     ],
     dependencies: [
-        .package(url: "https://github.com/GetStream/stream-chat-swift.git", branch: "add-mark-read-capability")
+        .package(url: "https://github.com/GetStream/stream-chat-swift.git", revision: "4e65a673e0186479a859fbf5f9105620c3678187")
     ],
     targets: [
         .target(
