@@ -1238,6 +1238,65 @@ import XCTest
         // Then
         XCTAssertEqual(0, channelController.markReadCallCount)
     }
+
+    func test_chatChannelVM_sendReadEventIfNeeded_whenSoftUnreadAndReadTimestampIsMoreRecent_callsMarkRead() {
+        let message = ChatMessage.mock()
+        let channelController = makeChannelController(messages: [message])
+        channelController.channel_mock = .mock(
+            cid: .unique,
+            unreadCount: .noUnread,
+            softUnread: true,
+            reads: [.mock(
+                lastReadAt: .distantFuture,
+                lastReadMessageId: .unique,
+                unreadMessagesCount: 0,
+                softUnread: true,
+                user: .mock(id: chatClient.currentUserId ?? "")
+            )]
+        )
+        channelController.hasLoadedAllNextMessages_mock = true
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+        viewModel.currentUserMarkedMessageUnread = false
+        viewModel.throttler = Throttler_Mock(interval: 0)
+
+        viewModel.handleMessageAppear(index: 0, scrollDirection: .down)
+
+        XCTAssertEqual(1, channelController.markReadCallCount)
+    }
+
+    func test_chatChannelVM_onViewAppear_whenEmptyChannelIsSoftUnread_callsMarkRead() {
+        let channelController = makeChannelController(messages: [])
+        channelController.messages_mock = []
+        channelController.channel_mock = .mock(
+            cid: .unique,
+            unreadCount: .noUnread,
+            softUnread: true
+        )
+        channelController.hasLoadedAllNextMessages_mock = true
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+        viewModel.throttler = Throttler_Mock(interval: 0)
+
+        viewModel.onViewAppear()
+
+        XCTAssertEqual(1, channelController.markReadCallCount)
+    }
+
+    func test_chatChannelVM_onViewAppear_whenEmptyChannelIsNotSoftUnread_doesNotCallMarkRead() {
+        let channelController = makeChannelController(messages: [])
+        channelController.messages_mock = []
+        channelController.channel_mock = .mock(
+            cid: .unique,
+            unreadCount: .noUnread,
+            softUnread: false
+        )
+        channelController.hasLoadedAllNextMessages_mock = true
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+        viewModel.throttler = Throttler_Mock(interval: 0)
+
+        viewModel.onViewAppear()
+
+        XCTAssertEqual(0, channelController.markReadCallCount)
+    }
     
     func test_chatChannelVM_sendReadEventIfNeeded_whenChannelIsNil() {
         // Given

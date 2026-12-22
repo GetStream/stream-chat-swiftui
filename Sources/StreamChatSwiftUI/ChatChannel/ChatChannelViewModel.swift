@@ -34,6 +34,7 @@ import SwiftUI
     }
 
     private var isActive = true
+    private var hasAppeared = false
     private var readsString = ""
     /// Whether the channel can currently be marked as read (user has seen first unread / is caught up).
     @Published public private(set) var canMarkRead = false
@@ -314,9 +315,12 @@ import SwiftUI
     
     @objc
     private func applicationWillEnterForeground() {
-        guard let first = messages.first else { return }
-        if canMarkRead {
-            sendReadEventIfNeeded(for: first)
+        if let first = messages.first {
+            if canMarkRead {
+                sendReadEventIfNeeded(for: first)
+            }
+        } else {
+            markEmptySoftUnreadChannelReadIfNeeded()
         }
         if shouldMarkThreadRead {
             sendThreadReadEvent()
@@ -610,10 +614,12 @@ import SwiftUI
     
     @objc public func onViewAppear() {
         utils.originalTranslationsStore.clear()
+        hasAppeared = true
         setActive()
         messages = channelDataSource.messages
         firstUnreadMessageId = channelDataSource.firstUnreadMessageId
         checkNameChange()
+        markEmptySoftUnreadChannelReadIfNeeded()
     }
     
     @objc public func onViewDissappear() {
@@ -708,7 +714,7 @@ import SwiftUI
         if currentUserMarkedMessageUnread {
             return
         }
-        if let read = channel.read(for: currentUserId), read.lastReadAt > message.createdAt {
+        if !channel.softUnread, let read = channel.read(for: currentUserId), read.lastReadAt > message.createdAt {
             return
         }
         if message.isLocalOnly {
@@ -718,6 +724,20 @@ import SwiftUI
         // First request runs immediately via Throttler; later calls within the
         // interval are coalesced. We keep `firstUnreadMessageId` set which keeps
         // showing the new messages header in the channel view.
+        throttler.execute { [weak self] in
+            self?.channelController.markRead()
+        }
+    }
+
+    private func markEmptySoftUnreadChannelReadIfNeeded() {
+        guard hasAppeared,
+              isActive,
+              messages.isEmpty,
+              channel?.softUnread == true,
+              shouldMarkChannelRead,
+              UIApplication.shared.applicationState == .active else {
+            return
+        }
         throttler.execute { [weak self] in
             self?.channelController.markRead()
         }
@@ -823,6 +843,8 @@ import SwiftUI
                 lastReadMessageId = channelController.lastReadMessageId
                 canMarkRead = false
             }
+        } else if channel.softUnread {
+            markEmptySoftUnreadChannelReadIfNeeded()
         }
     }
 
