@@ -10,6 +10,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### 🔄 Changed
 - Show the Mark Unread action only with the `mark-read` capability [#1724](https://github.com/GetStream/stream-chat-swiftui/pull/1724)
 
+### 🐞 Fixed
+- Size the channel actions sheet dynamically to fit its actions without clipping [#1730](https://github.com/GetStream/stream-chat-swiftui/pull/1730)
+
 ### 🎭 New Localizations
 - Add `message.actions.edit.window-expired` and `message.actions.delete.window-expired` keys [#1726](https://github.com/GetStream/stream-chat-swiftui/pull/1726)
 - Add `channel.item.accessibility.marked-as-unread`, `alert.actions.mark-as-unread`, and `alert.actions.mark-as-read` keys [#1730](https://github.com/GetStream/stream-chat-swiftui/pull/1730)

@@ -79,35 +79,22 @@ import XCTest
         )
 
         // Then
-        XCTAssert(view is ModifiedContent<MoreChannelActionsView<DefaultViewFactory>, PresentationDetentsModifier>)
+        XCTAssert(view is ModifiedContent<MoreChannelActionsView<DefaultViewFactory>, FittingSheetDetentModifier>)
     }
 
-    func test_viewFactory_makeMoreChannelActionsView_moreThanFiveActions_opensAsMedium() {
-        let viewFactory = DefaultViewFactory.shared
-        let channel: ChatChannel = .mockDMChannel()
-        streamChat?.utils.channelListConfig.supportedMoreChannelActions = { _ in
-            (0..<6).map { index in
-                ChannelAction(
-                    title: "Action \(index)",
-                    iconName: "info.circle",
-                    action: {},
-                    confirmationPopup: nil,
-                    isDestructive: false
-                )
-            }
-        }
+    @available(iOS 16.0, *)
+    func test_fittingSheetDetentConfiguration_resolvesDetentsForAllContentSizes() {
+        let unmeasured = FittingSheetDetentConfiguration.resolve(fittedHeight: 0, mediumHeight: 400)
+        XCTAssertEqual(unmeasured, .init(detents: [.medium, .large], initialDetent: .medium))
 
-        let view = viewFactory.makeMoreChannelActionsView(
-            options: MoreChannelActionsViewOptions(
-                channel: channel,
-                swipedChannelId: .constant(nil),
-                onDismiss: {},
-                onError: { _ in }
-            )
-        )
+        let belowMedium = FittingSheetDetentConfiguration.resolve(fittedHeight: 300, mediumHeight: 400)
+        XCTAssertEqual(belowMedium, .init(detents: [.height(300), .medium], initialDetent: .height(300)))
 
-        let modified = view as? ModifiedContent<MoreChannelActionsView<DefaultViewFactory>, PresentationDetentsModifier>
-        XCTAssertEqual(modified?.modifier.sheetSizes, [.medium, .large])
+        let betweenMediumAndLarge = FittingSheetDetentConfiguration.resolve(fittedHeight: 550, mediumHeight: 400)
+        XCTAssertEqual(betweenMediumAndLarge, .init(detents: [.height(550), .large], initialDetent: .height(550)))
+
+        let exceedsLarge = FittingSheetDetentConfiguration.resolve(fittedHeight: 900, mediumHeight: 400)
+        XCTAssertEqual(exceedsLarge, .init(detents: [.medium, .large], initialDetent: .large))
     }
     
     func test_viewFactory_makeSearchResultsView() {

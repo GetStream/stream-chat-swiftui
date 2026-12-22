@@ -507,7 +507,7 @@ struct PresentationDetentsModifier: ViewModifier {
     }
 }
 
-enum SheetSize: Equatable {
+enum SheetSize {
     case custom(CGFloat)
     case medium
     case large

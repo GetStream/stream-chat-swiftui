@@ -38,9 +38,6 @@ extension ViewFactory {
                 onError: options.onError
             )
         )
-        let sheetSizes: [SheetSize] = actions.count > 5
-            ? [.medium, .large]
-            : [.custom(actions.count > 3 ? 250 : 200), .medium]
         return MoreChannelActionsView(
             factory: self,
             channel: options.channel,
@@ -48,7 +45,7 @@ extension ViewFactory {
             swipedChannelId: options.swipedChannelId,
             onDismiss: options.onDismiss
         )
-        .modifier(PresentationDetentsModifier(sheetSizes: sheetSizes))
+        .modifier(FittingSheetDetentModifier())
     }
     
     public func makeChannelListItem(
