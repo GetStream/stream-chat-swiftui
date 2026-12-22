@@ -15,9 +15,43 @@ final class BadgeNotificationView_Tests: StreamChatTestCase {
 
         AssertSnapshot(view, variants: [.defaultLight, .defaultDark])
     }
+
+    func test_badgeNotification_dotVariations_snapshot() {
+        let view = BadgeNotificationDotVariationsView()
+            .applySize(CGSize(width: 300, height: 420))
+
+        AssertSnapshot(view, variants: [.defaultLight, .defaultDark])
+    }
 }
 
 // MARK: - Snapshot Helpers
+
+private struct BadgeNotificationDotVariationsView: View {
+    private let types = BadgeNotificationType.allCases
+    private let sizes = BadgeNotificationSize.allCases
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            ForEach(types, id: \.rawValue) { type in
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(type.rawValue)
+                        .font(.title3.weight(.semibold))
+
+                    HStack(spacing: 16) {
+                        ForEach(sizes, id: \.rawValue) { size in
+                            VStack(spacing: 4) {
+                                BadgeNotificationView(type: type, size: size)
+                                Text(size.rawValue)
+                                    .font(.caption)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .padding(24)
+    }
+}
 
 private struct BadgeNotificationVariationsView: View {
     private let types = BadgeNotificationType.allCases
