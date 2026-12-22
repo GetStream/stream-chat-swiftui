@@ -5,12 +5,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### ✅ Added
 - Show a snack bar when editing or deleting a message after the channel's edit or delete window [#1726](https://github.com/GetStream/stream-chat-swiftui/pull/1726)
+- Add soft unread support for displaying a dot indicator and marking channels unread or read from channel actions [#1730](https://github.com/GetStream/stream-chat-swiftui/pull/1730)
 
 ### 🔄 Changed
 - Show the Mark Unread action only with the `mark-read` capability [#1724](https://github.com/GetStream/stream-chat-swiftui/pull/1724)
 
 ### 🎭 New Localizations
 - Add `message.actions.edit.window-expired` and `message.actions.delete.window-expired` keys [#1726](https://github.com/GetStream/stream-chat-swiftui/pull/1726)
+- Add `channel.item.accessibility.marked-as-unread`, `alert.actions.mark-as-unread`, and `alert.actions.mark-as-read` keys [#1730](https://github.com/GetStream/stream-chat-swiftui/pull/1730)
 
 # [5.19.0](https://github.com/GetStream/stream-chat-swiftui/releases/tag/5.19.0)
 _December 20, 2026_
