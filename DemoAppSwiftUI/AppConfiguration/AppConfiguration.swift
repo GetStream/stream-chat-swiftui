@@ -14,6 +14,8 @@ final class AppConfiguration {
     var translationLanguage: TranslationLanguage?
     /// A flag indicating whether the channel pinning feature is enabled.
     var isChannelPinningFeatureEnabled = false
+    /// When enabled, whole-channel soft unread actions are shown in the channel actions sheet.
+    var isSoftUnreadEnabled = true
     /// Reactions display style in the message list (clustered vs segmented).
     var reactionsStyle: ReactionsStyle = .segmented
     /// Reactions placement relative to the message (top or bottom).
@@ -129,6 +131,14 @@ final class AppConfiguration {
                     .appendingPathComponent("io.getstream.StreamChat", isDirectory: true)
             }
         }
+    }
+
+    /// Builds the demo app's `ChannelListConfig` using current app configuration.
+    @MainActor static func makeChannelListConfig() -> ChannelListConfig {
+        ChannelListConfig(
+            supportedMoreChannelActions: DemoAppFactory.shared.supportedMoreChannelActions(options:),
+            isSoftUnreadEnabled: AppConfiguration.default.isSoftUnreadEnabled
+        )
     }
 
     /// Builds the demo app's `ComposerConfig` using current app configuration.
