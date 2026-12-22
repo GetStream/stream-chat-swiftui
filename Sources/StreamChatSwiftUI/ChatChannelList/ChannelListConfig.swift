@@ -11,12 +11,14 @@ import SwiftUI
         channelItemMutedStyle: ChannelItemMutedLayoutStyle = .bottomRightCorner,
         navigationBarDisplayMode: NavigationBarItem.TitleDisplayMode = .inline,
         showChannelListDividerOnLastItem: Bool = true,
-        supportedMoreChannelActions: @escaping @MainActor (SupportedMoreChannelActionsOptions) -> [ChannelAction] = ChannelAction.defaultActions(for:)
+        supportedMoreChannelActions: @escaping @MainActor (SupportedMoreChannelActionsOptions) -> [ChannelAction] = ChannelAction.defaultActions(for:),
+        isSoftUnreadEnabled: Bool = false
     ) {
         self.channelItemMutedStyle = channelItemMutedStyle
         self.navigationBarDisplayMode = navigationBarDisplayMode
         self.showChannelListDividerOnLastItem = showChannelListDividerOnLastItem
         self.supportedMoreChannelActions = supportedMoreChannelActions
+        self.isSoftUnreadEnabled = isSoftUnreadEnabled
     }
     
     /// A style for displaying the title of a navigation bar.
@@ -35,4 +37,8 @@ import SwiftUI
     /// - Parameter options: the options for getting supported channel actions.
     /// - Returns: list of `ChannelAction` items.
     public var supportedMoreChannelActions: @MainActor (SupportedMoreChannelActionsOptions) -> [ChannelAction]
+
+    /// A boolean indicating whether whole-channel soft unread actions
+    /// ("Mark as unread" / "Mark as read") are shown in the default channel actions sheet.
+    public var isSoftUnreadEnabled: Bool
 }

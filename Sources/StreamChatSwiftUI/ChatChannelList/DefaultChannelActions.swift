@@ -30,6 +30,11 @@ extension ChannelAction {
 
         actions.append(viewInfo(for: channel))
 
+        if InjectedValues[\.utils].channelListConfig.isSoftUnreadEnabled,
+           channel.ownCapabilities.contains(.markRead) {
+            actions.append(markReadUnreadAction(for: channel, chatClient: chatClient, onDismiss: onDismiss, onError: onError))
+        }
+
         if channel.ownCapabilities.contains(.muteChannel) {
             actions.append(muteAction(for: channel, chatClient: chatClient, onDismiss: onDismiss, onError: onError))
         }
@@ -64,6 +69,11 @@ extension ChannelAction {
 
         actions.append(viewInfo(for: channel))
 
+        if InjectedValues[\.utils].channelListConfig.isSoftUnreadEnabled,
+           channel.ownCapabilities.contains(.markRead) {
+            actions.append(markReadUnreadAction(for: channel, chatClient: chatClient, onDismiss: onDismiss, onError: onError))
+        }
+
         if channel.ownCapabilities.contains(.muteChannel) {
             actions.append(muteAction(for: channel, chatClient: chatClient, onDismiss: onDismiss, onError: onError))
         }
@@ -89,6 +99,39 @@ extension ChannelAction {
         )
         action.navigationDestination = AnyView(ChatChannelInfoView(channel: channel))
         return action
+    }
+
+    @MainActor private static func markReadUnreadAction(
+        for channel: ChatChannel,
+        chatClient: ChatClient,
+        onDismiss: @escaping @MainActor () -> Void,
+        onError: @escaping @MainActor (Error) -> Void
+    ) -> ChannelAction {
+        let isUnread = channel.isUnread
+
+        return ChannelAction(
+            title: isUnread ? L10n.Alert.Actions.markAsRead : L10n.Alert.Actions.markAsUnread,
+            iconName: isUnread ? "checkmark.square" : "app.badge",
+            action: {
+                let controller = chatClient.channelController(for: channel.cid)
+                if isUnread {
+                    controller.markRead { error in
+                        if let error { onError(error) } else { onDismiss() }
+                    }
+                } else {
+                    controller.markUnread { result in
+                        switch result {
+                        case .success:
+                            onDismiss()
+                        case let .failure(error):
+                            onError(error)
+                        }
+                    }
+                }
+            },
+            confirmationPopup: nil,
+            isDestructive: false
+        )
     }
 
     /// Single mute/unmute builder for both DM and group channels.
