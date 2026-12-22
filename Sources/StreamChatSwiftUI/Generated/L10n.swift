@@ -40,6 +40,10 @@ internal enum L10n {
       internal static var leaveGroupMessage: String { L10n.tr("Localizable", "alert.actions.leave-group-message") }
       /// Leave group
       internal static var leaveGroupTitle: String { L10n.tr("Localizable", "alert.actions.leave-group-title") }
+      /// Mark as read
+      internal static var markAsRead: String { L10n.tr("Localizable", "alert.actions.mark-as-read") }
+      /// Mark as unread
+      internal static var markAsUnread: String { L10n.tr("Localizable", "alert.actions.mark-as-unread") }
       /// Mute Channel
       internal static var muteChannel: String { L10n.tr("Localizable", "alert.actions.mute-channel") }
       /// Are you sure you want to mute this
@@ -187,6 +191,8 @@ internal enum L10n {
         internal static func lastMessageWithStatus(_ p1: Any, _ p2: Any, _ p3: Any, _ p4: Any) -> String {
           return L10n.tr("Localizable", "channel.item.accessibility.last-message-with-status", String(describing: p1), String(describing: p2), String(describing: p3), String(describing: p4))
         }
+        /// Marked as unread
+        internal static var markedAsUnread: String { L10n.tr("Localizable", "channel.item.accessibility.marked-as-unread") }
         /// Plural format key: "%#@members@"
         internal static func memberCount(_ p1: Int) -> String {
           return L10n.tr("Localizable", "channel.item.accessibility.member-count", p1)

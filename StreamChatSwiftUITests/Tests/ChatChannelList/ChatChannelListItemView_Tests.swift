@@ -952,6 +952,60 @@ import XCTest
         assertSnapshot(matching: view, as: .image(perceptualPrecision: precision))
     }
 
+    func test_channelListItem_softUnread() {
+        let message = ChatMessage.mock(
+            id: .unique,
+            cid: .unique,
+            text: "Hey, let's catch up later today",
+            author: .mock(id: "other", name: "Alice"),
+            createdAt: Date(timeIntervalSince1970: 100),
+            isSentByCurrentUser: false
+        )
+        let channel = ChatChannel.mock(
+            cid: .unique,
+            lastMessageAt: Date(timeIntervalSince1970: 100),
+            unreadCount: .noUnread,
+            softUnread: true,
+            latestMessages: [message]
+        )
+
+        let view = ChatChannelListItem(
+            channel: channel,
+            channelName: "Alice",
+            onItemTap: { _ in }
+        )
+        .frame(width: defaultScreenSize.width)
+
+        AssertSnapshot(view)
+    }
+
+    func test_channelListItem_softUnreadWithUnreadCount_showsNumericBadge() {
+        let message = ChatMessage.mock(
+            id: .unique,
+            cid: .unique,
+            text: "Hey, let's catch up later today",
+            author: .mock(id: "other", name: "Alice"),
+            createdAt: Date(timeIntervalSince1970: 100),
+            isSentByCurrentUser: false
+        )
+        let channel = ChatChannel.mock(
+            cid: .unique,
+            lastMessageAt: Date(timeIntervalSince1970: 100),
+            unreadCount: .mock(messages: 3),
+            softUnread: true,
+            latestMessages: [message]
+        )
+
+        let view = ChatChannelListItem(
+            channel: channel,
+            channelName: "Alice",
+            onItemTap: { _ in }
+        )
+        .frame(width: defaultScreenSize.width)
+
+        AssertSnapshot(view)
+    }
+
     // MARK: - private
 
     private func mockVoiceRecordingMessage(text: String, isSentByCurrentUser: Bool) throws -> ChatMessage {

@@ -21,6 +21,7 @@
 "channel.item.accessibility.direct-message" = "direct message";
 "channel.item.accessibility.group-chat" = "group chat";
 "channel.item.accessibility.muted" = "Muted";
+"channel.item.accessibility.marked-as-unread" = "Marked as unread";
 "channel.item.accessibility.you" = "you";
 "channel.item.accessibility.sent" = "sent";
 "channel.item.accessibility.sent-and-read" = "sent and read";
@@ -149,6 +150,8 @@
 "alert.actions.leave-group-message" = "Are you sure you want to leave this group?";
 "alert.actions.leave-group-button" = "Leave";
 "alert.actions.view-info-title" = "View info";
+"alert.actions.mark-as-unread" = "Mark as unread";
+"alert.actions.mark-as-read" = "Mark as read";
 "alert.actions.mute-user" = "Mute User";
 "alert.actions.unmute-user" = "Unmute User";
 "alert.actions.mute-channel" = "Mute Channel";

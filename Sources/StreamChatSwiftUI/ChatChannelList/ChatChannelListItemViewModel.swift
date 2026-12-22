@@ -45,9 +45,15 @@ import SwiftUI
         channel.unreadCount.messages
     }
 
+    /// A boolean value indicating whether the channel is marked as unread
+    /// without a numeric unread count.
+    public var isSoftUnread: Bool {
+        channel.softUnread
+    }
+
     /// A boolean value indicating whether the channel has any unread content.
     public var hasUnread: Bool {
-        channel.unreadCount != .noUnread
+        channel.isUnread
     }
 
     /// A boolean value indicating whether the muted icon should be rendered
@@ -200,8 +206,12 @@ import SwiftUI
             sentences.append(L10n.Channel.Item.Accessibility.muted)
         }
 
-        if hasUnread, unreadCount > 0 {
-            sentences.append(unreadText)
+        if hasUnread {
+            if unreadCount > 0 {
+                sentences.append(unreadText)
+            } else if isSoftUnread {
+                sentences.append(L10n.Channel.Item.Accessibility.markedAsUnread)
+            }
         }
 
         sentences.append(contentsOf: previewAccessibilitySentences)
