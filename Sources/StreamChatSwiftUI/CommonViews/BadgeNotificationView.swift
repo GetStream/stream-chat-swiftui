@@ -21,8 +21,6 @@ public struct BadgeNotificationView: View {
     @Injected(\.fonts) private var fonts
     @Injected(\.tokens) private var tokens
 
-    @ScaledMetric(relativeTo: .footnote) private var badgeScale: CGFloat = 1
-
     let count: Int?
     var type: BadgeNotificationType
     var size: BadgeNotificationSize
@@ -51,7 +49,6 @@ public struct BadgeNotificationView: View {
 
     public var body: some View {
         if let count {
-            let scale = max(1, badgeScale)
             HStack(alignment: .center, spacing: tokens.spacingNone) {
                 Text("\(count)")
                     .lineLimit(1)
@@ -59,12 +56,13 @@ public struct BadgeNotificationView: View {
                     .foregroundColor(Color(foregroundColor))
                     .accessibilityIdentifier("BadgeNotificationView")
             }
-            .padding(.horizontal, tokens.spacingXxs * scale)
-            .padding(.vertical, scale > 1 ? tokens.spacingXxxs : tokens.spacingNone)
+            .padding(.horizontal, tokens.spacingXxs)
+            .padding(.vertical, tokens.spacingNone)
             .frame(
-                minWidth: sizeMetrics.width * scale,
-                idealWidth: sizeMetrics.width * scale,
-                minHeight: sizeMetrics.height * scale,
+                minWidth: sizeMetrics.width,
+                idealWidth: sizeMetrics.width,
+                minHeight: sizeMetrics.height,
+                maxHeight: sizeMetrics.height,
                 alignment: .center
             )
             .background(Color(backgroundColor))

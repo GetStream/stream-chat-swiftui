@@ -54,16 +54,10 @@ public struct MoreChannelActionsView<Factory: ViewFactory>: View {
             VStack(alignment: .leading, spacing: 0) {
                 channelHeader
                 actionsListView
+                Spacer()
             }
-            .padding(.bottom, tokens.spacingMd)
-            .reportSheetContentHeight()
         }
-        .compatibility.scrollBounceBehaviorBasedOnSize()
-        .background(
-            Color(colors.backgroundCoreElevation1)
-                .padding(.bottom, -bottomSafeArea)
-                .edgesIgnoringSafeArea(.all)
-        )
+        .background(colors.backgroundCoreElevation1.toColor.edgesIgnoringSafeArea(.all))
         .alert(isPresented: $viewModel.alertShown) {
             let title = viewModel.alertAction?.confirmationPopup?.title ?? ""
             let message = viewModel.alertAction?.confirmationPopup?.message ?? ""

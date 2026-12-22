@@ -79,7 +79,7 @@ import XCTest
         )
 
         // Then
-        XCTAssert(view is ModifiedContent<MoreChannelActionsView<DefaultViewFactory>, FittingSheetDetentModifier>)
+        XCTAssert(view is ModifiedContent<MoreChannelActionsView<DefaultViewFactory>, PresentationDetentsModifier>)
     }
     
     func test_viewFactory_makeSearchResultsView() {
