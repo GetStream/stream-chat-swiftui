@@ -49,6 +49,12 @@ struct RootView: View {
                         .badge(appState.unreadCount.threads)
                     scheduledListView()
                         .tabItem { Label("Scheduled", systemImage: "clock") }
+                    GroupedQAView(
+                        chatClient: appState.chatClient,
+                        groupUnreadCount: appState.unreadChannelCountsByGroup["current"] ?? 0
+                    )
+                    .tabItem { Label("Grouped", systemImage: "tray.full") }
+                    .badge(appState.unreadChannelCountsByGroup["current"] ?? 0)
                 }
                 .id(appState.contentIdentifier)
             }
@@ -94,6 +100,7 @@ struct RootView: View {
     
     @Published var userState: UserState = .launchAnimation
     @Published var unreadCount: UnreadCount = .noUnread
+    @Published var unreadChannelCountsByGroup: [String: Int] = [:]
 
     private(set) var channelListController: ChatChannelListController?
     private(set) var currentUserController: CurrentChatUserController?
@@ -149,6 +156,13 @@ struct RootView: View {
             UIApplication.shared.applicationIconBadgeNumber = totalUnreadBadge
         }
     }
+
+    func currentUserController(_ controller: CurrentChatUserController, didChangeCurrentUser: EntityChange<CurrentChatUser>) {
+        let updated = didChangeCurrentUser.item.unreadChannelCountsByGroup ?? [:]
+        if unreadChannelCountsByGroup != updated {
+            unreadChannelCountsByGroup = updated
+        }
+    }
 }
 
 enum UserState {
@@ -187,6 +201,175 @@ extension AppState {
                     .equal(.pinned, to: true)
                 ])
             )
+        }
+    }
+}
+
+@MainActor
+private final class GroupedQAViewModel: ObservableObject {
+    private let chatClient: ChatClient
+    private let currentList: AnyObject
+    private let allList: AnyObject
+    private let currentState: ChannelListState
+    private let allState: ChannelListState
+    private var cancellables: Set<AnyCancellable> = []
+    @Published var statusText = "Loading…"
+
+    var currentChannels: [ChatChannel] { currentState.channels }
+    var allChannels: [ChatChannel] { allState.channels }
+
+    init(chatClient: ChatClient) {
+        self.chatClient = chatClient
+        let current = chatClient.makeChannelList(with: "current")
+        let all = chatClient.makeChannelList(with: "all")
+        currentList = current
+        allList = all
+        currentState = current.state
+        allState = all.state
+
+        currentState.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+        allState.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+    }
+
+    func load() async {
+        do {
+            // Load "all" (limit 10) so Beta (Soft Unread) is cached & watched locally,
+            // then load filtered "current" (limit 1) so only Alpha (Read) is on page 1
+            // while Beta (Soft Unread) remains not-loaded in "current".
+            _ = try await chatClient.queryGroupedChannels(
+                with: GroupedChannelsQuery(
+                    groups: [.init(key: "all")],
+                    sort: [.init(key: .queryTimestamp)],
+                    limit: 10,
+                    watch: true
+                )
+            )
+            _ = try await chatClient.queryGroupedChannels(
+                with: GroupedChannelsQuery(
+                    groups: [
+                        .init(
+                            key: "current",
+                            filter: .greaterOrEqual(.queryTimestamp, than: .daysAgo(14))
+                        )
+                    ],
+                    sort: [.init(key: .queryTimestamp)],
+                    limit: 1,
+                    watch: true
+                )
+            )
+            statusText = "Filtered \"current\" loaded (limit: 1)"
+        } catch {
+            statusText = "Error: \(error.localizedDescription)"
+        }
+    }
+}
+
+private struct GroupedQAView: View {
+    @StateObject private var viewModel: GroupedQAViewModel
+    let groupUnreadCount: Int
+
+    init(chatClient: ChatClient, groupUnreadCount: Int) {
+        _viewModel = StateObject(wrappedValue: GroupedQAViewModel(chatClient: chatClient))
+        self.groupUnreadCount = groupUnreadCount
+    }
+
+    var body: some View {
+        NavigationView {
+            List {
+                Section("Filtered Group: \"current\"") {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Group Unread Badge")
+                                .font(.headline)
+                            Text(viewModel.statusText)
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                        Spacer()
+                        Text("\(groupUnreadCount)")
+                            .font(.title2.bold())
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 6)
+                            .background(groupUnreadCount > 1 ? Color.red : Color.blue)
+                            .clipShape(Capsule())
+                            .accessibilityIdentifier("groupedUnreadBadge")
+                            .accessibilityLabel("Group current unread count \(groupUnreadCount)")
+                    }
+                    HStack {
+                        Text("Actual unread in \"current\"")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                        Spacer()
+                        let actualUnread = viewModel.allChannels.filter {
+                            $0.extraData["group"]?.stringValue == "current" && $0.isUnread
+                        }.count
+                        Text("\(actualUnread)")
+                            .font(.subheadline.bold())
+                            .accessibilityIdentifier("actualUnreadCount")
+                    }
+                }
+
+                Section("Loaded in \"current\" (\(viewModel.currentChannels.count))") {
+                    ForEach(viewModel.currentChannels) { channel in
+                        channelRow(channel)
+                    }
+                }
+
+                Section("All channels in \"current\" (reference)") {
+                    ForEach(viewModel.allChannels.filter { $0.extraData["group"]?.stringValue == "current" }) { channel in
+                        channelRow(channel)
+                    }
+                }
+            }
+            .navigationTitle("Grouped QA")
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Reload") {
+                        Task { await viewModel.load() }
+                    }
+                }
+            }
+            .task {
+                await viewModel.load()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func channelRow(_ channel: ChatChannel) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(channel.name ?? channel.cid.id)
+                    .font(.body.weight(.semibold))
+                Text(channel.latestMessages.first?.text ?? "No messages")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer()
+            if channel.unreadCount.messages > 0 {
+                Text("\(channel.unreadCount.messages)")
+                    .font(.caption.bold())
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Color.blue)
+                    .clipShape(Capsule())
+            } else if channel.softUnread {
+                Circle()
+                    .fill(Color.blue)
+                    .frame(width: 10, height: 10)
+                    .accessibilityLabel("Marked as unread")
+            } else {
+                Text("Read")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
         }
     }
 }
