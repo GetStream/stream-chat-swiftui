@@ -81,6 +81,34 @@ import XCTest
         // Then
         XCTAssert(view is ModifiedContent<MoreChannelActionsView<DefaultViewFactory>, PresentationDetentsModifier>)
     }
+
+    func test_viewFactory_makeMoreChannelActionsView_moreThanFiveActions_opensAsMedium() {
+        let viewFactory = DefaultViewFactory.shared
+        let channel: ChatChannel = .mockDMChannel()
+        streamChat?.utils.channelListConfig.supportedMoreChannelActions = { _ in
+            (0..<6).map { index in
+                ChannelAction(
+                    title: "Action \(index)",
+                    iconName: "info.circle",
+                    action: {},
+                    confirmationPopup: nil,
+                    isDestructive: false
+                )
+            }
+        }
+
+        let view = viewFactory.makeMoreChannelActionsView(
+            options: MoreChannelActionsViewOptions(
+                channel: channel,
+                swipedChannelId: .constant(nil),
+                onDismiss: {},
+                onError: { _ in }
+            )
+        )
+
+        let modified = view as? ModifiedContent<MoreChannelActionsView<DefaultViewFactory>, PresentationDetentsModifier>
+        XCTAssertEqual(modified?.modifier.sheetSizes, [.medium, .large])
+    }
     
     func test_viewFactory_makeSearchResultsView() {
         // Given
