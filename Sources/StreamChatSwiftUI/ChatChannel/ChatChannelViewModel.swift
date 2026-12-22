@@ -320,7 +320,7 @@ import SwiftUI
                 sendReadEventIfNeeded(for: first)
             }
         } else {
-            markEmptySoftUnreadChannelReadIfNeeded()
+            markEmptySoftUnreadChannelReadIfNeeded(requiresActiveApplicationState: false)
         }
         if shouldMarkThreadRead {
             sendThreadReadEvent()
@@ -729,13 +729,13 @@ import SwiftUI
         }
     }
 
-    private func markEmptySoftUnreadChannelReadIfNeeded() {
+    private func markEmptySoftUnreadChannelReadIfNeeded(requiresActiveApplicationState: Bool = true) {
         guard hasAppeared,
               isActive,
               messages.isEmpty,
               channel?.softUnread == true,
               shouldMarkChannelRead,
-              UIApplication.shared.applicationState == .active else {
+              !requiresActiveApplicationState || UIApplication.shared.applicationState == .active else {
             return
         }
         throttler.execute { [weak self] in

@@ -1297,6 +1297,36 @@ import XCTest
 
         XCTAssertEqual(0, channelController.markReadCallCount)
     }
+
+    func test_chatChannelVM_applicationWillEnterForeground_whenEmptyChannelIsSoftUnread_callsMarkRead() {
+        let channelController = makeChannelController(messages: [])
+        channelController.messages_mock = []
+        channelController.channel_mock = .mock(
+            cid: .unique,
+            unreadCount: .noUnread,
+            softUnread: false
+        )
+        channelController.hasLoadedAllNextMessages_mock = true
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+        viewModel.throttler = Throttler_Mock(interval: 0)
+
+        viewModel.onViewAppear()
+        XCTAssertEqual(0, channelController.markReadCallCount)
+
+        let updatedChannel = ChatChannel.mock(
+            cid: channelController.cid ?? .unique,
+            unreadCount: .noUnread,
+            softUnread: true
+        )
+        channelController.channel_mock = updatedChannel
+        channelController.delegate?.channelController(
+            channelController,
+            didUpdateChannel: .update(updatedChannel)
+        )
+        NotificationCenter.default.post(name: UIApplication.willEnterForegroundNotification, object: nil)
+
+        XCTAssertEqual(1, channelController.markReadCallCount)
+    }
     
     func test_chatChannelVM_sendReadEventIfNeeded_whenChannelIsNil() {
         // Given
