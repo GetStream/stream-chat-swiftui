@@ -45,9 +45,7 @@ extension ViewFactory {
             swipedChannelId: options.swipedChannelId,
             onDismiss: options.onDismiss
         )
-        .modifier(PresentationDetentsModifier(
-            sheetSizes: [.custom(actions.count > 3 ? 250 : 200), .medium])
-        )
+        .modifier(FittingSheetDetentModifier())
     }
     
     public func makeChannelListItem(

@@ -12,6 +12,38 @@ extension View {
     func fittingSheetHeight() -> some View {
         modifier(FittingSheetHeightModifier())
     }
+
+    func reportSheetContentHeight() -> some View {
+        background(
+            GeometryReader { proxy in
+                Color.clear.preference(key: SheetContentHeightPreferenceKey.self, value: proxy.size.height)
+            }
+        )
+    }
+}
+
+private struct SheetContentHeightPreferenceKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
+struct FittingSheetDetentModifier: ViewModifier {
+    @State private var contentHeight: CGFloat = 0
+    @State private var topInset: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        if #available(iOS 16.0, *) {
+            content
+                .onPreferenceChange(SheetContentHeightPreferenceKey.self) { contentHeight = $0 }
+                .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
+                .presentationDetents([.height(topInset + contentHeight)])
+        } else {
+            content
+        }
+    }
 }
 
 private struct FittingSheetHeightModifier: ViewModifier {
