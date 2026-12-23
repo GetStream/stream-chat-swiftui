@@ -3,6 +3,9 @@
 //
 
 import StreamChat
+// `StreamChatSwiftUI` has a `ChannelList` too.
+// swiftlint:disable:next duplicate_imports
+import class StreamChat.ChannelList
 import StreamChatSwiftUI
 import SwiftUI
 
