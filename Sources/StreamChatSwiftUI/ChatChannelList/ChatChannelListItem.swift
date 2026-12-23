@@ -77,18 +77,16 @@ public struct ChatChannelListItem<Factory: ViewFactory>: View {
                         )
                         .accessibilityIdentifier("timestampView")
 
-                        switch viewModel.unreadIndicator {
-                        case .none:
-                            EmptyView()
-                        case let .count(count):
-                            // New messages in the open channel are read right away, so their count would only flash.
-                            if !isSelected {
+                        if !isSelected {
+                            switch viewModel.unreadIndicator {
+                            case .none:
+                                EmptyView()
+                            case let .count(count):
                                 BadgeNotificationView(count: count)
+                            case .softUnread:
+                                BadgeNotificationView()
+                                    .accessibilityLabel(Text(L10n.Channel.Item.Accessibility.markedAsUnread))
                             }
-                        case .softUnread:
-                            // The user marked the channel, so the open channel shows it too.
-                            BadgeNotificationView()
-                                .accessibilityLabel(Text(L10n.Channel.Item.Accessibility.markedAsUnread))
                         }
                     }
 

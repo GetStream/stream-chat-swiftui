@@ -1006,7 +1006,7 @@ import XCTest
         AssertSnapshot(view)
     }
 
-    func test_channelListItem_softUnread_whenSelected_showsDot() {
+    func test_channelListItem_softUnread_whenSelected_hidesDot() {
         let message = ChatMessage.mock(
             id: .unique,
             cid: .unique,
