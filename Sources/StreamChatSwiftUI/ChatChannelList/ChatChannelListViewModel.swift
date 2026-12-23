@@ -377,6 +377,7 @@ import UIKit
             shouldPreselectChannel = selectedChannel == nil
         }
         isSplitViewActive = isActive
+        utils.openChannelUnreadState.isSplitViewActive = isActive
         if isActive && skippedChannelUpdates {
             skippedChannelUpdates = false
             updateChannels()

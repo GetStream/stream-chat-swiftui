@@ -5,7 +5,7 @@
 import XCTest
 
 /// The channel list and the open channel are side by side, so the open channel can be marked from the list.
-/// The row of the open channel shows no dot or count, so the tests check them after opening another channel.
+/// The row of the open channel shows the dot or the count only when the user marked it as unread.
 final class SoftUnread_iPad_Tests: StreamTestCase {
     private let alpha = "Alpha"
     private let beta = "Beta"
@@ -28,10 +28,13 @@ final class SoftUnread_iPad_Tests: StreamTestCase {
                 .assertMarkUnreadOption(isShown: true)
                 .tapOnMarkAsUnread()
         }
-        AND("user opens another channel") {
+        THEN("its row shows the dot while the channel is still open") {
+            userRobot.assertChannelUnreadState(.softUnread, channelName: beta)
+        }
+        WHEN("user opens another channel") {
             userRobot.openChannel(named: alpha)
         }
-        THEN("the first channel shows the dot") {
+        THEN("the first channel still shows the dot") {
             userRobot.assertChannelUnreadState(.softUnread, channelName: beta)
         }
         WHEN("user opens the first channel again and leaves it") {
@@ -55,6 +58,7 @@ final class SoftUnread_iPad_Tests: StreamTestCase {
                 .assertMessageIsShown(message)
                 .markMessageAsUnread(message)
                 .assertUnreadSeparator()
+                .assertChannelUnreadState(.count(1), channelName: beta)
         }
         WHEN("user marks the open channel as read from its actions") {
             userRobot

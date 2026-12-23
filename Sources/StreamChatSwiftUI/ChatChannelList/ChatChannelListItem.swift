@@ -15,6 +15,7 @@ public struct ChatChannelListItem<Factory: ViewFactory>: View {
     var isSelected: Bool
     var disabled = false
     var onItemTap: (ChatChannel) -> Void
+    @ObservedObject private var openChannelUnreadState = InjectedValues[\.utils].openChannelUnreadState
 
     public init(
         factory: Factory = DefaultViewFactory.shared,
@@ -77,7 +78,7 @@ public struct ChatChannelListItem<Factory: ViewFactory>: View {
                         )
                         .accessibilityIdentifier("timestampView")
 
-                        if !isSelected {
+                        if !isSelected || openChannelUnreadState.markedUnreadCid == viewModel.channel.cid {
                             switch viewModel.unreadIndicator {
                             case .none:
                                 EmptyView()

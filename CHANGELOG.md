@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### 🐞 Fixed
 - Size the channel actions sheet dynamically to fit its actions without clipping [#1730](https://github.com/GetStream/stream-chat-swiftui/pull/1730)
+- Fix the unread count not showing on the open channel in iPad split view after marking a message as unread [#1730](https://github.com/GetStream/stream-chat-swiftui/pull/1730)
 
 ### 🎭 New Localizations
 - Add `message.actions.edit.window-expired` and `message.actions.delete.window-expired` keys [#1726](https://github.com/GetStream/stream-chat-swiftui/pull/1726)

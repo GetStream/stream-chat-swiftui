@@ -1384,6 +1384,103 @@ import XCTest
         XCTAssertEqual(1, channelController.markReadCallCount)
     }
 
+    func test_chatChannelVM_whenMessageMarkedUnreadInSplitView_showsUnreadOnOpenChannelUntilRead() {
+        let state = InjectedValues[\.utils].openChannelUnreadState
+        state.isSplitViewActive = true
+        let channelController = makeChannelController(messages: [.mock()])
+        let cid = channelController.cid!
+        channelController.channel_mock = .mock(cid: cid, unreadCount: .noUnread)
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+        viewModel.onViewAppear()
+
+        // A new message does not count as marked unread.
+        updateChannel(.mock(cid: cid, unreadCount: .mock(messages: 1)), in: channelController)
+        XCTAssertNil(state.markedUnreadCid)
+
+        viewModel.messageActionExecuted(.init(message: .mock(), identifier: MessageActionId.markUnread))
+        XCTAssertEqual(cid, state.markedUnreadCid)
+
+        updateChannel(.mock(cid: cid, unreadCount: .noUnread), in: channelController)
+        XCTAssertNil(state.markedUnreadCid)
+    }
+
+    func test_chatChannelVM_whenMarkedSoftUnreadInSplitView_showsUnreadOnOpenChannelUntilReopened() {
+        let state = InjectedValues[\.utils].openChannelUnreadState
+        state.isSplitViewActive = true
+        let channelController = makeChannelController(messages: [.mock()])
+        let cid = channelController.cid!
+        channelController.channel_mock = .mock(cid: cid, unreadCount: .noUnread, isSoftUnread: false)
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+        viewModel.onViewAppear()
+
+        updateChannel(.mock(cid: cid, unreadCount: .noUnread, isSoftUnread: true), in: channelController)
+        XCTAssertEqual(cid, state.markedUnreadCid)
+
+        // For example, going back from a thread.
+        viewModel.onViewDissappear()
+        viewModel.onViewAppear()
+        XCTAssertEqual(cid, state.markedUnreadCid)
+
+        let reopenedViewModel = ChatChannelViewModel(channelController: channelController)
+        reopenedViewModel.onViewAppear()
+        XCTAssertNil(state.markedUnreadCid)
+    }
+
+    func test_chatChannelVM_whenMarkedUnreadOutsideSplitView_doesNotShowUnreadOnOpenChannel() {
+        let state = InjectedValues[\.utils].openChannelUnreadState
+        state.isSplitViewActive = false
+        let viewModel = ChatChannelViewModel(channelController: makeChannelController(messages: [.mock()]))
+        viewModel.onViewAppear()
+
+        viewModel.messageActionExecuted(.init(message: .mock(), identifier: MessageActionId.markUnread))
+
+        XCTAssertTrue(viewModel.currentUserMarkedMessageUnread)
+        XCTAssertNil(state.markedUnreadCid)
+    }
+
+    func test_chatChannelVM_whenSoftUnreadComesBackWhileMarkingRead_doesNotCountAsMarkedUnread() {
+        let channelController = makeChannelController(messages: [])
+        let cid = channelController.cid!
+        channelController.channel_mock = .mock(cid: cid, unreadCount: .noUnread, isSoftUnread: true)
+        channelController.hasLoadedAllNextMessages_mock = true
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+        viewModel.throttler = Throttler_Mock(interval: 0)
+        viewModel.onViewAppear()
+        viewModel.onViewDissappear()
+        viewModel.onViewAppear()
+        XCTAssertGreaterThan(channelController.markReadCallCount, 0)
+
+        // The channel query response can have the read state from before the mark read request.
+        updateChannel(.mock(cid: cid, unreadCount: .noUnread, isSoftUnread: false), in: channelController)
+        updateChannel(.mock(cid: cid, unreadCount: .noUnread, isSoftUnread: true), in: channelController)
+        XCTAssertFalse(viewModel.currentUserMarkedMessageUnread)
+
+        channelController.markRead_completion?(nil)
+        updateChannel(.mock(cid: cid, unreadCount: .noUnread, isSoftUnread: false), in: channelController)
+        updateChannel(.mock(cid: cid, unreadCount: .noUnread, isSoftUnread: true), in: channelController)
+        XCTAssertTrue(viewModel.currentUserMarkedMessageUnread)
+    }
+
+    func test_chatChannelVM_whenMessageMarkedUnread_cancelsDelayedMarkRead() {
+        let channelController = makeChannelController(messages: [.mock()])
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+        viewModel.throttler = Throttler(interval: 0.2, broadcastLatestEvent: true, queue: .main)
+        viewModel.onViewAppear()
+        viewModel.throttler.execute {}
+        let markRead = expectation(description: "Delayed mark read")
+        markRead.isInverted = true
+        viewModel.throttler.execute { markRead.fulfill() }
+
+        viewModel.messageActionExecuted(.init(message: .mock(), identifier: MessageActionId.markUnread))
+
+        waitForExpectations(timeout: 0.5)
+    }
+
+    private func updateChannel(_ channel: ChatChannel, in channelController: ChatChannelController_Mock) {
+        channelController.channel_mock = channel
+        channelController.delegate?.channelController(channelController, didUpdateChannel: .update(channel))
+    }
+
     func test_chatChannelVM_whenMessageMarkedUnreadThenChannelMarkedRead_reEnablesAutoMarkRead() {
         let message = ChatMessage.mock()
         let channelController = makeChannelController(messages: [message])

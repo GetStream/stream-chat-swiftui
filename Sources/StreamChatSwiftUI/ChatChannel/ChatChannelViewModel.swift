@@ -138,7 +138,7 @@ import SwiftUI
     @Published public var firstUnreadMessageId: String? {
         didSet {
             if oldValue != nil && firstUnreadMessageId == nil && (channel?.unreadCount.messages ?? 0) > 0 {
-                channelController.markRead()
+                markChannelRead()
             }
         }
     }
@@ -148,7 +148,17 @@ import SwiftUI
     // A boolean value indicating if the user marked a message as unread
     // in the current session of the channel. If it is true,
     // it should not call markRead() in any scenario.
-    public var currentUserMarkedMessageUnread: Bool = false
+    public var currentUserMarkedMessageUnread: Bool = false {
+        didSet {
+            if currentUserMarkedMessageUnread {
+                throttler.cancel()
+            }
+            updateOpenChannelUnreadState()
+        }
+    }
+
+    // True while waiting for the response of a mark read request sent by the view model.
+    private var isMarkingRead = false
 
     // A message the user marked as unread keeps the jump-to-unread button available,
     // so the message list must not treat the channel as readable.
@@ -575,9 +585,8 @@ import SwiftUI
         let wasSoftUnread = self.channel?.isSoftUnread
         let wasUnread = self.channel?.isUnread
         self.channel = channel.item
-        if hasAppeared && isActive && wasSoftUnread == false && channel.item.isSoftUnread {
+        if hasAppeared && isActive && !isMarkingRead && wasSoftUnread == false && channel.item.isSoftUnread {
             currentUserMarkedMessageUnread = true
-            throttler.cancel()
         } else if wasUnread == true && !channel.item.isUnread {
             currentUserMarkedMessageUnread = false
         }
@@ -622,6 +631,9 @@ import SwiftUI
     
     @objc public func onViewAppear() {
         utils.originalTranslationsStore.clear()
+        if !hasAppeared {
+            updateOpenChannelUnreadState()
+        }
         hasAppeared = true
         setActive()
         messages = channelDataSource.messages
@@ -635,7 +647,7 @@ import SwiftUI
         isActive = false
         throttler.cancel()
         if shouldMarkChannelRead {
-            channelController.markRead()
+            markChannelRead()
         }
     }
     
@@ -733,7 +745,7 @@ import SwiftUI
         // interval are coalesced. We keep `firstUnreadMessageId` set which keeps
         // showing the new messages header in the channel view.
         throttler.execute { [weak self] in
-            self?.channelController.markRead()
+            self?.markChannelRead()
         }
     }
 
@@ -747,7 +759,7 @@ import SwiftUI
             return
         }
         throttler.execute { [weak self] in
-            self?.channelController.markRead()
+            self?.markChannelRead()
         }
     }
     
@@ -853,6 +865,24 @@ import SwiftUI
             }
         } else if channel.isSoftUnread {
             markEmptySoftUnreadChannelReadIfNeeded()
+        }
+    }
+
+    private func markChannelRead() {
+        isMarkingRead = true
+        channelController.markRead { [weak self] _ in
+            self?.isMarkingRead = false
+        }
+    }
+
+    /// The row of the open channel shows its unread state only when the user marked it as unread.
+    private func updateOpenChannelUnreadState() {
+        guard !isMessageThread else { return }
+        let state = utils.openChannelUnreadState
+        if currentUserMarkedMessageUnread && state.isSplitViewActive {
+            state.markedUnreadCid = channelController.cid
+        } else if state.markedUnreadCid != nil && state.markedUnreadCid == channelController.cid {
+            state.markedUnreadCid = nil
         }
     }
 
