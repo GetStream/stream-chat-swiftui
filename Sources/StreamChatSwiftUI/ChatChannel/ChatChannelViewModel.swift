@@ -572,7 +572,14 @@ import SwiftUI
         didUpdateChannel channel: EntityChange<ChatChannel>,
         channelController: ChatChannelController
     ) {
+        let wasSoftUnread = self.channel?.softUnread
         self.channel = channel.item
+        if hasAppeared && isActive && wasSoftUnread == false && channel.item.softUnread {
+            currentUserMarkedMessageUnread = true
+            throttler.cancel()
+        } else if wasSoftUnread == true && !channel.item.softUnread && !channel.item.isUnread {
+            currentUserMarkedMessageUnread = false
+        }
         checkReadIndicators(for: channel)
         checkTypingIndicator()
         checkHeaderType()
