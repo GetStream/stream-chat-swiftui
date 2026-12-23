@@ -50,11 +50,20 @@ public struct MoreChannelActionsView<Factory: ViewFactory>: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            channelHeader
-            actionsListView
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                channelHeader
+                actionsListView
+            }
+            .padding(.bottom, tokens.spacingMd)
+            .reportSheetContentHeight()
         }
-        .fittingSheetHeight()
+        .compatibility.scrollBounceBehaviorBasedOnSize()
+        .background(
+            Color(colors.backgroundCoreElevation1)
+                .padding(.bottom, -bottomSafeArea)
+                .edgesIgnoringSafeArea(.all)
+        )
         .alert(isPresented: $viewModel.alertShown) {
             let title = viewModel.alertAction?.confirmationPopup?.title ?? ""
             let message = viewModel.alertAction?.confirmationPopup?.message ?? ""

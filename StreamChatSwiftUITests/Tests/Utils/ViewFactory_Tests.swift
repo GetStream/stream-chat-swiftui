@@ -79,7 +79,22 @@ import XCTest
         )
 
         // Then
-        XCTAssert(view is MoreChannelActionsView<DefaultViewFactory>)
+        XCTAssert(view is ModifiedContent<MoreChannelActionsView<DefaultViewFactory>, FittingSheetDetentModifier>)
+    }
+
+    @available(iOS 16.0, *)
+    func test_fittingSheetDetentConfiguration_resolvesDetentsForAllContentSizes() {
+        let unmeasured = FittingSheetDetentConfiguration.resolve(fittedHeight: 0, mediumHeight: 400)
+        XCTAssertEqual(unmeasured, .init(detents: [.medium, .large], initialDetent: .medium))
+
+        let belowMedium = FittingSheetDetentConfiguration.resolve(fittedHeight: 300, mediumHeight: 400)
+        XCTAssertEqual(belowMedium, .init(detents: [.height(300), .medium], initialDetent: .height(300)))
+
+        let betweenMediumAndLarge = FittingSheetDetentConfiguration.resolve(fittedHeight: 550, mediumHeight: 400)
+        XCTAssertEqual(betweenMediumAndLarge, .init(detents: [.height(550), .large], initialDetent: .height(550)))
+
+        let exceedsLarge = FittingSheetDetentConfiguration.resolve(fittedHeight: 900, mediumHeight: 400)
+        XCTAssertEqual(exceedsLarge, .init(detents: [.medium, .large], initialDetent: .large))
     }
     
     func test_viewFactory_makeSearchResultsView() {
