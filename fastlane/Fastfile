@@ -357,6 +357,11 @@ lane :test_e2e_mock do |options|
     scan_options[:only_testing] = only_testing_batch
   end
 
+  # Comma-separated test classes, for tests that need a specific device.
+  if options[:classes]
+    scan_options[:only_testing] = options[:classes].split(',').map { |name| "StreamChatSwiftUITestsAppTests/#{name}" }
+  end
+
   failed_tests = []
   begin
     scan_with_retries(scan_options: scan_options)

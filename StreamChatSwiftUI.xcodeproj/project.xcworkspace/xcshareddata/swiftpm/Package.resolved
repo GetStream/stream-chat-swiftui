@@ -24,7 +24,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/GetStream/stream-chat-swift.git",
       "state" : {
-        "revision" : "debec182993dc04221d5057a721a3b61e3aa2592"
+        "revision" : "a75fad813ebf9f072e7657cb4e9a0593d51a6c16"
       }
     },
     {

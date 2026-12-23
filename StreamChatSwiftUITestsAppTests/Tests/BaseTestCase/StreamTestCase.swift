@@ -29,7 +29,8 @@ class StreamTestCase: XCTestCase {
         attachElementTree()
         app.terminate()
         if useMockServer {
-            mockServer.stop()
+            // Not started when a test is skipped before the setup.
+            mockServer?.stop()
         }
 
         try super.tearDownWithError()
