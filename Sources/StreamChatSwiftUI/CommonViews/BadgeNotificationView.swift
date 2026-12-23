@@ -15,13 +15,13 @@ public enum BadgeNotificationSize: String, CaseIterable, Sendable {
     case extraSmall = "Extra Small"
 }
 
-/// A notification badge that displays a count.
+/// A notification badge that displays a count or a dot.
 public struct BadgeNotificationView: View {
     @Injected(\.colors) private var colors
     @Injected(\.fonts) private var fonts
     @Injected(\.tokens) private var tokens
 
-    let count: Int
+    let count: Int?
     var type: BadgeNotificationType
     var size: BadgeNotificationSize
 
@@ -37,30 +37,48 @@ public struct BadgeNotificationView: View {
         self.size = size
     }
 
+    /// Creates a dot notification badge without a numeric count.
+    public init(
+        type: BadgeNotificationType = .primary,
+        size: BadgeNotificationSize = .small
+    ) {
+        count = nil
+        self.type = type
+        self.size = size
+    }
+
     public var body: some View {
-        HStack(alignment: .center, spacing: tokens.spacingNone) {
-            Text("\(count)")
-                .lineLimit(1)
-                .font(sizeMetrics.font)
-                .foregroundColor(Color(foregroundColor))
-                .accessibilityIdentifier("BadgeNotificationView")
+        if let count {
+            HStack(alignment: .center, spacing: tokens.spacingNone) {
+                Text("\(count)")
+                    .lineLimit(1)
+                    .font(sizeMetrics.font)
+                    .foregroundColor(Color(foregroundColor))
+                    .accessibilityIdentifier("BadgeNotificationView")
+            }
+            .padding(.horizontal, tokens.spacingXxs)
+            .padding(.vertical, tokens.spacingNone)
+            .frame(
+                minWidth: sizeMetrics.width,
+                idealWidth: sizeMetrics.width,
+                minHeight: sizeMetrics.height,
+                maxHeight: sizeMetrics.height,
+                alignment: .center
+            )
+            .background(Color(backgroundColor))
+            .cornerRadius(tokens.radiusMax)
+            .overlay(
+                RoundedRectangle(cornerRadius: tokens.radiusMax)
+                    .inset(by: -1)
+                    .stroke(Color(colors.badgeBorder), lineWidth: borderWidth)
+            )
+        } else {
+            Circle()
+                .fill(Color(backgroundColor))
+                .frame(width: sizeMetrics.dotDiameter, height: sizeMetrics.dotDiameter)
+                .frame(width: sizeMetrics.width, height: sizeMetrics.height)
+                .accessibilityIdentifier("BadgeNotificationDotView")
         }
-        .padding(.horizontal, tokens.spacingXxs)
-        .padding(.vertical, tokens.spacingNone)
-        .frame(
-            minWidth: sizeMetrics.width,
-            idealWidth: sizeMetrics.width,
-            minHeight: sizeMetrics.height,
-            maxHeight: sizeMetrics.height,
-            alignment: .center
-        )
-        .background(Color(backgroundColor))
-        .cornerRadius(tokens.radiusMax)
-        .overlay(
-            RoundedRectangle(cornerRadius: tokens.radiusMax)
-                .inset(by: -1)
-                .stroke(Color(colors.badgeBorder), lineWidth: 2)
-        )
     }
 
     // MARK: - Colors
@@ -93,12 +111,14 @@ public struct BadgeNotificationView: View {
             return .init(
                 width: tokens.iconSizeMd,
                 height: tokens.iconSizeMd,
+                dotDiameter: 10,
                 font: fonts.footnoteBold
             )
         case .extraSmall:
             return .init(
                 width: tokens.iconSizeSm,
                 height: tokens.iconSizeSm,
+                dotDiameter: 8,
                 font: fonts.caption1.bold()
             )
         }
@@ -107,6 +127,7 @@ public struct BadgeNotificationView: View {
     private struct SizeMetrics {
         let width: CGFloat
         let height: CGFloat
+        let dotDiameter: CGFloat
         let font: Font
     }
 }

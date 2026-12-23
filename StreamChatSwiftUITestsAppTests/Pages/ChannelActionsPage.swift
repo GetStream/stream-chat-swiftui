@@ -29,6 +29,8 @@ enum ChannelActionsPage {
 
     enum Sheet {
         static var viewInfo: XCUIElement { app.buttons["View info"] }
+        static var markAsUnread: XCUIElement { app.buttons["Mark as unread"] }
+        static var markAsRead: XCUIElement { app.buttons["Mark as read"] }
         static var muteChannel: XCUIElement { app.buttons["Mute Channel"] }
         static var deleteGroup: XCUIElement { app.buttons["Delete conversation"] }
         static var confirmDelete: XCUIElement { app.alerts.buttons["Delete"] }

@@ -9,6 +9,7 @@ import SwiftUI
 
 struct AppConfigurationView: View {
     @State private var channelPinningEnabled = AppConfiguration.default.isChannelPinningFeatureEnabled
+    @State private var softUnreadEnabled = AppConfiguration.default.isSoftUnreadEnabled
     @State private var reactionsStyle = AppConfiguration.default.reactionsStyle
     @State private var reactionsPlacement = AppConfiguration.default.reactionsPlacement
     @State private var appStyle = AppConfiguration.default.appStyle
@@ -25,6 +26,7 @@ struct AppConfigurationView: View {
                         AppConfigurationTranslationView()
                     }
                     Toggle("Channel Pinning", isOn: $channelPinningEnabled)
+                    Toggle("Soft Unread", isOn: $softUnreadEnabled)
                 }
                 Section("Reactions") {
                     Picker("Style", selection: $reactionsStyle) {
@@ -86,6 +88,10 @@ struct AppConfigurationView: View {
         }
         .onChange(of: channelPinningEnabled) {
             AppConfiguration.default.isChannelPinningFeatureEnabled = $0
+        }
+        .onChange(of: softUnreadEnabled) { newValue in
+            AppConfiguration.default.isSoftUnreadEnabled = newValue
+            InjectedValues[\.utils].channelListConfig = AppConfiguration.makeChannelListConfig()
         }
         .onChange(of: reactionsStyle) { newStyle in
             AppConfiguration.default.reactionsStyle = newStyle

@@ -5,17 +5,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### ✅ Added
 - Show a snack bar when editing or deleting a message after the channel's edit or delete window [#1726](https://github.com/GetStream/stream-chat-swiftui/pull/1726)
+- Add soft unread: mark channels as unread or read from the channel actions, and show a dot for channels marked as unread [#1730](https://github.com/GetStream/stream-chat-swiftui/pull/1730)
 
 ### 🐞 Fixed
 - Fix the composer's dismiss button position in right-to-left layouts [#1729](https://github.com/GetStream/stream-chat-swiftui/pull/1729)
 - Fix voice message waveforms not being mirrored in right-to-left layouts [#1729](https://github.com/GetStream/stream-chat-swiftui/pull/1729)
 - Fix the reply and leave group icons, link preview label and typing indicator in right-to-left layouts [#1729](https://github.com/GetStream/stream-chat-swiftui/pull/1729)
+- Fix the channel actions sheet cutting off its actions [#1730](https://github.com/GetStream/stream-chat-swiftui/pull/1730)
+- Fix the open channel not showing its unread count in iPad split view after marking a message as unread [#1730](https://github.com/GetStream/stream-chat-swiftui/pull/1730)
 
 ### 🔄 Changed
 - Show the Mark Unread action only with the `mark-read` capability [#1724](https://github.com/GetStream/stream-chat-swiftui/pull/1724)
 
 ### 🎭 New Localizations
 - Add `message.actions.edit.window-expired` and `message.actions.delete.window-expired` keys [#1726](https://github.com/GetStream/stream-chat-swiftui/pull/1726)
+- Add `channel.item.accessibility.marked-as-unread`, `alert.actions.mark-as-unread` and `alert.actions.mark-as-read` keys [#1730](https://github.com/GetStream/stream-chat-swiftui/pull/1730)
 
 # [5.19.0](https://github.com/GetStream/stream-chat-swiftui/releases/tag/5.19.0)
 _December 20, 2026_

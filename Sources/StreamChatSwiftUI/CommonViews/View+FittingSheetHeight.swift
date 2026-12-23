@@ -12,6 +12,112 @@ extension View {
     func fittingSheetHeight() -> some View {
         modifier(FittingSheetHeightModifier())
     }
+
+    func reportSheetContentHeight() -> some View {
+        background(
+            GeometryReader { proxy in
+                Color.clear.preference(key: SheetContentHeightPreferenceKey.self, value: proxy.size.height)
+            }
+        )
+    }
+}
+
+private struct SheetContentHeightPreferenceKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
+@available(iOS 16.0, *)
+struct FittingSheetDetentConfiguration: Equatable {
+    let detents: Set<PresentationDetent>
+    let initialDetent: PresentationDetent
+
+    static func resolve(
+        fittedHeight: CGFloat,
+        mediumHeight: CGFloat
+    ) -> FittingSheetDetentConfiguration {
+        guard fittedHeight > 0, mediumHeight > 0 else {
+            return .init(detents: [.medium, .large], initialDetent: .medium)
+        }
+
+        let largeHeight = mediumHeight * 2
+        if fittedHeight >= largeHeight {
+            return .init(detents: [.medium, .large], initialDetent: .large)
+        }
+
+        let fittedDetent = PresentationDetent.height(fittedHeight)
+        if fittedHeight >= mediumHeight {
+            return .init(detents: [fittedDetent, .large], initialDetent: fittedDetent)
+        }
+
+        return .init(detents: [fittedDetent, .medium], initialDetent: fittedDetent)
+    }
+}
+
+struct FittingSheetDetentModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 16.0, *) {
+            content.modifier(FittingSheetDetentModifieriOS16())
+        } else {
+            content
+        }
+    }
+}
+
+@available(iOS 16.0, *)
+private struct FittingSheetDetentModifieriOS16: ViewModifier {
+    @State private var contentHeight: CGFloat = 0
+    @State private var topInset: CGFloat = 0
+    @State private var mediumHeight: CGFloat = 0
+    @State private var selectedDetent: PresentationDetent = .medium
+    @State private var isAtInitialDetent = true
+
+    private var configuration: FittingSheetDetentConfiguration {
+        .resolve(
+            fittedHeight: contentHeight > 0 ? topInset + contentHeight : 0,
+            mediumHeight: mediumHeight
+        )
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .onPreferenceChange(SheetContentHeightPreferenceKey.self) { height in
+                guard height > 0 else { return }
+                updateMeasuredLayout {
+                    contentHeight = height
+                }
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                guard mediumHeight == 0, height > 0 else { return }
+                updateMeasuredLayout {
+                    mediumHeight = height
+                }
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { inset in
+                updateMeasuredLayout {
+                    topInset = inset
+                }
+            }
+            .onChange(of: selectedDetent) { newDetent in
+                guard contentHeight > 0, mediumHeight > 0 else { return }
+                isAtInitialDetent = newDetent == configuration.initialDetent
+            }
+            .presentationDetents(configuration.detents, selection: $selectedDetent)
+    }
+
+    private func updateMeasuredLayout(_ updates: () -> Void) {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            updates()
+            if contentHeight > 0, mediumHeight > 0, isAtInitialDetent {
+                selectedDetent = configuration.initialDetent
+            }
+        }
+    }
 }
 
 private struct FittingSheetHeightModifier: ViewModifier {

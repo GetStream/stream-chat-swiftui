@@ -45,6 +45,12 @@ struct StartPage: View {
                     }, label: {
                         EmptyView()
                     })
+                } else if ProcessInfo.processInfo.arguments.contains("SHOW_GROUPED_CHANNELS") {
+                    NavigationLink(isActive: $chatShown, destination: {
+                        LazyView(GroupedChannelsView())
+                    }, label: {
+                        EmptyView()
+                    })
                 } else {
                     NavigationLink(isActive: $chatShown, destination: {
                         LazyView(
@@ -80,7 +86,8 @@ struct StartPage: View {
                 channelItemMutedStyle: .afterChannelName,
                 supportedMoreChannelActions: { options in
                     ChannelAction.defaultActions(for: options) + [showChannelWithMessageIdAction(channel: options.channel)]
-                }
+                },
+                isSoftUnreadEnabled: true
             ),
             messageListConfig: MessageListConfig(
                 messageDisplayOptions: .init(showOriginalTranslatedButton: true),

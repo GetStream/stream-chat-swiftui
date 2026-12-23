@@ -69,9 +69,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         
         let utils = Utils(
             commandsConfig: AppConfiguration.makeCommandsConfig(),
-            channelListConfig: ChannelListConfig(
-                supportedMoreChannelActions: DemoAppFactory.shared.supportedMoreChannelActions(options:)
-            ),
+            channelListConfig: AppConfiguration.makeChannelListConfig(),
             messageListConfig: AppConfiguration.makeMessageListConfig(),
             composerConfig: AppConfiguration.makeComposerConfig(),
             unifiedSearchConfig: UnifiedSearchConfig(

@@ -952,6 +952,176 @@ import XCTest
         assertSnapshot(matching: view, as: .image(perceptualPrecision: precision))
     }
 
+    func test_channelListItem_softUnread() {
+        let message = ChatMessage.mock(
+            id: .unique,
+            cid: .unique,
+            text: "Hey, let's catch up later today",
+            author: .mock(id: "other", name: "Alice"),
+            createdAt: Date(timeIntervalSince1970: 100),
+            isSentByCurrentUser: false
+        )
+        let channel = ChatChannel.mock(
+            cid: .unique,
+            lastMessageAt: Date(timeIntervalSince1970: 100),
+            unreadCount: .noUnread,
+            isSoftUnread: true,
+            latestMessages: [message]
+        )
+
+        let view = ChatChannelListItem(
+            channel: channel,
+            channelName: "Alice",
+            onItemTap: { _ in }
+        )
+        .frame(width: defaultScreenSize.width)
+
+        AssertSnapshot(view)
+    }
+
+    func test_channelListItem_softUnreadWithUnreadCount_showsNumericBadge() {
+        let message = ChatMessage.mock(
+            id: .unique,
+            cid: .unique,
+            text: "Hey, let's catch up later today",
+            author: .mock(id: "other", name: "Alice"),
+            createdAt: Date(timeIntervalSince1970: 100),
+            isSentByCurrentUser: false
+        )
+        let channel = ChatChannel.mock(
+            cid: .unique,
+            lastMessageAt: Date(timeIntervalSince1970: 100),
+            unreadCount: .mock(messages: 3),
+            isSoftUnread: true,
+            latestMessages: [message]
+        )
+
+        let view = ChatChannelListItem(
+            channel: channel,
+            channelName: "Alice",
+            onItemTap: { _ in }
+        )
+        .frame(width: defaultScreenSize.width)
+
+        AssertSnapshot(view)
+    }
+
+    func test_channelListItem_softUnread_whenSelected_hidesDot() {
+        let message = ChatMessage.mock(
+            id: .unique,
+            cid: .unique,
+            text: "Hey, let's catch up later today",
+            author: .mock(id: "other", name: "Alice"),
+            createdAt: Date(timeIntervalSince1970: 100),
+            isSentByCurrentUser: false
+        )
+        let channel = ChatChannel.mock(
+            cid: .unique,
+            lastMessageAt: Date(timeIntervalSince1970: 100),
+            unreadCount: .noUnread,
+            isSoftUnread: true,
+            latestMessages: [message]
+        )
+
+        let view = ChatChannelListItem(
+            channel: channel,
+            channelName: "Alice",
+            isSelected: true,
+            onItemTap: { _ in }
+        )
+        .frame(width: defaultScreenSize.width)
+
+        AssertSnapshot(view)
+    }
+
+    func test_channelListItem_unreadCount_whenSelected_hidesBadge() {
+        let message = ChatMessage.mock(
+            id: .unique,
+            cid: .unique,
+            text: "Hey, let's catch up later today",
+            author: .mock(id: "other", name: "Alice"),
+            createdAt: Date(timeIntervalSince1970: 100),
+            isSentByCurrentUser: false
+        )
+        let channel = ChatChannel.mock(
+            cid: .unique,
+            lastMessageAt: Date(timeIntervalSince1970: 100),
+            unreadCount: .mock(messages: 3),
+            isSoftUnread: false,
+            latestMessages: [message]
+        )
+
+        let view = ChatChannelListItem(
+            channel: channel,
+            channelName: "Alice",
+            isSelected: true,
+            onItemTap: { _ in }
+        )
+        .frame(width: defaultScreenSize.width)
+
+        AssertSnapshot(view)
+    }
+
+    func test_channelListItem_softUnread_whenSelectedAndMarkedUnread_showsDot() {
+        let message = ChatMessage.mock(
+            id: .unique,
+            cid: .unique,
+            text: "Hey, let's catch up later today",
+            author: .mock(id: "other", name: "Alice"),
+            createdAt: Date(timeIntervalSince1970: 100),
+            isSentByCurrentUser: false
+        )
+        let channel = ChatChannel.mock(
+            cid: .unique,
+            lastMessageAt: Date(timeIntervalSince1970: 100),
+            unreadCount: .noUnread,
+            isSoftUnread: true,
+            latestMessages: [message]
+        )
+
+        streamChat?.utils.openChannelUnreadState.markedUnreadCid = channel.cid
+
+        let view = ChatChannelListItem(
+            channel: channel,
+            channelName: "Alice",
+            isSelected: true,
+            onItemTap: { _ in }
+        )
+        .frame(width: defaultScreenSize.width)
+
+        AssertSnapshot(view)
+    }
+
+    func test_channelListItem_unreadCount_whenSelectedAndMarkedUnread_showsBadge() {
+        let message = ChatMessage.mock(
+            id: .unique,
+            cid: .unique,
+            text: "Hey, let's catch up later today",
+            author: .mock(id: "other", name: "Alice"),
+            createdAt: Date(timeIntervalSince1970: 100),
+            isSentByCurrentUser: false
+        )
+        let channel = ChatChannel.mock(
+            cid: .unique,
+            lastMessageAt: Date(timeIntervalSince1970: 100),
+            unreadCount: .mock(messages: 3),
+            isSoftUnread: false,
+            latestMessages: [message]
+        )
+
+        streamChat?.utils.openChannelUnreadState.markedUnreadCid = channel.cid
+
+        let view = ChatChannelListItem(
+            channel: channel,
+            channelName: "Alice",
+            isSelected: true,
+            onItemTap: { _ in }
+        )
+        .frame(width: defaultScreenSize.width)
+
+        AssertSnapshot(view)
+    }
+
     // MARK: - private
 
     private func mockVoiceRecordingMessage(text: String, isSentByCurrentUser: Bool) throws -> ChatMessage {

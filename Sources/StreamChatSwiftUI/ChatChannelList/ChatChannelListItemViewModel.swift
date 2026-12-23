@@ -5,6 +5,12 @@
 import StreamChat
 import SwiftUI
 
+enum ChannelListItemUnreadIndicator: Equatable {
+    case none
+    case count(Int)
+    case softUnread
+}
+
 /// The view model for the channel list item view.
 ///
 /// It contains the default presentation logic for the channel list item data.
@@ -45,9 +51,22 @@ import SwiftUI
         channel.unreadCount.messages
     }
 
+    /// A boolean value indicating whether the channel is marked as unread
+    /// without a numeric unread count.
+    public var isSoftUnread: Bool {
+        channel.isSoftUnread
+    }
+
     /// A boolean value indicating whether the channel has any unread content.
     public var hasUnread: Bool {
-        channel.unreadCount != .noUnread
+        channel.isUnread
+    }
+
+    var unreadIndicator: ChannelListItemUnreadIndicator {
+        if unreadCount > 0 {
+            return .count(unreadCount)
+        }
+        return isSoftUnread ? .softUnread : .none
     }
 
     /// A boolean value indicating whether the muted icon should be rendered
@@ -200,8 +219,13 @@ import SwiftUI
             sentences.append(L10n.Channel.Item.Accessibility.muted)
         }
 
-        if hasUnread, unreadCount > 0 {
+        switch unreadIndicator {
+        case .none:
+            break
+        case .count:
             sentences.append(unreadText)
+        case .softUnread:
+            sentences.append(L10n.Channel.Item.Accessibility.markedAsUnread)
         }
 
         sentences.append(contentsOf: previewAccessibilitySentences)

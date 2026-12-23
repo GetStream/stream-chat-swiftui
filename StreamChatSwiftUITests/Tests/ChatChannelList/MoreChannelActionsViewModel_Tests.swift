@@ -259,6 +259,123 @@ import XCTest
         XCTAssertTrue(leaveAction?.isDestructive == true)
     }
 
+    // MARK: - DefaultChannelActions - Soft unread tests
+
+    func test_defaultActions_dmChannel_whenSoftUnreadDisabled_hidesMarkUnreadAction() {
+        let channel = ChatChannel.mockDMChannel(
+            name: "test",
+            ownCapabilities: [.sendMessage, .markRead, .muteChannel]
+        )
+
+        let actions = makeActions(for: channel)
+
+        XCTAssertFalse(actions.contains(where: { $0.title == L10n.Alert.Actions.markAsUnread }))
+        XCTAssertFalse(actions.contains(where: { $0.title == L10n.Alert.Actions.markAsRead }))
+    }
+
+    func test_defaultActions_dmChannel_whenSoftUnreadEnabledAndRead_showsMarkAsUnreadAfterViewInfo() {
+        streamChat?.utils.channelListConfig.isSoftUnreadEnabled = true
+        let channel = ChatChannel.mockDMChannel(
+            name: "test",
+            ownCapabilities: [.sendMessage, .markRead, .muteChannel]
+        )
+
+        let actions = makeActions(for: channel)
+
+        XCTAssertEqual(actions.map(\.title), [
+            L10n.Alert.Actions.viewInfoTitle,
+            L10n.Alert.Actions.markAsUnread,
+            L10n.Alert.Actions.muteUser
+        ])
+        XCTAssertEqual(actions[1].iconName, "app.badge")
+        XCTAssertFalse(actions[1].isDestructive)
+        XCTAssertNil(actions[1].confirmationPopup)
+    }
+
+    func test_defaultActions_dmChannel_whenSoftUnreadEnabledAndSoftUnread_showsMarkAsRead() {
+        streamChat?.utils.channelListConfig.isSoftUnreadEnabled = true
+        let channel = ChatChannel.mock(
+            cid: .init(type: .messaging, id: "!members-soft-unread-test"),
+            name: "test",
+            ownCapabilities: [.sendMessage, .markRead, .muteChannel],
+            unreadCount: .noUnread,
+            isSoftUnread: true
+        )
+
+        let actions = makeActions(for: channel)
+
+        XCTAssertEqual(actions.map(\.title), [
+            L10n.Alert.Actions.viewInfoTitle,
+            L10n.Alert.Actions.markAsRead,
+            L10n.Alert.Actions.muteUser
+        ])
+        XCTAssertEqual(actions[1].iconName, "checkmark.square")
+        XCTAssertFalse(actions[1].isDestructive)
+        XCTAssertNil(actions[1].confirmationPopup)
+    }
+
+    func test_defaultActions_dmChannel_whenSoftUnreadEnabledAndHasUnreadCount_showsMarkAsRead() {
+        streamChat?.utils.channelListConfig.isSoftUnreadEnabled = true
+        let channel = ChatChannel.mockDMChannel(
+            name: "test",
+            ownCapabilities: [.sendMessage, .markRead, .muteChannel],
+            unreadCount: .mock(messages: 2)
+        )
+
+        let actions = makeActions(for: channel)
+
+        XCTAssertTrue(actions.contains(where: { $0.title == L10n.Alert.Actions.markAsRead }))
+        XCTAssertFalse(actions.contains(where: { $0.title == L10n.Alert.Actions.markAsUnread }))
+    }
+
+    func test_defaultActions_dmChannel_whenSoftUnreadEnabledWithoutMarkReadCapability_hidesAction() {
+        streamChat?.utils.channelListConfig.isSoftUnreadEnabled = true
+        let channel = ChatChannel.mockDMChannel(
+            name: "test",
+            ownCapabilities: [.sendMessage, .muteChannel]
+        )
+
+        let actions = makeActions(for: channel)
+
+        XCTAssertFalse(actions.contains(where: { $0.title == L10n.Alert.Actions.markAsUnread }))
+        XCTAssertFalse(actions.contains(where: { $0.title == L10n.Alert.Actions.markAsRead }))
+    }
+
+    func test_defaultActions_groupChannel_whenSoftUnreadEnabledAndRead_showsMarkAsUnreadAfterViewInfo() {
+        streamChat?.utils.channelListConfig.isSoftUnreadEnabled = true
+        let channel = ChatChannel.mockNonDMChannel(
+            name: "Engineering Team",
+            ownCapabilities: [.sendMessage, .markRead, .muteChannel]
+        )
+
+        let actions = makeActions(for: channel)
+
+        XCTAssertEqual(actions.map(\.title), [
+            L10n.Alert.Actions.viewInfoTitle,
+            L10n.Alert.Actions.markAsUnread,
+            L10n.Alert.Actions.muteChannel
+        ])
+    }
+
+    func test_defaultActions_groupChannel_whenSoftUnreadEnabledAndSoftUnread_showsMarkAsRead() {
+        streamChat?.utils.channelListConfig.isSoftUnreadEnabled = true
+        let channel = ChatChannel.mock(
+            cid: .init(type: .messaging, id: "group-soft-unread-test"),
+            name: "Engineering Team",
+            ownCapabilities: [.sendMessage, .markRead, .muteChannel],
+            unreadCount: .noUnread,
+            isSoftUnread: true
+        )
+
+        let actions = makeActions(for: channel)
+
+        XCTAssertEqual(actions.map(\.title), [
+            L10n.Alert.Actions.viewInfoTitle,
+            L10n.Alert.Actions.markAsRead,
+            L10n.Alert.Actions.muteChannel
+        ])
+    }
+
     // MARK: - private
 
     private func makeActions(for channel: ChatChannel) -> [ChannelAction] {

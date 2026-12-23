@@ -68,6 +68,22 @@ import XCTest
         XCTAssertTrue(viewModel.hasUnread)
     }
 
+    func test_isSoftUnread_whenChannelIsSoftUnread_returnsTrue() {
+        let channel = ChatChannel.mock(cid: .unique, unreadCount: .noUnread, isSoftUnread: true)
+        let viewModel = ChatChannelListItemViewModel(channel: channel, channelName: "Test")
+
+        XCTAssertTrue(viewModel.isSoftUnread)
+        XCTAssertTrue(viewModel.hasUnread)
+    }
+
+    func test_isSoftUnread_whenChannelIsNotSoftUnread_returnsFalse() {
+        let channel = ChatChannel.mock(cid: .unique, unreadCount: .noUnread, isSoftUnread: false)
+        let viewModel = ChatChannelListItemViewModel(channel: channel, channelName: "Test")
+
+        XCTAssertFalse(viewModel.isSoftUnread)
+        XCTAssertFalse(viewModel.hasUnread)
+    }
+
     func test_showInlineMutedIcon_whenMutedAndAfterChannelNameStyle_returnsTrue() {
         streamChat?.utils.channelListConfig.channelItemMutedStyle = .afterChannelName
         let channel = ChatChannel.mock(
@@ -441,6 +457,39 @@ import XCTest
             viewModel.accessibilityLabel.contains(L10n.Channel.Item.Accessibility.unreadCount(0))
         )
         XCTAssertFalse(viewModel.accessibilityLabel.contains("unread"))
+    }
+
+    func test_accessibilityLabel_whenSoftUnread_includesMarkedAsUnread() {
+        let channel = ChatChannel.mock(
+            cid: .unique,
+            unreadCount: .noUnread,
+            isSoftUnread: true,
+            memberCount: 3,
+            latestMessages: []
+        )
+        let viewModel = ChatChannelListItemViewModel(channel: channel, channelName: "Team")
+
+        XCTAssertTrue(
+            viewModel.accessibilityLabel.contains(L10n.Channel.Item.Accessibility.markedAsUnread)
+        )
+    }
+
+    func test_accessibilityLabel_whenUnreadCountAndSoftUnread_prefersUnreadCount() {
+        let channel = ChatChannel.mock(
+            cid: .unique,
+            unreadCount: .mock(messages: 2),
+            isSoftUnread: true,
+            memberCount: 3,
+            latestMessages: []
+        )
+        let viewModel = ChatChannelListItemViewModel(channel: channel, channelName: "Team")
+
+        XCTAssertTrue(
+            viewModel.accessibilityLabel.contains(L10n.Channel.Item.Accessibility.unreadCount(2))
+        )
+        XCTAssertFalse(
+            viewModel.accessibilityLabel.contains(L10n.Channel.Item.Accessibility.markedAsUnread)
+        )
     }
 
     func test_accessibilityLabel_lastMessageFromOtherUser() {

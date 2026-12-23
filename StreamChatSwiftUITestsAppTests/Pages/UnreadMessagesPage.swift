@@ -19,4 +19,8 @@ enum UnreadMessagesPage {
     static func channelUnreadCount(in cell: XCUIElement) -> XCUIElement {
         cell.staticTexts["BadgeNotificationView"]
     }
+
+    static func channelSoftUnreadDot(in cell: XCUIElement) -> XCUIElement {
+        cell.descendants(matching: .any)["BadgeNotificationDotView"]
+    }
 }

@@ -21,6 +21,10 @@ enum ChannelListPage {
         app.otherElements["ChatChannelListView"].scrollViews.firstMatch
     }
 
+    static func cell(withName name: String) -> XCUIElement {
+        cells.containing(NSPredicate(format: "identifier == 'ChatTitleView' AND label == %@", name)).firstMatch
+    }
+
     static func channel(withName: String) -> XCUIElement {
         app.staticTexts.matching(NSPredicate(
             format: "identifier LIKE 'ChatTitleView' AND label LIKE '\(withName)'")).firstMatch

@@ -139,4 +139,59 @@ import XCTest
         // Then
         AssertSnapshot(view)
     }
+
+    func test_moreChannelActionsView_softUnreadMarkAsUnread_snapshot() {
+        streamChat?.utils.channelListConfig.isSoftUnreadEnabled = true
+        let channel: ChatChannel = .mockDMChannel(
+            name: "test",
+            ownCapabilities: [.markRead, .muteChannel, .deleteChannel]
+        )
+        let actions = ChannelAction.defaultActions(
+            for: .init(
+                channel: channel,
+                onDismiss: {},
+                onError: { _ in }
+            )
+        )
+
+        let view = MoreChannelActionsView(
+            factory: DefaultViewFactory.shared,
+            channel: channel,
+            channelActions: actions,
+            swipedChannelId: .constant(nil),
+            onDismiss: {}
+        )
+        .applyDefaultSize()
+
+        AssertSnapshot(view)
+    }
+
+    func test_moreChannelActionsView_softUnreadMarkAsRead_snapshot() {
+        streamChat?.utils.channelListConfig.isSoftUnreadEnabled = true
+        let channel: ChatChannel = .mock(
+            cid: .init(type: .messaging, id: "!members-soft-unread-snapshot"),
+            name: "test",
+            ownCapabilities: [.markRead, .muteChannel, .deleteChannel],
+            unreadCount: .noUnread,
+            isSoftUnread: true
+        )
+        let actions = ChannelAction.defaultActions(
+            for: .init(
+                channel: channel,
+                onDismiss: {},
+                onError: { _ in }
+            )
+        )
+
+        let view = MoreChannelActionsView(
+            factory: DefaultViewFactory.shared,
+            channel: channel,
+            channelActions: actions,
+            swipedChannelId: .constant(nil),
+            onDismiss: {}
+        )
+        .applyDefaultSize()
+
+        AssertSnapshot(view)
+    }
 }

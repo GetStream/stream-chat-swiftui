@@ -81,6 +81,7 @@ import StreamChatCommonUI
 
     var messageCachingUtils = MessageCachingUtils()
     let channelPlaceholderAvatarUsersCache = ChannelPlaceholderAvatarUsersCache()
+    let openChannelUnreadState = OpenChannelUnreadState()
     let videoAttachmentDiskCache: StreamVideoCache?
     var messageListDateUtils: MessageListDateUtils
     var scheduledMessageDateFormatter = ScheduledMessageDateFormatter()
