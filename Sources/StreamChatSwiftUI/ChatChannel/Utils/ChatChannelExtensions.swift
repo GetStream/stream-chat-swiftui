@@ -14,10 +14,6 @@ extension ChatChannel {
         isDirectMessageChannel && memberCount <= 2
     }
 
-    var isUnreadOrSoftUnread: Bool {
-        isUnread || isSoftUnread
-    }
-
     /// Returns the online info text for a channel.
     /// - Parameters:
     ///  - currentUserId: the id of the current user.

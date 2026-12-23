@@ -73,7 +73,7 @@ import XCTest
         let viewModel = ChatChannelListItemViewModel(channel: channel, channelName: "Test")
 
         XCTAssertTrue(viewModel.isSoftUnread)
-        XCTAssertFalse(viewModel.hasUnread)
+        XCTAssertTrue(viewModel.hasUnread)
     }
 
     func test_isSoftUnread_whenChannelIsNotSoftUnread_returnsFalse() {

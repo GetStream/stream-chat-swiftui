@@ -573,12 +573,12 @@ import SwiftUI
         channelController: ChatChannelController
     ) {
         let wasSoftUnread = self.channel?.isSoftUnread
-        let wasUnread = self.channel?.isUnreadOrSoftUnread
+        let wasUnread = self.channel?.isUnread
         self.channel = channel.item
         if hasAppeared && isActive && wasSoftUnread == false && channel.item.isSoftUnread {
             currentUserMarkedMessageUnread = true
             throttler.cancel()
-        } else if wasUnread == true && !channel.item.isUnreadOrSoftUnread {
+        } else if wasUnread == true && !channel.item.isUnread {
             currentUserMarkedMessageUnread = false
         }
         checkReadIndicators(for: channel)

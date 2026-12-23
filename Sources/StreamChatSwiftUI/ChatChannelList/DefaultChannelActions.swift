@@ -70,7 +70,7 @@ extension ChannelAction {
         onDismiss: @escaping @MainActor () -> Void,
         onError: @escaping @MainActor (Error) -> Void
     ) -> ChannelAction {
-        let isUnread = channel.isUnreadOrSoftUnread
+        let isUnread = channel.isUnread
 
         return ChannelAction(
             title: isUnread ? L10n.Alert.Actions.markAsRead : L10n.Alert.Actions.markAsUnread,
