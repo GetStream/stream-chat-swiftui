@@ -572,12 +572,13 @@ import SwiftUI
         didUpdateChannel channel: EntityChange<ChatChannel>,
         channelController: ChatChannelController
     ) {
-        let wasSoftUnread = self.channel?.softUnread
+        let wasSoftUnread = self.channel?.isSoftUnread
+        let wasUnread = self.channel?.isUnreadOrSoftUnread
         self.channel = channel.item
-        if hasAppeared && isActive && wasSoftUnread == false && channel.item.softUnread {
+        if hasAppeared && isActive && wasSoftUnread == false && channel.item.isSoftUnread {
             currentUserMarkedMessageUnread = true
             throttler.cancel()
-        } else if wasSoftUnread == true && !channel.item.softUnread && !channel.item.isUnread {
+        } else if wasUnread == true && !channel.item.isUnreadOrSoftUnread {
             currentUserMarkedMessageUnread = false
         }
         checkReadIndicators(for: channel)
@@ -721,7 +722,7 @@ import SwiftUI
         if currentUserMarkedMessageUnread {
             return
         }
-        if !channel.softUnread, let read = channel.read(for: currentUserId), read.lastReadAt > message.createdAt {
+        if !channel.isSoftUnread, let read = channel.read(for: currentUserId), read.lastReadAt > message.createdAt {
             return
         }
         if message.isLocalOnly {
@@ -740,7 +741,7 @@ import SwiftUI
         guard hasAppeared,
               isActive,
               messages.isEmpty,
-              channel?.softUnread == true,
+              channel?.isSoftUnread == true,
               shouldMarkChannelRead,
               !requiresActiveApplicationState || UIApplication.shared.applicationState == .active else {
             return
@@ -850,7 +851,7 @@ import SwiftUI
                 lastReadMessageId = channelController.lastReadMessageId
                 canMarkRead = false
             }
-        } else if channel.softUnread {
+        } else if channel.isSoftUnread {
             markEmptySoftUnreadChannelReadIfNeeded()
         }
     }

@@ -54,16 +54,15 @@ enum ChannelListItemUnreadIndicator: Equatable {
     /// A boolean value indicating whether the channel is marked as unread
     /// without a numeric unread count.
     public var isSoftUnread: Bool {
-        channel.softUnread
+        channel.isSoftUnread
     }
 
     /// A boolean value indicating whether the channel has any unread content.
     public var hasUnread: Bool {
-        channel.isUnread
+        channel.unreadCount != .noUnread
     }
 
     var unreadIndicator: ChannelListItemUnreadIndicator {
-        guard hasUnread else { return .none }
         if unreadCount > 0 {
             return .count(unreadCount)
         }

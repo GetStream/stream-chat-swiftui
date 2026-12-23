@@ -1245,7 +1245,7 @@ import XCTest
         channelController.channel_mock = .mock(
             cid: .unique,
             unreadCount: .noUnread,
-            softUnread: true,
+            isSoftUnread: true,
             reads: [.mock(
                 lastReadAt: .distantFuture,
                 lastReadMessageId: .unique,
@@ -1270,7 +1270,7 @@ import XCTest
         channelController.channel_mock = .mock(
             cid: .unique,
             unreadCount: .noUnread,
-            softUnread: true
+            isSoftUnread: true
         )
         channelController.hasLoadedAllNextMessages_mock = true
         let viewModel = ChatChannelViewModel(channelController: channelController)
@@ -1287,7 +1287,7 @@ import XCTest
         channelController.channel_mock = .mock(
             cid: .unique,
             unreadCount: .noUnread,
-            softUnread: false
+            isSoftUnread: false
         )
         channelController.hasLoadedAllNextMessages_mock = true
         let viewModel = ChatChannelViewModel(channelController: channelController)
@@ -1304,7 +1304,7 @@ import XCTest
         channelController.channel_mock = .mock(
             cid: .unique,
             unreadCount: .noUnread,
-            softUnread: true
+            isSoftUnread: true
         )
         channelController.hasLoadedAllNextMessages_mock = false
         let viewModel = ChatChannelViewModel(channelController: channelController)
@@ -1326,7 +1326,7 @@ import XCTest
         channelController.channel_mock = .mock(
             cid: cid,
             unreadCount: .noUnread,
-            softUnread: false
+            isSoftUnread: false
         )
         channelController.hasLoadedAllNextMessages_mock = true
         let viewModel = ChatChannelViewModel(channelController: channelController)
@@ -1338,7 +1338,7 @@ import XCTest
         let softUnreadChannel = ChatChannel.mock(
             cid: cid,
             unreadCount: .noUnread,
-            softUnread: true
+            isSoftUnread: true
         )
         channelController.channel_mock = softUnreadChannel
         channelController.delegate?.channelController(
@@ -1362,7 +1362,7 @@ import XCTest
         channelController.channel_mock = .mock(
             cid: cid,
             unreadCount: .noUnread,
-            softUnread: false
+            isSoftUnread: false
         )
         channelController.hasLoadedAllNextMessages_mock = true
         let viewModel = ChatChannelViewModel(channelController: channelController)
@@ -1370,18 +1370,59 @@ import XCTest
 
         viewModel.onViewAppear()
 
-        let softUnreadChannel = ChatChannel.mock(cid: cid, unreadCount: .noUnread, softUnread: true)
+        let softUnreadChannel = ChatChannel.mock(cid: cid, unreadCount: .noUnread, isSoftUnread: true)
         channelController.channel_mock = softUnreadChannel
         channelController.delegate?.channelController(channelController, didUpdateChannel: .update(softUnreadChannel))
         XCTAssertTrue(viewModel.currentUserMarkedMessageUnread)
 
-        let readChannel = ChatChannel.mock(cid: cid, unreadCount: .noUnread, softUnread: false)
+        let readChannel = ChatChannel.mock(cid: cid, unreadCount: .noUnread, isSoftUnread: false)
         channelController.channel_mock = readChannel
         channelController.delegate?.channelController(channelController, didUpdateChannel: .update(readChannel))
         XCTAssertFalse(viewModel.currentUserMarkedMessageUnread)
 
         viewModel.onViewDissappear()
         XCTAssertEqual(1, channelController.markReadCallCount)
+    }
+
+    func test_chatChannelVM_whenMessageMarkedUnreadThenChannelMarkedRead_reEnablesAutoMarkRead() {
+        let message = ChatMessage.mock()
+        let channelController = makeChannelController(messages: [message])
+        let cid: ChannelId = .unique
+        let unreadChannel = ChatChannel.mock(cid: cid, unreadCount: .mock(messages: 1))
+        channelController.channel_mock = .mock(cid: cid, unreadCount: .noUnread)
+        channelController.hasLoadedAllNextMessages_mock = true
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+        viewModel.throttler = Throttler_Mock(interval: 0)
+        viewModel.onViewAppear()
+
+        viewModel.messageActionExecuted(.init(message: message, identifier: MessageActionId.markUnread))
+        channelController.channel_mock = unreadChannel
+        channelController.delegate?.channelController(channelController, didUpdateChannel: .update(unreadChannel))
+        XCTAssertTrue(viewModel.currentUserMarkedMessageUnread)
+
+        let readChannel = ChatChannel.mock(cid: cid, unreadCount: .noUnread)
+        channelController.channel_mock = readChannel
+        channelController.delegate?.channelController(channelController, didUpdateChannel: .update(readChannel))
+        XCTAssertFalse(viewModel.currentUserMarkedMessageUnread)
+
+        channelController.channel_mock = unreadChannel
+        channelController.delegate?.channelController(channelController, didUpdateChannel: .update(unreadChannel))
+        viewModel.handleMessageAppear(index: 0, scrollDirection: .down)
+        XCTAssertEqual(1, channelController.markReadCallCount)
+    }
+
+    func test_chatChannelVM_whenMessageMarkedUnread_channelUpdateBeforeUnreadCount_keepsAutoMarkReadSuppressed() {
+        let message = ChatMessage.mock()
+        let channelController = makeChannelController(messages: [message])
+        let readChannel = ChatChannel.mock(cid: .unique, unreadCount: .noUnread)
+        channelController.channel_mock = readChannel
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+        viewModel.onViewAppear()
+
+        viewModel.messageActionExecuted(.init(message: message, identifier: MessageActionId.markUnread))
+        channelController.delegate?.channelController(channelController, didUpdateChannel: .update(readChannel))
+
+        XCTAssertTrue(viewModel.currentUserMarkedMessageUnread)
     }
 
     func test_chatChannelVM_whenUncachedSoftUnreadChannelLoadsAfterAppear_doesNotSuppressAutoMarkRead() {
@@ -1397,7 +1438,7 @@ import XCTest
         let loadedSoftUnread = ChatChannel.mock(
             cid: .unique,
             unreadCount: .noUnread,
-            softUnread: true
+            isSoftUnread: true
         )
         channelController.channel_mock = loadedSoftUnread
         channelController.delegate?.channelController(

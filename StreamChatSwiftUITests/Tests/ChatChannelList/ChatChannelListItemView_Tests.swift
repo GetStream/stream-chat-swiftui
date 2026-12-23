@@ -965,7 +965,7 @@ import XCTest
             cid: .unique,
             lastMessageAt: Date(timeIntervalSince1970: 100),
             unreadCount: .noUnread,
-            softUnread: true,
+            isSoftUnread: true,
             latestMessages: [message]
         )
 
@@ -992,7 +992,7 @@ import XCTest
             cid: .unique,
             lastMessageAt: Date(timeIntervalSince1970: 100),
             unreadCount: .mock(messages: 3),
-            softUnread: true,
+            isSoftUnread: true,
             latestMessages: [message]
         )
 

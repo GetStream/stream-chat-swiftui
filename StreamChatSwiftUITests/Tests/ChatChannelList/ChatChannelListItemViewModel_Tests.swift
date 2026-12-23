@@ -69,15 +69,15 @@ import XCTest
     }
 
     func test_isSoftUnread_whenChannelIsSoftUnread_returnsTrue() {
-        let channel = ChatChannel.mock(cid: .unique, unreadCount: .noUnread, softUnread: true)
+        let channel = ChatChannel.mock(cid: .unique, unreadCount: .noUnread, isSoftUnread: true)
         let viewModel = ChatChannelListItemViewModel(channel: channel, channelName: "Test")
 
         XCTAssertTrue(viewModel.isSoftUnread)
-        XCTAssertTrue(viewModel.hasUnread)
+        XCTAssertFalse(viewModel.hasUnread)
     }
 
     func test_isSoftUnread_whenChannelIsNotSoftUnread_returnsFalse() {
-        let channel = ChatChannel.mock(cid: .unique, unreadCount: .noUnread, softUnread: false)
+        let channel = ChatChannel.mock(cid: .unique, unreadCount: .noUnread, isSoftUnread: false)
         let viewModel = ChatChannelListItemViewModel(channel: channel, channelName: "Test")
 
         XCTAssertFalse(viewModel.isSoftUnread)
@@ -463,7 +463,7 @@ import XCTest
         let channel = ChatChannel.mock(
             cid: .unique,
             unreadCount: .noUnread,
-            softUnread: true,
+            isSoftUnread: true,
             memberCount: 3,
             latestMessages: []
         )
@@ -478,7 +478,7 @@ import XCTest
         let channel = ChatChannel.mock(
             cid: .unique,
             unreadCount: .mock(messages: 2),
-            softUnread: true,
+            isSoftUnread: true,
             memberCount: 3,
             latestMessages: []
         )

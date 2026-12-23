@@ -173,7 +173,7 @@ import XCTest
             name: "test",
             ownCapabilities: [.markRead, .muteChannel, .deleteChannel],
             unreadCount: .noUnread,
-            softUnread: true
+            isSoftUnread: true
         )
         let actions = ChannelAction.defaultActions(
             for: .init(

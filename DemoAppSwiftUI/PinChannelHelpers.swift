@@ -35,12 +35,12 @@ struct DemoAppChatChannelListItem: View {
 
                         Spacer()
 
-                        if !isSelected && channel.isUnread {
+                        if !isSelected {
                             if channel.unreadCount.messages > 0 {
                                 BadgeNotificationView(
                                     count: channel.unreadCount.messages
                                 )
-                            } else if channel.softUnread {
+                            } else if channel.isSoftUnread {
                                 BadgeNotificationView()
                                     .accessibilityLabel(Text("Marked as unread"))
                             }

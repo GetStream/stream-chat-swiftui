@@ -299,7 +299,7 @@ import XCTest
             name: "test",
             ownCapabilities: [.sendMessage, .markRead, .muteChannel],
             unreadCount: .noUnread,
-            softUnread: true
+            isSoftUnread: true
         )
 
         let actions = makeActions(for: channel)
@@ -364,7 +364,7 @@ import XCTest
             name: "Engineering Team",
             ownCapabilities: [.sendMessage, .markRead, .muteChannel],
             unreadCount: .noUnread,
-            softUnread: true
+            isSoftUnread: true
         )
 
         let actions = makeActions(for: channel)
