@@ -328,7 +328,7 @@ struct SwipeToReplyModifier: ViewModifier {
             }
             .overlay(
                 offsetX > 20 ? HStack {
-                    Image(systemName: "arrowshape.turn.up.left")
+                    Image(systemName: "arrowshape.turn.up.backward")
                         .foregroundColor(colors.buttonSecondaryTextOnAccent.toColor)
                         .padding(.all, tokens.spacingXs)
                         .background(colors.buttonSecondaryBackground.toColor)

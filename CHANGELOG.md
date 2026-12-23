@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Show a snack bar when editing or deleting a message after the channel's edit or delete window [#1726](https://github.com/GetStream/stream-chat-swiftui/pull/1726)
 - Add soft unread support for displaying a dot indicator and marking channels unread or read from channel actions [#1730](https://github.com/GetStream/stream-chat-swiftui/pull/1730)
 
+### 🐞 Fixed
+- Fix the composer's dismiss button position in right-to-left layouts [#1729](https://github.com/GetStream/stream-chat-swiftui/pull/1729)
+- Fix voice message waveforms not being mirrored in right-to-left layouts [#1729](https://github.com/GetStream/stream-chat-swiftui/pull/1729)
+- Fix the reply and leave group icons, link preview label and typing indicator in right-to-left layouts [#1729](https://github.com/GetStream/stream-chat-swiftui/pull/1729)
+
 ### 🔄 Changed
 - Show the Mark Unread action only with the `mark-read` capability [#1724](https://github.com/GetStream/stream-chat-swiftui/pull/1724)
 
