@@ -1022,7 +1022,7 @@ import XCTest
 
         // Then
         XCTAssertEqual(leaveAction.title, L10n.Alert.Actions.leaveGroupTitle)
-        XCTAssertEqual(leaveAction.iconName, "rectangle.portrait.and.arrow.right")
+        XCTAssertEqual(leaveAction.iconName, "rectangle.portrait.and.arrow.forward")
         XCTAssertTrue(leaveAction.isDestructive)
         XCTAssertNotNil(leaveAction.confirmationPopup)
         XCTAssertEqual(leaveAction.confirmationPopup?.title, L10n.Alert.Actions.leaveGroupTitle)

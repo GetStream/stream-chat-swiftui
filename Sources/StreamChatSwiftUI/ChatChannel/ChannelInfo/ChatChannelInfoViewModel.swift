@@ -151,7 +151,16 @@ import SwiftUI
     open var leaveButtonIcon: UIImage {
         isOneToOneDirectMessage
             ? images.trash
-            : UIImage(systemName: "rectangle.portrait.and.arrow.right") ?? images.trash
+            : UIImage(systemName: leaveGroupIconName) ?? images.trash
+    }
+
+    /// The `forward` symbol mirrors in right-to-left layouts, but is not available before iOS 16.
+    private var leaveGroupIconName: String {
+        if #available(iOS 16, *) {
+            "rectangle.portrait.and.arrow.forward"
+        } else {
+            "rectangle.portrait.and.arrow.right"
+        }
     }
 
     open var leaveConversationDescription: String {
@@ -701,7 +710,7 @@ import SwiftUI
         )
         return ParticipantAction(
             title: L10n.Alert.Actions.leaveGroupTitle,
-            iconName: "rectangle.portrait.and.arrow.right",
+            iconName: leaveGroupIconName,
             action: action,
             confirmationPopup: confirmationPopup,
             isDestructive: true

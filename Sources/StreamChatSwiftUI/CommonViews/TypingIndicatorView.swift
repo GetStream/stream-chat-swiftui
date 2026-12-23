@@ -14,6 +14,8 @@ public struct TypingIndicatorView: View {
     @Injected(\.tokens) var tokens
     @Injected(\.utils) var utils
 
+    @Environment(\.layoutDirection) private var layoutDirection
+
     let typingUsers: [(url: URL?, initials: String)]
     let totalCount: Int
     let typingText: String
@@ -39,7 +41,7 @@ public struct TypingIndicatorView: View {
                 .padding(.horizontal, tokens.spacingSm)
                 .modifier(
                     BubbleModifier(
-                        corners: [.topLeft, .topRight, .bottomRight],
+                        corners: [.topLeft, .topRight, layoutDirection == .rightToLeft ? .bottomLeft : .bottomRight],
                         backgroundColors: [colors.chatBackgroundIncoming.toColor],
                         borderColor: colors.chatBorderIncoming.toColor,
                         cornerRadius: tokens.messageBubbleRadiusGroupBottom
