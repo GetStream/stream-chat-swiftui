@@ -10,27 +10,16 @@ extension ChannelAction {
     /// - Parameter options: The configuration options affecting the set of actions.
     /// - Returns: An array of channel actions for the current configuration options.
     @MainActor public static func defaultActions(for options: SupportedMoreChannelActionsOptions) -> [ChannelAction] {
-        if options.channel.isDirectMessageChannel {
-            return directMessageActions(for: options)
-        } else {
-            return groupActions(for: options)
-        }
-    }
-
-    // MARK: - DM actions
-
-    /// Actions for direct-message channels:
-    /// View Info → Mute/Unmute User → Archive/Unarchive Conversation → Block/Unblock User → Delete Conversation.
-    @MainActor private static func directMessageActions(for options: SupportedMoreChannelActionsOptions) -> [ChannelAction] {
         let channel = options.channel
         let chatClient = InjectedValues[\.chatClient]
+        let utils = InjectedValues[\.utils]
         let onDismiss = options.onDismiss
         let onError = options.onError
         var actions = [ChannelAction]()
 
         actions.append(viewInfo(for: channel))
 
-        if InjectedValues[\.utils].channelListConfig.isSoftUnreadEnabled,
+        if utils.channelListConfig.isSoftUnreadEnabled,
            channel.ownCapabilities.contains(.markRead) {
             actions.append(markReadUnreadAction(for: channel, chatClient: chatClient, onDismiss: onDismiss, onError: onError))
         }
@@ -39,7 +28,8 @@ extension ChannelAction {
             actions.append(muteAction(for: channel, chatClient: chatClient, onDismiss: onDismiss, onError: onError))
         }
 
-        if InjectedValues[\.utils].messageListConfig.userBlockingEnabled,
+        if channel.isDirectMessageChannel,
+           utils.messageListConfig.userBlockingEnabled,
            let otherMember = channel.lastActiveMembers.first(where: { $0.id != chatClient.currentUserId }) {
             let blockedIds = chatClient.currentUserController().currentUser?.blockedUserIds ?? []
             actions.append(
@@ -51,36 +41,9 @@ extension ChannelAction {
 
         if channel.ownCapabilities.contains(.deleteChannel) {
             actions.append(deleteAction(for: channel, chatClient: chatClient, onDismiss: onDismiss, onError: onError))
-        }
-
-        return actions
-    }
-
-    // MARK: - Group actions
-
-    /// Actions for group channels:
-    /// View Info → Mute/Unmute Channel → Archive/Unarchive Channel → Delete Conversation (or Leave Conversation).
-    @MainActor private static func groupActions(for options: SupportedMoreChannelActionsOptions) -> [ChannelAction] {
-        let channel = options.channel
-        let chatClient = InjectedValues[\.chatClient]
-        let onDismiss = options.onDismiss
-        let onError = options.onError
-        var actions = [ChannelAction]()
-
-        actions.append(viewInfo(for: channel))
-
-        if InjectedValues[\.utils].channelListConfig.isSoftUnreadEnabled,
-           channel.ownCapabilities.contains(.markRead) {
-            actions.append(markReadUnreadAction(for: channel, chatClient: chatClient, onDismiss: onDismiss, onError: onError))
-        }
-
-        if channel.ownCapabilities.contains(.muteChannel) {
-            actions.append(muteAction(for: channel, chatClient: chatClient, onDismiss: onDismiss, onError: onError))
-        }
-
-        if channel.ownCapabilities.contains(.deleteChannel) {
-            actions.append(deleteAction(for: channel, chatClient: chatClient, onDismiss: onDismiss, onError: onError))
-        } else if channel.ownCapabilities.contains(.leaveChannel), let userId = chatClient.currentUserId {
+        } else if !channel.isDirectMessageChannel,
+                  channel.ownCapabilities.contains(.leaveChannel),
+                  let userId = chatClient.currentUserId {
             actions.append(leaveGroupAction(for: channel, chatClient: chatClient, userId: userId, onDismiss: onDismiss, onError: onError))
         }
 

@@ -77,12 +77,13 @@ public struct ChatChannelListItem<Factory: ViewFactory>: View {
                         )
                         .accessibilityIdentifier("timestampView")
 
-                        if !isSelected && viewModel.hasUnread {
-                            if viewModel.unreadCount > 0 {
-                                BadgeNotificationView(
-                                    count: viewModel.unreadCount
-                                )
-                            } else if viewModel.isSoftUnread {
+                        if !isSelected {
+                            switch viewModel.unreadIndicator {
+                            case .none:
+                                EmptyView()
+                            case let .count(count):
+                                BadgeNotificationView(count: count)
+                            case .softUnread:
                                 BadgeNotificationView()
                                     .accessibilityLabel(Text(L10n.Channel.Item.Accessibility.markedAsUnread))
                             }

@@ -56,6 +56,20 @@ import SwiftUI
         channel.isUnread
     }
 
+    enum UnreadIndicator: Equatable {
+        case none
+        case count(Int)
+        case softUnread
+    }
+
+    var unreadIndicator: UnreadIndicator {
+        guard hasUnread else { return .none }
+        if unreadCount > 0 {
+            return .count(unreadCount)
+        }
+        return isSoftUnread ? .softUnread : .none
+    }
+
     /// A boolean value indicating whether the muted icon should be rendered
     /// inline next to the channel name.
     public var showInlineMutedIcon: Bool {
@@ -206,12 +220,13 @@ import SwiftUI
             sentences.append(L10n.Channel.Item.Accessibility.muted)
         }
 
-        if hasUnread {
-            if unreadCount > 0 {
-                sentences.append(unreadText)
-            } else if isSoftUnread {
-                sentences.append(L10n.Channel.Item.Accessibility.markedAsUnread)
-            }
+        switch unreadIndicator {
+        case .none:
+            break
+        case .count:
+            sentences.append(unreadText)
+        case .softUnread:
+            sentences.append(L10n.Channel.Item.Accessibility.markedAsUnread)
         }
 
         sentences.append(contentsOf: previewAccessibilitySentences)
