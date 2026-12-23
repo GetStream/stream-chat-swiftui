@@ -45,7 +45,6 @@ extension ViewFactory {
             swipedChannelId: options.swipedChannelId,
             onDismiss: options.onDismiss
         )
-        .modifier(FittingSheetDetentModifier())
     }
     
     public func makeChannelListItem(
