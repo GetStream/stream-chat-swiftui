@@ -375,7 +375,7 @@ public extension MessageAction {
         let replyAction = MessageAction(
             id: MessageActionId.reply,
             title: L10n.Message.Actions.inlineReply,
-            iconName: "arrowshape.turn.up.left",
+            iconName: "arrowshape.turn.up.backward",
             action: {
                 onFinish(
                     MessageActionInfo(

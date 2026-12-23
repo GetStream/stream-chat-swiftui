@@ -62,6 +62,8 @@ public struct LinkAttachmentView: View {
     @Injected(\.fonts) private var fonts
     @Injected(\.tokens) private var tokens
 
+    @Environment(\.layoutDirection) private var layoutDirection
+
     var linkAttachment: ChatMessageLinkAttachment
     var width: CGFloat
     var isFirst: Bool
@@ -107,7 +109,7 @@ public struct LinkAttachmentView: View {
                                 .standardPadding()
                                 .bubble(
                                     with: Color(colors.backgroundCoreElevation1),
-                                    corners: [.topRight],
+                                    corners: [layoutDirection == .rightToLeft ? .topLeft : .topRight],
                                     borderColor: .clear
                                 )
                         }

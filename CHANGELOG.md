@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### 🐞 Fixed
 - Fix the composer's dismiss button position in right-to-left layouts [#1729](https://github.com/GetStream/stream-chat-swiftui/pull/1729)
 - Fix voice message waveforms not being mirrored in right-to-left layouts [#1729](https://github.com/GetStream/stream-chat-swiftui/pull/1729)
+- Fix the reply and leave group icons, link preview label and typing indicator in right-to-left layouts [#1729](https://github.com/GetStream/stream-chat-swiftui/pull/1729)
 
 ### 🔄 Changed
 - Show the Mark Unread action only with the `mark-read` capability [#1724](https://github.com/GetStream/stream-chat-swiftui/pull/1724)
