@@ -5,6 +5,12 @@
 import StreamChat
 import SwiftUI
 
+enum ChannelListItemUnreadIndicator: Equatable {
+    case none
+    case count(Int)
+    case softUnread
+}
+
 /// The view model for the channel list item view.
 ///
 /// It contains the default presentation logic for the channel list item data.
@@ -56,13 +62,7 @@ import SwiftUI
         channel.isUnread
     }
 
-    enum UnreadIndicator: Equatable {
-        case none
-        case count(Int)
-        case softUnread
-    }
-
-    var unreadIndicator: UnreadIndicator {
+    var unreadIndicator: ChannelListItemUnreadIndicator {
         guard hasUnread else { return .none }
         if unreadCount > 0 {
             return .count(unreadCount)
