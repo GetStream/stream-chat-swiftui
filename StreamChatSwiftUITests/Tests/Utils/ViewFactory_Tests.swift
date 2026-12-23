@@ -82,8 +82,11 @@ import XCTest
         XCTAssert(view is ModifiedContent<MoreChannelActionsView<DefaultViewFactory>, FittingSheetDetentModifier>)
     }
 
-    @available(iOS 16.0, *)
-    func test_fittingSheetDetentConfiguration_resolvesDetentsForAllContentSizes() {
+    func test_fittingSheetDetentConfiguration_resolvesDetentsForAllContentSizes() throws {
+        guard #available(iOS 16.0, *) else {
+            throw XCTSkip("PresentationDetent is available from iOS 16")
+        }
+
         let unmeasured = FittingSheetDetentConfiguration.resolve(fittedHeight: 0, mediumHeight: 400)
         XCTAssertEqual(unmeasured, .init(detents: [.medium, .large], initialDetent: .medium))
 
