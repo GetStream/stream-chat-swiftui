@@ -82,19 +82,11 @@ extension ChannelAction {
                         if let error { onError(error) } else { onDismiss() }
                     }
                 } else {
-                    NotificationCenter.default.post(
-                        name: .channelSoftUnreadChangedNotification,
-                        object: ChannelSoftUnreadChange(cid: channel.cid, isMarkedUnread: true)
-                    )
                     controller.markUnread { result in
                         switch result {
                         case .success:
                             onDismiss()
                         case let .failure(error):
-                            NotificationCenter.default.post(
-                                name: .channelSoftUnreadChangedNotification,
-                                object: ChannelSoftUnreadChange(cid: channel.cid, isMarkedUnread: false)
-                            )
                             onError(error)
                         }
                     }
