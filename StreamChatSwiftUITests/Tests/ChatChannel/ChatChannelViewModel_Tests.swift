@@ -1322,7 +1322,7 @@ import XCTest
     func test_chatChannelVM_whenMarkedSoftUnreadWhileOpen_doesNotAutoMarkReadOnDisappearScrollOrForeground() {
         let message = ChatMessage.mock()
         let channelController = makeChannelController(messages: [message])
-        let cid: ChannelId = .unique
+        let cid = channelController.cid!
         channelController.channel_mock = .mock(
             cid: cid,
             unreadCount: .noUnread,
@@ -1335,6 +1335,10 @@ import XCTest
         viewModel.onViewAppear()
         XCTAssertEqual(0, channelController.markReadCallCount)
 
+        NotificationCenter.default.post(
+            name: .channelSoftUnreadChangedNotification,
+            object: ChannelSoftUnreadChange(cid: cid, isMarkedUnread: true)
+        )
         let softUnreadChannel = ChatChannel.mock(
             cid: cid,
             unreadCount: .noUnread,
@@ -1355,10 +1359,10 @@ import XCTest
         XCTAssertEqual(0, channelController.markReadCallCount)
     }
 
-    func test_chatChannelVM_whenMarkedSoftUnreadThenMarkedReadWhileOpen_reEnablesAutoMarkRead() {
+    func test_chatChannelVM_whenMarkSoftUnreadFails_restoresAutoMarkRead() {
         let message = ChatMessage.mock()
         let channelController = makeChannelController(messages: [message])
-        let cid: ChannelId = .unique
+        let cid = channelController.cid!
         channelController.channel_mock = .mock(
             cid: cid,
             unreadCount: .noUnread,
@@ -1370,6 +1374,41 @@ import XCTest
 
         viewModel.onViewAppear()
 
+        NotificationCenter.default.post(
+            name: .channelSoftUnreadChangedNotification,
+            object: ChannelSoftUnreadChange(cid: cid, isMarkedUnread: true)
+        )
+        XCTAssertTrue(viewModel.currentUserMarkedMessageUnread)
+
+        NotificationCenter.default.post(
+            name: .channelSoftUnreadChangedNotification,
+            object: ChannelSoftUnreadChange(cid: cid, isMarkedUnread: false)
+        )
+        XCTAssertFalse(viewModel.currentUserMarkedMessageUnread)
+
+        viewModel.onViewDissappear()
+        XCTAssertEqual(1, channelController.markReadCallCount)
+    }
+
+    func test_chatChannelVM_whenMarkedSoftUnreadThenMarkedReadWhileOpen_reEnablesAutoMarkRead() {
+        let message = ChatMessage.mock()
+        let channelController = makeChannelController(messages: [message])
+        let cid = channelController.cid!
+        channelController.channel_mock = .mock(
+            cid: cid,
+            unreadCount: .noUnread,
+            softUnread: false
+        )
+        channelController.hasLoadedAllNextMessages_mock = true
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+        viewModel.throttler = Throttler_Mock(interval: 0)
+
+        viewModel.onViewAppear()
+
+        NotificationCenter.default.post(
+            name: .channelSoftUnreadChangedNotification,
+            object: ChannelSoftUnreadChange(cid: cid, isMarkedUnread: true)
+        )
         let softUnreadChannel = ChatChannel.mock(cid: cid, unreadCount: .noUnread, softUnread: true)
         channelController.channel_mock = softUnreadChannel
         channelController.delegate?.channelController(channelController, didUpdateChannel: .update(softUnreadChannel))
@@ -1381,6 +1420,38 @@ import XCTest
         XCTAssertFalse(viewModel.currentUserMarkedMessageUnread)
 
         viewModel.onViewDissappear()
+        XCTAssertEqual(1, channelController.markReadCallCount)
+    }
+
+    func test_chatChannelVM_whenCachedReadChannelSyncsAsSoftUnreadAfterAppear_doesNotSuppressAutoMarkRead() {
+        let message = ChatMessage.mock()
+        let channelController = makeChannelController(messages: [message])
+        let cid = channelController.cid!
+        channelController.channel_mock = .mock(
+            cid: cid,
+            unreadCount: .noUnread,
+            softUnread: false
+        )
+        channelController.hasLoadedAllNextMessages_mock = true
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+        viewModel.throttler = Throttler_Mock(interval: 0)
+
+        viewModel.onViewAppear()
+
+        let syncedSoftUnread = ChatChannel.mock(
+            cid: cid,
+            unreadCount: .noUnread,
+            softUnread: true
+        )
+        channelController.channel_mock = syncedSoftUnread
+        channelController.delegate?.channelController(
+            channelController,
+            didUpdateChannel: .update(syncedSoftUnread)
+        )
+
+        XCTAssertFalse(viewModel.currentUserMarkedMessageUnread)
+
+        viewModel.handleMessageAppear(index: 0, scrollDirection: .down)
         XCTAssertEqual(1, channelController.markReadCallCount)
     }
 

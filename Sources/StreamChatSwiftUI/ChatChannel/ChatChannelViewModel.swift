@@ -247,6 +247,13 @@ import SwiftUI
             object: nil
         )
 
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(onChannelSoftUnreadChanged(_:)),
+            name: .channelSoftUnreadChangedNotification,
+            object: nil
+        )
+
         if messageController == nil {
             NotificationCenter.default.addObserver(
                 self,
@@ -292,6 +299,21 @@ import SwiftUI
             highlightMessage(withId: request.messageId)
         } else {
             _ = jumpToMessage(messageId: request.messageId, skipThreadNavigation: true)
+        }
+    }
+
+    @objc
+    private func onChannelSoftUnreadChanged(_ notification: Notification) {
+        guard let change = notification.object as? ChannelSoftUnreadChange,
+              change.cid == channelController.cid else {
+            return
+        }
+        if change.isMarkedUnread {
+            guard hasAppeared, isActive else { return }
+            currentUserMarkedMessageUnread = true
+            throttler.cancel()
+        } else if channel?.isUnread != true {
+            currentUserMarkedMessageUnread = false
         }
     }
 
@@ -574,10 +596,7 @@ import SwiftUI
     ) {
         let wasSoftUnread = self.channel?.softUnread
         self.channel = channel.item
-        if hasAppeared && isActive && wasSoftUnread == false && channel.item.softUnread {
-            currentUserMarkedMessageUnread = true
-            throttler.cancel()
-        } else if wasSoftUnread == true && !channel.item.softUnread && !channel.item.isUnread {
+        if wasSoftUnread == true && !channel.item.softUnread && !channel.item.isUnread {
             currentUserMarkedMessageUnread = false
         }
         checkReadIndicators(for: channel)
@@ -643,6 +662,16 @@ import SwiftUI
     }
 
     open func eventsController(_ controller: EventsController, didReceiveEvent event: Event) {
+        if let markUnreadEvent = event as? NotificationMarkUnreadEvent,
+           markUnreadEvent.cid == channelController.cid,
+           markUnreadEvent.softUnread,
+           hasAppeared,
+           isActive {
+            currentUserMarkedMessageUnread = true
+            throttler.cancel()
+            return
+        }
+
         guard let pendingEvent = event as? NewMessagePendingEvent else { return }
         guard pendingEvent.cid == channelController.cid else { return }
 
@@ -1063,6 +1092,11 @@ public enum ChannelHeaderType {
 let firstMessageKey = "firstMessage"
 let lastMessageKey = "lastMessage"
 
+struct ChannelSoftUnreadChange: Sendable {
+    let cid: ChannelId
+    let isMarkedUnread: Bool
+}
+
 struct JumpToMessageRequest {
     let cid: ChannelId?
     // `nil` for the message list of the channel.
@@ -1071,6 +1105,8 @@ struct JumpToMessageRequest {
 }
 
 extension Notification.Name {
+    static let channelSoftUnreadChangedNotification = Notification.Name("channelSoftUnreadChangedNotification")
+
     /// A notification for notifying when an error occured and an alert banner should be shown at the top of the message list.
     static let showChannelAlertBannerNotification = Notification.Name("showChannelAlertBannerNotification")
     
