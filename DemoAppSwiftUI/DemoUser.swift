@@ -40,112 +40,112 @@ extension UserCredentials: Identifiable {
             "luke_skywalker",
             "Luke Skywalker",
             "https://vignette.wikia.nocookie.net/starwars/images/2/20/LukeTLJ.jpg",
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoibHVrZV9za3l3YWxrZXIifQ.b6EiC8dq2AHk0JPfI-6PN-AM9TVzt8JV-qB1N9kchlI",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTgyNzkwODEsInVzZXJfaWQiOiJsdWtlX3NreXdhbGtlciJ9.fA9XdHAb1tt6KG1S50ig6iVJuWfs4wcJ6Y-O028dgi8",
             "Tatooine"
         ),
         (
             "leia_organa",
             "Leia Organa",
             "https://vignette.wikia.nocookie.net/starwars/images/f/fc/Leia_Organa_TLJ.png",
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoibGVpYV9vcmdhbmEifQ.Z5jwZggIKuspn1Z76MJHF9AY_VdAFg_jnTS6CP5ZZN0",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTgyNzkwNzcsInVzZXJfaWQiOiJsZWlhX29yZ2FuYSJ9.Ok2ds7abTRbBAT44Ohb_xaCM9o0lNGJtDO_HpT7AdYo",
             "Polis Massa"
         ),
         (
             "han_solo",
             "Han Solo",
             "https://vignette.wikia.nocookie.net/starwars/images/e/e2/TFAHanSolo.png",
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiaGFuX3NvbG8ifQ.b5lfc4dHWbfxKFF_NdEGd9K25U6ywSp5ImBW_ncO3OA",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTgyNzkwNzcsInVzZXJfaWQiOiJoYW5fc29sbyJ9.NHWVABo5OPdoHt1WFFfsGiUyuncmcLOhh7ijGni9zgI",
             "Corellia"
         ),
         (
             "lando_calrissian",
             "Lando Calrissian",
             "https://vignette.wikia.nocookie.net/starwars/images/8/8f/Lando_ROTJ.png",
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoibGFuZG9fY2Fscmlzc2lhbiJ9.jtR-LRHNSLhPJLlrNOMWa4VF5ublU-vySD9efv-8o8g",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTgyNzkwNzcsInVzZXJfaWQiOiJsYW5kb19jYWxyaXNzaWFuIn0.O_OWa2Rhl6YB4216VjzQRMIK2O58KvB66ea0qUwUpPs",
             "Socorro"
         ),
         (
             "chewbacca",
             "Chewbacca",
             "https://vignette.wikia.nocookie.net/starwars/images/4/48/Chewbacca_TLJ.png",
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiY2hld2JhY2NhIn0.GVzFcua20gVefzmEMlEX-dJXX56Dyoza3Vfkqin1yTc",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTgyNzkwNzYsInVzZXJfaWQiOiJjaGV3YmFjY2EifQ.Ot8f32czYe9XmoKmhjMrfhPy66-WELnlsqdkzuJjs-Q",
             "Kashyyyk"
         ),
         (
             "c-3po",
             "C-3PO",
             "https://vignette.wikia.nocookie.net/starwars/images/3/3f/C-3PO_TLJ_Card_Trader_Award_Card.png",
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiYy0zcG8ifQ._3IfTtUJTexVfCOt9mL22mLeAogaOXPR-5d3kq_h8cs",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTgyNzkwNzYsInVzZXJfaWQiOiJjLTNwbyJ9._QAnTiPWx8tKq75uRrOgEuBVdHA5QwoV7cF7m0mjRpw",
             "Affa"
         ),
         (
             "r2-d2",
             "R2-D2",
             "https://vignette.wikia.nocookie.net/starwars/images/e/eb/ArtooTFA2-Fathead.png",
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoicjItZDIifQ.zoi2pzALI8a2sQFLhOIxnZawHooj_PqJF0jToqOpNP4",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTgyNzkwNzgsInVzZXJfaWQiOiJyMi1kMiJ9.kC85AMQhoLWDPls2T00xpQD4SaxM3wTtiaDXxujww_k",
             "Naboo"
         ),
         (
             "anakin_skywalker",
             "Anakin Skywalker",
             "https://vignette.wikia.nocookie.net/starwars/images/6/6f/Anakin_Skywalker_RotS.png",
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiYW5ha2luX3NreXdhbGtlciJ9.ZwCV1qPrSAsie7-0n61JQrSEDbp6fcMgVh4V2CB0kM8",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTgyNzkwNzYsInVzZXJfaWQiOiJhbmFraW5fc2t5d2Fsa2VyIn0.r0WfaHBRQeQyua-tCBXFHsmm5m3ZFvgwK5uQHQN7Eb0",
             "Tatooine"
         ),
         (
             "obi-wan_kenobi",
             "Obi-Wan Kenobi",
             "https://vignette.wikia.nocookie.net/starwars/images/4/4e/ObiWanHS-SWE.jpg",
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoib2JpLXdhbl9rZW5vYmkifQ.PU1vMfuhVi7gpfk3TBwM9KmtVldEtsFER8OElLfzFig",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTgyNzkwNzgsInVzZXJfaWQiOiJvYmktd2FuX2tlbm9iaSJ9.IegvLIddFt9RATK3xNKHCPn78Iov4aIumEDOlhuXgKs",
             "Stewjon"
         ),
         (
             "padme_amidala",
             "Padmé Amidala",
             "https://vignette.wikia.nocookie.net/starwars/images/b/b2/Padmegreenscrshot.jpg",
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoicGFkbWVfYW1pZGFsYSJ9.qT6nK_5eys8GRK-G_rCD-u58UBq245umMTmE2nVtgm0",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTgyNzkwODIsInVzZXJfaWQiOiJwYWRtZV9hbWlkYWxhIn0.f-Sll8uEGBjADjyunR4ZqjF2wnsS6clMa-QgXnB42Po",
             "Naboo"
         ),
         (
             "qui-gon_jinn",
             "Qui-Gon Jinn",
             "https://vignette.wikia.nocookie.net/starwars/images/f/f6/Qui-Gon_Jinn_Headshot_TPM.jpg",
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoicXVpLWdvbl9qaW5uIn0.HvKHNYXUdlay07mUZvsSFdQYi_3SXPr_kxYaaiEr278",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTgyNzkwNzgsInVzZXJfaWQiOiJxdWktZ29uX2ppbm4ifQ.cXPqabVBm1JrwqZ4VqJkQKYZ2DuwetyAiUbnbiZKaRA",
             "Coruscant"
         ),
         (
             "mace_windu",
             "Mace Windu",
             "https://vignette.wikia.nocookie.net/starwars/images/5/58/Mace_ROTS.png",
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoibWFjZV93aW5kdSJ9.K6dE1tos0X1bKoehbRQ6DedQcMJf5ZOGY_n9aEioU7A",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTgyNzkwNzcsInVzZXJfaWQiOiJtYWNlX3dpbmR1In0.PxbRsh83KOdQEBWb5uPhxMkFYrJfeTuhawYitd0aVzk",
             "Haruun Kal"
         ),
         (
             "jar_jar_binks",
             "Jar Jar Binks",
             "https://vignette.wikia.nocookie.net/starwars/images/d/d2/Jar_Jar_aotc.jpg",
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiamFyX2phcl9iaW5rcyJ9.wkaMfsuQPlmK1kSPM4f1CVtcVSkZCUL1EMOyp9DT8ns",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTgyNzkwNzcsInVzZXJfaWQiOiJqYXJfamFyX2JpbmtzIn0.q9Gy-3uN5lGguTyBR9A1mTAmM0QQw1SJccQhF2ukTw8",
             "Naboo"
         ),
         (
             "darth_maul",
             "Darth Maul",
             "https://vignette.wikia.nocookie.net/starwars/images/5/50/Darth_Maul_profile.png",
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiZGFydGhfbWF1bCJ9.eUlDsRbZb5SEd0d8WsjZTzg8SYWOinNf6FiGJHS2Qwg",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTgyNzkwNzcsInVzZXJfaWQiOiJkYXJ0aF9tYXVsIn0.FIFsp5jo8eTo0juxuupxAR-dI7mBYvm37RP7uehOoaQ",
             "Dathomir"
         ),
         (
             "count_dooku",
             "Count Dooku",
             "https://vignette.wikia.nocookie.net/starwars/images/b/b8/Dooku_Headshot.jpg",
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiY291bnRfZG9va3UifQ.2RPv-5vrHTAUGOmZUQFeHZ0hyLj-N-34l4s_9edgEfU",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTgyNzkwNzcsInVzZXJfaWQiOiJjb3VudF9kb29rdSJ9.VOZP3fXvcmOkcwCGdn-_WG2bllN1uox6nMOu16p7KEM",
             "Serenno"
         ),
         (
             "general_grievous",
             "General Grievous",
             "https://vignette.wikia.nocookie.net/starwars/images/d/de/Grievoushead.jpg",
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiZ2VuZXJhbF9ncmlldm91cyJ9.g2UUZdENuacFIxhYCylBuDJZUZ2x59MTWaSpndWGCTU",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTgyNzkwNzcsInVzZXJfaWQiOiJnZW5lcmFsX2dyaWV2b3VzIn0.qR8BJ-y6saqRCpfyMtdiyz4L9hD7pppHeNHcgPSm-p4",
             "Qymaen jai Sheelal"
         )
     ].map {

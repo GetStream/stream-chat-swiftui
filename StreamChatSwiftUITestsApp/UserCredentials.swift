@@ -26,7 +26,7 @@ extension UserCredentials {
         id: "luke_skywalker",
         name: "Luke Skywalker",
         avatarURL: URL(string: "https://vignette.wikia.nocookie.net/starwars/images/2/20/LukeTLJ.jpg")!,
-        token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoibHVrZV9za3l3YWxrZXIifQ.b6EiC8dq2AHk0JPfI-6PN-AM9TVzt8JV-qB1N9kchlI",
+        token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTgyNzkwODEsInVzZXJfaWQiOiJsdWtlX3NreXdhbGtlciJ9.fA9XdHAb1tt6KG1S50ig6iVJuWfs4wcJ6Y-O028dgi8",
         birthLand: "Tatooine"
     )
 
@@ -34,7 +34,7 @@ extension UserCredentials {
         id: "han_solo",
         name: "Han Solo",
         avatarURL: URL(string: "https://vignette.wikia.nocookie.net/starwars/images/e/e2/TFAHanSolo.png")!,
-        token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiaGFuX3NvbG8ifQ.b5lfc4dHWbfxKFF_NdEGd9K25U6ywSp5ImBW_ncO3OA",
+        token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTgyNzkwNzcsInVzZXJfaWQiOiJoYW5fc29sbyJ9.NHWVABo5OPdoHt1WFFfsGiUyuncmcLOhh7ijGni9zgI",
         birthLand: "Corellia"
     )
 }
