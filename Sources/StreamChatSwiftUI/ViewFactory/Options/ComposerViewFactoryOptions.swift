@@ -57,6 +57,7 @@ public final class LeadingComposerViewOptions: Sendable {
     public let channelConfig: ChannelConfig?
     /// Whether an instant command (e.g. /giphy, /mute) is currently active.
     public let isCommandActive: Bool
+    let isAttachmentPickerAvailable: Bool
     
     public init(
         state: Binding<PickerTypeState>,
@@ -66,6 +67,19 @@ public final class LeadingComposerViewOptions: Sendable {
         self.state = state
         self.channelConfig = channelConfig
         self.isCommandActive = isCommandActive
+        isAttachmentPickerAvailable = true
+    }
+
+    init(
+        state: Binding<PickerTypeState>,
+        channelConfig: ChannelConfig?,
+        isCommandActive: Bool,
+        isAttachmentPickerAvailable: Bool
+    ) {
+        self.state = state
+        self.channelConfig = channelConfig
+        self.isCommandActive = isCommandActive
+        self.isAttachmentPickerAvailable = isAttachmentPickerAvailable
     }
 }
 

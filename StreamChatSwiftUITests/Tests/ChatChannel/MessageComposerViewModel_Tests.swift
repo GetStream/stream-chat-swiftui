@@ -1939,7 +1939,7 @@ import XCTest
         // Given
         let channelController = makeChannelController()
         channelController.channel_mock = .mockDMChannel(
-            ownCapabilities: [.uploadFile, .readEvents]
+            ownCapabilities: [.createAttachment, .uploadFile, .readEvents]
         )
         let viewModel = MessageComposerViewModel(
             channelController: channelController,
@@ -1962,7 +1962,7 @@ import XCTest
         // Given
         let channelController = makeChannelController()
         channelController.channel_mock = .mockDMChannel(
-            ownCapabilities: [.uploadFile, .readEvents]
+            ownCapabilities: [.createAttachment, .uploadFile, .readEvents]
         )
         let viewModel = MessageComposerViewModel(
             channelController: channelController,
@@ -2407,7 +2407,11 @@ import XCTest
         // Given
         let channelController = makeChannelController()
         let draftMessage = DraftMessage.mock(text: "")
-        channelController.channel_mock = .mock(cid: .unique, draftMessage: draftMessage)
+        channelController.channel_mock = .mock(
+            cid: .unique,
+            ownCapabilities: [.createAttachment, .sendMessage, .uploadFile],
+            draftMessage: draftMessage
+        )
         let viewModel = makeComposerDraftsViewModel(
             channelController: channelController,
             messageController: nil
@@ -2463,7 +2467,11 @@ import XCTest
         // Given
         let channelController = makeChannelController()
         let draftMessage = DraftMessage.mock(text: "")
-        channelController.channel_mock = .mock(cid: .unique, draftMessage: draftMessage)
+        channelController.channel_mock = .mock(
+            cid: .unique,
+            ownCapabilities: [.createAttachment, .sendMessage, .uploadFile],
+            draftMessage: draftMessage
+        )
         let viewModel = makeComposerDraftsViewModel(
             channelController: channelController,
             messageController: nil
@@ -2482,7 +2490,11 @@ import XCTest
         // Given
         let channelController = makeChannelController()
         let draftMessage = DraftMessage.mock(text: "Hello")
-        channelController.channel_mock = .mock(cid: .unique, draftMessage: draftMessage)
+        channelController.channel_mock = .mock(
+            cid: .unique,
+            ownCapabilities: [.createAttachment, .sendMessage, .uploadFile],
+            draftMessage: draftMessage
+        )
         let viewModel = makeComposerDraftsViewModel(
             channelController: channelController,
             messageController: nil
@@ -3789,7 +3801,283 @@ import XCTest
         XCTAssertEqual(editedScheduledMessage.value?.id, "scheduled")
     }
 
+    // MARK: - Create Attachment Capability
+
+    func test_addingAttachments_followsTheCreateAttachmentCapability() {
+        let customAttachment = CustomAttachment(id: .unique, content: .mockFile)
+        let actions: [(name: String, add: (MessageComposerViewModel) -> Void)] = [
+            ("photo", { $0.imageTapped(self.defaultAsset) }),
+            ("file", { $0.addFileURLs([self.mockURL]) }),
+            ("camera", { $0.cameraImageAdded(self.defaultAsset) }),
+            ("paste", { $0.imagePasted(self.testImage) }),
+            ("custom", { $0.customAttachmentTapped(customAttachment) })
+        ]
+
+        for testCase in attachmentCapabilityCases {
+            for action in actions {
+                let viewModel = makeCapabilityViewModel(ownCapabilities: testCase.ownCapabilities)
+
+                action.add(viewModel)
+
+                XCTAssertEqual(
+                    viewModel.composerAssets.count + viewModel.addedCustomAttachments.count,
+                    testCase.allowed ? 1 : 0,
+                    "\(action.name) with \(testCase.name)"
+                )
+            }
+        }
+    }
+
+    func test_voiceRecording_followsTheCreateAttachmentCapability() {
+        for testCase in attachmentCapabilityCases {
+            let viewModel = makeCapabilityViewModel(ownCapabilities: testCase.ownCapabilities)
+
+            var allowsAudioRecording = false
+            if case .allowAudioRecording = viewModel.composerInputState { allowsAudioRecording = true }
+
+            XCTAssertEqual(allowsAudioRecording, testCase.allowed, "mic with \(testCase.name)")
+            XCTAssertEqual(
+                viewModel.shouldShowRecordingGestureOverlay,
+                testCase.allowed,
+                "gesture overlay with \(testCase.name)"
+            )
+        }
+    }
+
+    func test_isAttachmentPickerAvailable_withoutPollsAndCommands_followsTheCreateAttachmentCapability() {
+        for testCase in attachmentCapabilityCases {
+            let viewModel = makeCapabilityViewModel(ownCapabilities: testCase.ownCapabilities)
+
+            XCTAssertEqual(viewModel.isAttachmentPickerAvailable, testCase.allowed, testCase.name)
+        }
+    }
+
+    func test_isAttachmentPickerAvailable_whenAttachmentsAreNotAllowed_dependsOnPollsAndCommands() {
+        let giphy = Command(name: "giphy", description: "", set: "", args: "")
+        let cases: [(name: String, commands: [Command], pollsEnabled: Bool, available: Bool)] = [
+            ("neither", [], false, false),
+            ("polls", [], true, true),
+            ("commands", [giphy], false, true),
+            ("polls and commands", [giphy], true, true)
+        ]
+
+        for testCase in cases {
+            let viewModel = makeCapabilityViewModel(
+                ownCapabilities: [.sendMessage, .sendPoll, .uploadFile],
+                config: ChannelConfig(pollsEnabled: testCase.pollsEnabled, commands: testCase.commands)
+            )
+
+            XCTAssertEqual(viewModel.isAttachmentPickerAvailable, testCase.available, testCase.name)
+        }
+    }
+
+    func test_isAttachmentPickerAvailable_whileEditingAScheduledMessage_requiresTheCreateAttachmentCapability() {
+        let cases: [(name: String, ownCapabilities: Set<ChannelCapability>, available: Bool)] = [
+            ("not allowed", [.scheduleMessage, .sendMessage, .sendPoll, .uploadFile], false),
+            ("allowed", [.createAttachment, .scheduleMessage, .sendMessage, .sendPoll], true)
+        ]
+
+        for testCase in cases {
+            let channelController = makeChannelController()
+            channelController.channel_mock = .mock(
+                cid: .unique,
+                config: ChannelConfig(
+                    pollsEnabled: true,
+                    commands: [Command(name: "giphy", description: "", set: "", args: "")]
+                ),
+                ownCapabilities: testCase.ownCapabilities
+            )
+            let (viewModel, _) = makeScheduledEditViewModel(channelController: channelController)
+
+            XCTAssertFalse(viewModel.instantCommands.isEmpty)
+            XCTAssertEqual(viewModel.isAttachmentPickerAvailable, testCase.available, testCase.name)
+        }
+    }
+
+    func test_openingAttachmentPicker_startsWithTheFirstAvailablePage() {
+        for testCase in attachmentCapabilityCases {
+            let viewModel = makeCapabilityViewModel(ownCapabilities: testCase.ownCapabilities)
+
+            viewModel.pickerTypeState = .expanded(.media)
+
+            XCTAssertEqual(viewModel.pickerState, testCase.allowed ? .photos : .commands, testCase.name)
+        }
+    }
+
+    func test_openingAttachmentPicker_whenChannelLoadsWithoutTheCapability_startsWithCommands() {
+        let channelController = makeChannelController()
+        let viewModel = makeCapabilityViewModel(ownCapabilities: nil, channelController: channelController)
+        channelController.channel_mock = .mock(cid: .unique, ownCapabilities: [.sendMessage, .uploadFile])
+
+        viewModel.pickerTypeState = .expanded(.media)
+
+        XCTAssertEqual(viewModel.pickerState, .commands)
+    }
+
+    func test_openingAttachmentPicker_whenAttachmentsAreNotAllowed_keepsTheSelectedPage() {
+        let viewModel = makeCapabilityViewModel(ownCapabilities: [.sendMessage, .uploadFile])
+        viewModel.change(pickerState: .custom)
+
+        viewModel.pickerTypeState = .expanded(.media)
+
+        XCTAssertEqual(viewModel.pickerState, .custom)
+    }
+
+    func test_createAttachmentCapability_whenItChanges_takesEffect() {
+        let channelController = makeChannelController()
+        let viewModel = makeCapabilityViewModel(
+            ownCapabilities: [.sendMessage, .uploadFile],
+            channelController: channelController
+        )
+
+        channelController.channel_mock = .mock(cid: .unique, ownCapabilities: [.createAttachment, .sendMessage])
+        viewModel.imageTapped(defaultAsset)
+
+        XCTAssertEqual(viewModel.composerAssets.count, 1)
+
+        channelController.channel_mock = .mock(cid: .unique, ownCapabilities: [.sendMessage, .uploadFile])
+        viewModel.imageTapped(defaultAsset)
+
+        XCTAssertEqual(viewModel.composerAssets.count, 1)
+    }
+
+    func test_sendMessage_withTextOnly_whenAttachmentsAreNotAllowed_sendsTheMessage() {
+        let channelController = makeChannelController()
+        let viewModel = makeCapabilityViewModel(ownCapabilities: [.sendMessage], channelController: channelController)
+        viewModel.text = "Hello"
+
+        viewModel.sendMessage()
+
+        XCTAssertEqual(channelController.createNewMessageCallCount, 1)
+        XCTAssertFalse(viewModel.errorShown)
+    }
+
+    func test_scheduleMessage_withTextOnly_whenAttachmentsAreNotAllowed_schedulesTheMessage() {
+        let channelController = makeChannelController()
+        let viewModel = makeCapabilityViewModel(
+            ownCapabilities: [.scheduleMessage, .sendMessage],
+            channelController: channelController
+        )
+        viewModel.text = "Later"
+
+        XCTAssertTrue(viewModel.canScheduleMessage)
+        viewModel.scheduleMessage(at: Date().addingTimeInterval(3600))
+
+        XCTAssertEqual(channelController.scheduleMessageCallCount, 1)
+        XCTAssertEqual(channelController.scheduleMessage_text, "Later")
+    }
+
+    func test_fillDraftMessage_whenAttachmentsAreNotAllowed_keepsRemovableAttachments() throws {
+        let channelController = makeChannelController()
+        channelController.channel_mock = .mock(
+            cid: .unique,
+            ownCapabilities: [.sendMessage, .uploadFile],
+            draftMessage: .mock(text: "Draft", attachments: existingAttachments)
+        )
+        let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
+        viewModel.attachmentsConverter = SynchronousAttachmentsConverter()
+
+        viewModel.fillDraftMessage()
+
+        try assertExistingAttachmentsAreKeptAndRemovable(in: viewModel)
+    }
+
+    func test_fillEditedMessage_whenAttachmentsAreNotAllowed_keepsRemovableAttachments() throws {
+        let viewModel = makeCapabilityViewModel(ownCapabilities: [.sendMessage, .uploadFile])
+        viewModel.attachmentsConverter = SynchronousAttachmentsConverter()
+
+        viewModel.fillEditedMessage(.mock(text: "Edited", attachments: existingAttachments))
+
+        try assertExistingAttachmentsAreKeptAndRemovable(in: viewModel)
+    }
+
+    func test_fillEditedScheduledMessage_whenAttachmentsAreNotAllowed_keepsRemovableAttachments() throws {
+        let channelController = makeChannelController()
+        channelController.channel_mock = .mock(
+            cid: .unique,
+            ownCapabilities: [.scheduleMessage, .sendMessage, .uploadFile]
+        )
+        let (viewModel, _) = makeScheduledEditViewModel(
+            scheduledMessage: .mock(message: .mock(text: "Later", attachments: existingAttachments)),
+            channelController: channelController
+        )
+
+        viewModel.fillEditedScheduledMessage()
+
+        try assertExistingAttachmentsAreKeptAndRemovable(in: viewModel)
+    }
+
+    func test_scheduledMessageEdit_whenAttachmentsAreNotAllowed_blocksAddingAttachments() {
+        let channelController = makeChannelController()
+        channelController.channel_mock = .mock(
+            cid: .unique,
+            ownCapabilities: [.scheduleMessage, .sendMessage, .uploadFile]
+        )
+        let (viewModel, _) = makeScheduledEditViewModel(channelController: channelController)
+        viewModel.fillEditedScheduledMessage()
+
+        viewModel.imageTapped(defaultAsset)
+        viewModel.imagePasted(testImage)
+
+        XCTAssertTrue(viewModel.composerAssets.isEmpty)
+    }
+
+    func test_tappingSelectedAttachments_whenAttachmentsAreNotAllowed_removesThem() {
+        let viewModel = makeCapabilityViewModel(ownCapabilities: [.sendMessage, .uploadFile])
+        let asset = defaultAsset
+        let customAttachment = CustomAttachment(id: .unique, content: .mockFile)
+        viewModel.composerAssets = [.addedAsset(asset)]
+        viewModel.addedCustomAttachments = [customAttachment]
+
+        viewModel.imageTapped(asset)
+        viewModel.customAttachmentTapped(customAttachment)
+
+        XCTAssertTrue(viewModel.composerAssets.isEmpty)
+        XCTAssertTrue(viewModel.addedCustomAttachments.isEmpty)
+    }
+
     // MARK: - private
+
+    /// A `nil` capability set stands for a channel that isn't loaded yet.
+    private let attachmentCapabilityCases: [(name: String, ownCapabilities: Set<ChannelCapability>?, allowed: Bool)] = [
+        ("neither capability", [.sendMessage], false),
+        ("upload-file only", [.sendMessage, .uploadFile], false),
+        ("create-attachment only", [.createAttachment, .sendMessage], true),
+        ("both capabilities", [.createAttachment, .sendMessage, .uploadFile], true),
+        ("no channel", nil, true)
+    ]
+
+    private var existingAttachments: [AnyChatMessageAttachment] {
+        ChatChannelTestHelpers.fileAttachments + ChatChannelTestHelpers.voiceRecordingAttachments
+    }
+
+    private func makeCapabilityViewModel(
+        ownCapabilities: Set<ChannelCapability>?,
+        config: ChannelConfig = .mock(commands: []),
+        channelController: ChatChannelController_Mock? = nil
+    ) -> MessageComposerViewModel {
+        let channelController = channelController ?? makeChannelController()
+        channelController.channel_mock = ownCapabilities.map { .mock(cid: .unique, config: config, ownCapabilities: $0) }
+        XCTAssertEqual(channelController.channel == nil, ownCapabilities == nil)
+        return MessageComposerViewModel(channelController: channelController, messageController: nil)
+    }
+
+    private func assertExistingAttachmentsAreKeptAndRemovable(
+        in viewModel: MessageComposerViewModel,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws {
+        XCTAssertEqual(viewModel.composerAssets.count, 1, file: file, line: line)
+        XCTAssertEqual(viewModel.addedVoiceRecordings.count, 1, file: file, line: line)
+
+        let asset = try XCTUnwrap(viewModel.composerAssets.first, file: file, line: line)
+        let voiceRecording = try XCTUnwrap(viewModel.addedVoiceRecordings.first, file: file, line: line)
+        viewModel.removeAttachment(with: asset.id)
+        viewModel.removeAttachment(with: voiceRecording.url.absoluteString)
+
+        XCTAssertTrue(viewModel.composerAssets.isEmpty, file: file, line: line)
+        XCTAssertTrue(viewModel.addedVoiceRecordings.isEmpty, file: file, line: line)
+    }
 
     private final class ScheduledMessageBox {
         var value: ScheduledMessage?

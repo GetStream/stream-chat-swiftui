@@ -687,7 +687,7 @@ import XCTest
         let factory = DefaultViewFactory.shared
         let mockChannelController = ChatChannelTestHelpers.makeChannelController(chatClient: chatClient)
         // Create a channel without sendMessage capability (simulating frozen channel)
-        mockChannelController.channel_mock = .mockDMChannel(ownCapabilities: [.uploadFile, .readEvents])
+        mockChannelController.channel_mock = .mockDMChannel(ownCapabilities: [.createAttachment, .uploadFile, .readEvents])
         let viewModel = MessageComposerViewModel(channelController: mockChannelController, messageController: nil)
 
         // When
@@ -710,7 +710,7 @@ import XCTest
         // Given
         let factory = DefaultViewFactory.shared
         let mockChannelController = ChatChannelTestHelpers.makeChannelController(chatClient: chatClient)
-        mockChannelController.channel_mock = .mockDMChannel(ownCapabilities: [.uploadFile, .readEvents])
+        mockChannelController.channel_mock = .mockDMChannel(ownCapabilities: [.createAttachment, .uploadFile, .readEvents])
         let viewModel = MessageComposerViewModel(channelController: mockChannelController, messageController: nil)
 
         // When
@@ -733,7 +733,7 @@ import XCTest
         // Given
         let factory = DefaultViewFactory.shared
         let mockChannelController = ChatChannelTestHelpers.makeChannelController(chatClient: chatClient)
-        mockChannelController.channel_mock = .mockDMChannel(ownCapabilities: [.uploadFile, .readEvents])
+        mockChannelController.channel_mock = .mockDMChannel(ownCapabilities: [.createAttachment, .uploadFile, .readEvents])
         let viewModel = MessageComposerViewModel(channelController: mockChannelController, messageController: nil)
 
         // When
@@ -1653,6 +1653,80 @@ import XCTest
         AssertSnapshot(view, size: size)
     }
 
+    // MARK: - Create Attachment Capability
+
+    func test_messageComposerView_withoutCreateAttachmentCapability() {
+        let size = CGSize(width: composerWidth, height: 100)
+        let channelController = makeChannelControllerWithoutCreateAttachment(config: ChannelConfig(commands: []))
+
+        let view = MessageComposerView(
+            viewFactory: DefaultViewFactory.shared,
+            channelController: channelController,
+            quotedMessage: .constant(nil),
+            editedMessage: .constant(nil),
+            willSendMessage: {}
+        )
+        .frame(width: size.width, height: size.height)
+
+        AssertSnapshot(view, size: size)
+    }
+
+    func test_messageComposerView_withoutCreateAttachmentCapability_withAttachmentPicker() {
+        let size = CGSize(width: composerWidth, height: 450)
+        let channelController = makeChannelControllerWithoutCreateAttachment(config: pollsAndCommandsConfig)
+        let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
+        viewModel.pickerTypeState = .expanded(.media)
+
+        let view = MessageComposerView(
+            viewFactory: DefaultViewFactory.shared,
+            viewModel: viewModel,
+            channelController: channelController,
+            quotedMessage: .constant(nil),
+            editedMessage: .constant(nil),
+            willSendMessage: {}
+        )
+        .frame(width: size.width, height: size.height)
+
+        AssertSnapshot(view, size: size)
+    }
+
+    func test_messageComposerView_withoutCreateAttachmentCapability_editingScheduledMessage() {
+        let size = CGSize(width: composerWidth, height: 160)
+        let channelController = makeChannelControllerWithoutCreateAttachment(config: pollsAndCommandsConfig)
+        let viewModel = MessageComposerViewModel(channelController: channelController, messageController: nil)
+        viewModel.editedScheduledMessage = .constant(.mock(
+            message: .mock(text: "Heads up: the launch moved to Monday")
+        ))
+        viewModel.attachmentsConverter = SynchronousAttachmentsConverter()
+        viewModel.fillEditedScheduledMessage()
+
+        let view = MessageComposerView(
+            viewFactory: DefaultViewFactory.shared,
+            viewModel: viewModel,
+            channelController: channelController,
+            quotedMessage: .constant(nil),
+            editedMessage: .constant(nil),
+            willSendMessage: {}
+        )
+        .frame(width: size.width, height: size.height, alignment: .bottom)
+
+        AssertSnapshot(view, size: size)
+    }
+
+    private var pollsAndCommandsConfig: ChannelConfig {
+        ChannelConfig(pollsEnabled: true, commands: [Command(name: "giphy", description: "", set: "", args: "")])
+    }
+
+    private func makeChannelControllerWithoutCreateAttachment(config: ChannelConfig) -> ChatChannelController_Mock {
+        ChatChannelTestHelpers.makeChannelController(
+            chatClient: chatClient,
+            chatChannel: .mockDMChannel(
+                config: config,
+                ownCapabilities: [.scheduleMessage, .sendMessage, .sendPoll, .uploadFile]
+            )
+        )
+    }
+
     // MARK: - Liquid Glass Style
 
     func test_messageComposerView_liquidGlass_snapshot() {
@@ -1852,6 +1926,7 @@ private class MockMediaPickerViewFactory: ViewFactory {
             channelController: options.channelController,
             messageController: options.messageController,
             canSendPoll: options.canSendPoll,
+            canCreateAttachment: options.canCreateAttachment,
             instantCommands: options.instantCommands,
             onCommandSelected: options.onCommandSelected
         )
@@ -1905,6 +1980,7 @@ private class MockLiquidGlassMediaPickerViewFactory: ViewFactory {
             channelController: options.channelController,
             messageController: options.messageController,
             canSendPoll: options.canSendPoll,
+            canCreateAttachment: options.canCreateAttachment,
             instantCommands: options.instantCommands,
             onCommandSelected: options.onCommandSelected
         )

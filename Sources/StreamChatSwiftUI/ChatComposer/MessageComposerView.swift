@@ -86,7 +86,8 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
                     options: LeadingComposerViewOptions(
                         state: $viewModel.pickerTypeState,
                         channelConfig: channelConfig,
-                        isCommandActive: viewModel.composerCommand?.displayInfo?.isInstant == true
+                        isCommandActive: viewModel.composerCommand?.displayInfo?.isInstant == true,
+                        isAttachmentPickerAvailable: viewModel.isAttachmentPickerAvailable
                     )
                 )
                 .opacity(viewModel.recordingState.showsComposer ? 1 : 0)
@@ -223,6 +224,7 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
                     channelController: viewModel.channelController,
                     messageController: viewModel.messageController,
                     canSendPoll: viewModel.canSendPoll,
+                    canCreateAttachment: viewModel.canCreateAttachment,
                     instantCommands: viewModel.instantCommands,
                     onCommandSelected: { command in
                         viewModel.pickerTypeState = .expanded(.none)
@@ -826,11 +828,12 @@ public struct ComposerInputView<Factory: ViewFactory>: View, KeyboardReadable {
     }
 
     private var composerInputState: MessageComposerInputState {
-        MessageComposerInputState(
+        let canCreateAttachment = channelController.channel?.canCreateAttachment ?? true
+        return MessageComposerInputState(
             cooldownDuration: cooldownDuration,
             isEditingMessage: editedMessage.wrappedValue != nil,
             isInstantCommandActive: command?.displayInfo?.isInstant == true,
-            isVoiceRecordingEnabled: utils.composerConfig.isVoiceRecordingEnabled,
+            isVoiceRecordingEnabled: utils.composerConfig.isVoiceRecordingEnabled && canCreateAttachment,
             hasContent: hasContent,
             canSendMessage: canSendMessage
         )

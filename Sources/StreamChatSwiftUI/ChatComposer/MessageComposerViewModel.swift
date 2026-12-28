@@ -105,6 +105,9 @@ import SwiftUI
     @Published public private(set) var overlayShown = false {
         didSet {
             if overlayShown == true {
+                if !canCreateAttachment && pickerState == .photos {
+                    pickerState = .commands
+                }
                 DispatchQueue.main.asyncAfter(deadline: .now()) {
                     withAnimation(.easeInOut(duration: 0.25)) {
                         resignFirstResponder()
@@ -217,6 +220,16 @@ import SwiftUI
             && !isEditingScheduledMessage
     }
 
+    /// A Boolean value indicating whether the current user can add attachments to messages in the channel.
+    public var canCreateAttachment: Bool {
+        channelController.channel?.canCreateAttachment ?? true
+    }
+
+    /// A scheduled message can't have a command, so the commands don't count while editing one.
+    var isAttachmentPickerAvailable: Bool {
+        canCreateAttachment || canSendPoll || (!isEditingScheduledMessage && !instantCommands.isEmpty)
+    }
+
     lazy var audioRecorder: AudioRecording = {
         let audioRecorder = utils.audioRecorder
         audioRecorder.subscribe(self)
@@ -284,7 +297,7 @@ import SwiftUI
     }
     
     private var canAddAdditionalAttachments: Bool {
-        totalAttachmentsCount < chatClient.config.maxAttachmentCountPerMessage
+        canCreateAttachment && totalAttachmentsCount < chatClient.config.maxAttachmentCountPerMessage
     }
 
     public init(
@@ -730,7 +743,7 @@ import SwiftUI
             cooldownDuration: cooldownDuration,
             isEditingMessage: editedMessage?.wrappedValue != nil || isEditingScheduledMessage,
             isInstantCommandActive: composerCommand?.displayInfo?.isInstant == true,
-            isVoiceRecordingEnabled: utils.composerConfig.isVoiceRecordingEnabled,
+            isVoiceRecordingEnabled: utils.composerConfig.isVoiceRecordingEnabled && canCreateAttachment,
             hasContent: hasSubmittableContent,
             canSendMessage: canSendMessage
         )
@@ -810,6 +823,7 @@ import SwiftUI
     }
 
     public func imagePasted(_ image: UIImage) {
+        guard canCreateAttachment else { return }
         guard let imageURL = try? image.saveAsJpgToTemporaryUrl() else {
             log.error("Failed to write image to local temporary file")
             return

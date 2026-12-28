@@ -33,7 +33,7 @@ import XCTest
             channelListQuery: nil,
             client: chatClient
         )
-        let mockChannel = ChatChannel.mock(cid: .unique, name: "Test channel")
+        let mockChannel = ChatChannel.mock(cid: .unique, name: "Test channel", ownCapabilities: [.createAttachment, .sendMessage, .uploadFile])
         var messages = [ChatMessage]()
         let baseIntervalDistance: TimeInterval = 10000
         for i in 0..<3 {
@@ -78,7 +78,7 @@ import XCTest
             channelListQuery: nil,
             client: chatClient
         )
-        let mockChannel = ChatChannel.mock(cid: .unique, name: "Test channel")
+        let mockChannel = ChatChannel.mock(cid: .unique, name: "Test channel", ownCapabilities: [.createAttachment, .sendMessage, .uploadFile])
         var messages = [ChatMessage]()
         let baseIntervalDistance: TimeInterval = 60
         for i in 0..<3 {
