@@ -1,0 +1,232 @@
+name: QA Bot
+
+on:
+  pull_request:
+    types: [opened, ready_for_review, synchronize]
+  issue_comment:
+    types: [edited]
+
+permissions: {}
+
+env:
+  BOT_NAME: "QA Bot"
+  UI_PATH_PREFIXES: "Sources/StreamChatSwiftUI/,DemoAppSwiftUI/"
+
+jobs:
+  introduce-qa-bot:
+    name: Introduce QA Bot
+    if: >-
+      github.event_name == 'pull_request' &&
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: { group: stream-public-amd64, labels: public-amd64-small }
+    concurrency:
+      group: qa-bot-intro-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Post intro comment when PR has UI changes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUM: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+
+          HAS_UI=$(gh api "repos/$REPO/pulls/$PR_NUM/files" --paginate --jq '.[].filename' | python3 -c '
+          import os, sys
+          prefixes = tuple(p.strip() for p in os.environ["UI_PATH_PREFIXES"].split(",") if p.strip())
+          files = [line.strip() for line in sys.stdin if line.strip()]
+          print("true" if any(f.startswith(prefixes) for f in files) else "false")
+          ')
+
+          if [ "$HAS_UI" != "true" ]; then
+            echo "No UI changes detected; skipping QA Bot intro comment."
+            exit 0
+          fi
+
+          ALREADY_POSTED=$(gh api "repos/$REPO/issues/$PR_NUM/comments" --paginate --jq '.[].body' | python3 -c '
+          import sys
+          text = sys.stdin.read()
+          print("true" if ("<!-- qa-bot:intro -->" in text or "<!-- qa-bot:report" in text) else "false")
+          ')
+
+          if [ "$ALREADY_POSTED" = "true" ]; then
+            echo "QA Bot comment already exists on PR #$PR_NUM; skipping."
+            exit 0
+          fi
+
+          BODY=$(cat <<EOF
+          <!-- qa-bot:intro -->
+          ### ${BOT_NAME}
+
+          This PR contains UI changes. Check the box below when you want an automated iOS Simulator QA pass with screen recordings:
+
+          - [ ] Run QA on this PR
+          EOF
+          )
+
+          gh api "repos/$REPO/issues/$PR_NUM/comments" -f body="$BODY" >/dev/null
+          echo "Posted QA Bot intro comment on PR #$PR_NUM."
+
+  handle-qa-checkbox:
+    name: Handle QA Checkbox
+    if: >-
+      github.event_name == 'issue_comment' &&
+      github.event.issue.pull_request != null &&
+      github.event.sender.type != 'Bot' &&
+      (contains(github.event.comment.body, '<!-- qa-bot:intro -->') || contains(github.event.comment.body, '<!-- qa-bot:report'))
+    runs-on: { group: stream-public-amd64, labels: public-amd64-small }
+    concurrency:
+      group: qa-bot-trigger-${{ github.event.issue.number }}-${{ github.event.comment.id }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - name: Detect checkbox transition
+        id: detect
+        env:
+          PREV_BODY: ${{ github.event.changes.body.from }}
+          NEW_BODY: ${{ github.event.comment.body }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+
+          prev_body = os.environ.get("PREV_BODY", "").replace("\r\n", "\n")
+          new_body = os.environ.get("NEW_BODY", "").replace("\r\n", "\n")
+          labels = ("Run QA on this PR", "Re-run QA on latest commit")
+
+          matched = ""
+          for label in labels:
+              unchecked = re.compile(rf"^[ \t]*-[ \t]*\[ \][ \t]+{re.escape(label)}[ \t]*$", re.MULTILINE)
+              checked = re.compile(rf"^[ \t]*-[ \t]*\[[xX]\][ \t]+{re.escape(label)}[ \t]*$", re.MULTILINE)
+              if unchecked.search(prev_body) and checked.search(new_body):
+                  matched = label
+                  break
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"should_run={'true' if matched else 'false'}\n")
+              out.write(f"label={matched}\n")
+          PY
+
+      - name: Authorize sender and validate PR
+        id: pr
+        if: steps.detect.outputs.should_run == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUM: ${{ github.event.issue.number }}
+          SENDER: ${{ github.event.sender.login }}
+        run: |
+          set -euo pipefail
+
+          PERM=$(gh api "repos/$REPO/collaborators/$SENDER/permission" --jq .permission 2>/dev/null || echo "none")
+          case "$PERM" in
+            admin|maintain|write) ;;
+            *)
+              echo "Sender @$SENDER has permission '$PERM'; ignoring checkbox trigger."
+              echo "authorized=false" >> "$GITHUB_OUTPUT"
+              exit 0
+              ;;
+          esac
+
+          PR_JSON=$(gh api "repos/$REPO/pulls/$PR_NUM")
+          python3 - "$PR_JSON" <<'PY'
+          import json, os, sys
+
+          pr = json.loads(sys.argv[1])
+          state = pr.get("state", "")
+          head_repo = (pr.get("head", {}).get("repo") or {}).get("full_name", "")
+          base_repo = (pr.get("base", {}).get("repo") or {}).get("full_name", "")
+          is_valid = state == "open" and head_repo == base_repo and bool(head_repo)
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"authorized={'true' if is_valid else 'false'}\n")
+              if is_valid:
+                  out.write(f"head_ref={pr['head']['ref']}\n")
+                  out.write(f"head_sha={pr['head']['sha']}\n")
+                  out.write(f"base_ref={pr['base']['ref']}\n")
+          PY
+
+      - name: Mark running and dispatch QA webhook
+        if: steps.detect.outputs.should_run == 'true' && steps.pr.outputs.authorized == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUM: ${{ github.event.issue.number }}
+          COMMENT_ID: ${{ github.event.comment.id }}
+          SENDER: ${{ github.event.sender.login }}
+          LABEL: ${{ steps.detect.outputs.label }}
+          HEAD_REF: ${{ steps.pr.outputs.head_ref }}
+          HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
+          BASE_REF: ${{ steps.pr.outputs.base_ref }}
+          NEW_BODY: ${{ github.event.comment.body }}
+          WEBHOOK_URL: ${{ secrets.QA_AUTOMATION_WEBHOOK_URL }}
+          WEBHOOK_KEY: ${{ secrets.QA_AUTOMATION_WEBHOOK_KEY }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$WEBHOOK_URL" ] || [ -z "$WEBHOOK_KEY" ]; then
+            echo "error: QA_AUTOMATION_WEBHOOK_URL and QA_AUTOMATION_WEBHOOK_KEY secrets must be configured." >&2
+            exit 1
+          fi
+
+          RUNNING_BODY=$(python3 - <<'PY'
+          import os, re
+          body = os.environ["NEW_BODY"].replace("\r\n", "\n")
+          label = os.environ["LABEL"]
+          sender = os.environ["SENDER"]
+          short_sha = os.environ["HEAD_SHA"][:7]
+          pattern = re.compile(rf"^[ \t]*-[ \t]*\[[xX]\][ \t]+{re.escape(label)}[ \t]*$", re.MULTILINE)
+          replacement = f"- [x] QA requested by @{sender} for `{short_sha}` — running..."
+          print(pattern.sub(replacement, body, count=1), end="")
+          PY
+          )
+
+          gh api -X PATCH "repos/$REPO/issues/comments/$COMMENT_ID" -f body="$RUNNING_BODY" >/dev/null
+
+          PAYLOAD=$(python3 - <<'PY'
+          import json, os
+          context = {
+              "repo": os.environ["REPO"],
+              "pr_number": int(os.environ["PR_NUM"]),
+              "head_ref": os.environ["HEAD_REF"],
+              "head_sha": os.environ["HEAD_SHA"],
+              "base_ref": os.environ["BASE_REF"],
+              "requested_by": os.environ["SENDER"],
+              "trigger_comment_id": int(os.environ["COMMENT_ID"]),
+              "bot_name": os.environ["BOT_NAME"],
+          }
+          print(json.dumps({"context": json.dumps(context)}))
+          PY
+          )
+
+          RESP_FILE=$(mktemp)
+          HTTP_CODE=$(curl -sS -o "$RESP_FILE" -w '%{http_code}' -X POST "$WEBHOOK_URL" \
+            -H "Authorization: Bearer $WEBHOOK_KEY" \
+            -H "Content-Type: application/json" \
+            -d "$PAYLOAD" || echo "000")
+
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            cat "$RESP_FILE" >&2 || true
+            rm -f "$RESP_FILE"
+            REVERTED_BODY=$(python3 - <<'PY'
+          import os, re
+          body = os.environ["NEW_BODY"].replace("\r\n", "\n")
+          label = os.environ["LABEL"]
+          pattern = re.compile(rf"^[ \t]*-[ \t]*\[[xX]\][ \t]+{re.escape(label)}[ \t]*$", re.MULTILINE)
+          print(pattern.sub(f"- [ ] {label}", body, count=1), end="")
+          PY
+          )
+            gh api -X PATCH "repos/$REPO/issues/comments/$COMMENT_ID" -f body="$REVERTED_BODY" >/dev/null || true
+            echo "error: failed to dispatch QA automation webhook (HTTP $HTTP_CODE); checkbox reverted." >&2
+            exit 1
+          fi
+          rm -f "$RESP_FILE"
+
+          echo "Dispatched QA automation for $REPO#$PR_NUM (${HEAD_SHA:0:7})."
