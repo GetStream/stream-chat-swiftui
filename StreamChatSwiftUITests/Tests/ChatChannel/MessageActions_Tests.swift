@@ -246,8 +246,7 @@ import XCTest
             text: "Test",
             author: .mock(id: chatClient.currentUserId!),
             isSentByCurrentUser: true,
-            pinDetails:
-            MessagePinDetails(
+            pinDetails: MessagePinDetails(
                 pinnedAt: Date(),
                 pinnedBy: .mock(id: .unique),
                 expiresAt: nil
