@@ -30,6 +30,28 @@ import XCTest
         XCTAssertFalse(stackView.isInSplitView)
     }
 
+    func test_viewFactory_makeChannelDestination_opensThreadDirectlyForThreadReply() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+        let channel = ChatChannel.mockDMChannel()
+        let reply = ChatMessage.mock(id: .unique, cid: channel.cid, text: "reply", parentMessageId: .unique)
+        let regular = ChatMessage.mock(id: .unique, cid: channel.cid, text: "regular")
+
+        let directReplySelection = ChannelSelectionInfo(channel: channel, message: reply, opensThreadDirectly: true)
+        let channelFirstReplySelection = ChannelSelectionInfo(channel: channel, message: reply, opensThreadDirectly: false)
+        let regularSelection = ChannelSelectionInfo(channel: channel, message: regular, opensThreadDirectly: true)
+
+        // When
+        let directReplyView = viewFactory.makeChannelDestination(options: ChannelDestinationOptions())(directReplySelection)
+        let channelFirstReplyView = viewFactory.makeChannelDestination(options: ChannelDestinationOptions())(channelFirstReplySelection)
+        let regularView = viewFactory.makeChannelDestination(options: ChannelDestinationOptions())(regularSelection)
+
+        // Then
+        XCTAssertTrue(directReplyView.isMessageThread)
+        XCTAssertFalse(channelFirstReplyView.isMessageThread)
+        XCTAssertFalse(regularView.isMessageThread)
+    }
+
     func test_viewFactory_makeEmptyChannelsView() {
         // Given
         let viewFactory = DefaultViewFactory.shared

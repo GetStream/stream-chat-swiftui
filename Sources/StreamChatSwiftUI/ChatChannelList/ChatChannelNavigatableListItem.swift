@@ -83,15 +83,19 @@ public final class ChannelSelectionInfo: Identifiable, @unchecked Sendable {
     public let channel: ChatChannel
     public let message: ChatMessage?
     public let searchType: ChannelListSearchType
+    /// True, if selecting a thread reply opens its thread directly instead of opening the channel first.
+    public let opensThreadDirectly: Bool
 
     public init(
         channel: ChatChannel,
         message: ChatMessage?,
-        searchType: ChannelListSearchType = .messages
+        searchType: ChannelListSearchType = .messages,
+        opensThreadDirectly: Bool = false
     ) {
         self.channel = channel
         self.message = message
         self.searchType = searchType
+        self.opensThreadDirectly = opensThreadDirectly
         if let message {
             id = "\(channel.cid.id)-\(message.id)"
         } else {

@@ -551,26 +551,38 @@ import XCTest
         URL(string: "https://example.com/\(name).png")
     }
 
-    func test_destinationView_forThreadReply_respectsOpensThreadRepliesDirectly() {
+    func test_destinationView_forThreadReply_forwardsOpensThreadDirectlyThroughMakeChannelDestination() {
         let channel = ChatChannel.mock(cid: .unique, name: "Team Mateo")
         let reply = ChatMessage.mock(id: .unique, cid: channel.cid, text: "Thread reply", parentMessageId: .unique)
-        let options = UnifiedSearchDestinationOptions(
+
+        // Ensure UnifiedSearchDestinationView uses options.opensThreadDirectly rather than Utils.unifiedSearchConfig.
+        streamChat?.utils.unifiedSearchConfig.opensThreadRepliesDirectly = false
+        let directFactory = ChannelDestinationRecorderFactory()
+        let directOptions = UnifiedSearchDestinationOptions(
             messageDestination: UnifiedSearchMessageDestinationOptions(
                 message: reply,
                 channel: channel,
-                isInSplitView: false
+                isInSplitView: false,
+                opensThreadDirectly: true
             )
         )
+        _ = UnifiedSearchDestinationView(factory: directFactory, options: directOptions).body
+        XCTAssertEqual(directFactory.openedSelections.values.map(\.message?.id), [reply.id])
+        XCTAssertEqual(directFactory.openedSelections.values.map(\.opensThreadDirectly), [true])
 
-        let directFactory = ChannelDestinationRecorderFactory()
         streamChat?.utils.unifiedSearchConfig.opensThreadRepliesDirectly = true
-        _ = UnifiedSearchDestinationView(factory: directFactory, options: options).body
-        XCTAssertTrue(directFactory.openedSelections.values.isEmpty)
-
         let channelFirstFactory = ChannelDestinationRecorderFactory()
-        streamChat?.utils.unifiedSearchConfig.opensThreadRepliesDirectly = false
-        _ = UnifiedSearchDestinationView(factory: channelFirstFactory, options: options).body
+        let channelFirstOptions = UnifiedSearchDestinationOptions(
+            messageDestination: UnifiedSearchMessageDestinationOptions(
+                message: reply,
+                channel: channel,
+                isInSplitView: false,
+                opensThreadDirectly: false
+            )
+        )
+        _ = UnifiedSearchDestinationView(factory: channelFirstFactory, options: channelFirstOptions).body
         XCTAssertEqual(channelFirstFactory.openedSelections.values.map(\.message?.id), [reply.id])
+        XCTAssertEqual(channelFirstFactory.openedSelections.values.map(\.opensThreadDirectly), [false])
     }
 }
 

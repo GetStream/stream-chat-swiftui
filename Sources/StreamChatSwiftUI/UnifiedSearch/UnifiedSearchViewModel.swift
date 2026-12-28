@@ -430,7 +430,12 @@ public extension UnifiedSearchViewState {
                   await loadedMessage(id: parentMessageId, in: controller) != nil else {
                 return nil
             }
-            return ChannelSelectionInfo(channel: channel, message: message, searchType: .messages)
+            return ChannelSelectionInfo(
+                channel: channel,
+                message: message,
+                searchType: .messages,
+                opensThreadDirectly: true
+            )
         }
         if let channel = messageResult.channel {
             return ChannelSelectionInfo(channel: channel, message: message, searchType: .messages)

@@ -971,6 +971,7 @@ import XCTest
 
         XCTAssertEqual(info?.channel.cid, cid)
         XCTAssertEqual(info?.message?.id, reply.id)
+        XCTAssertEqual(info?.opensThreadDirectly, true)
         XCTAssertEqual(chatClient.channelController(for: cid).dataStore.message(id: parentId)?.id, parentId)
     }
 
@@ -1011,6 +1012,7 @@ import XCTest
 
         XCTAssertEqual(info?.channel.cid, channel.cid)
         XCTAssertEqual(info?.message?.id, "r1")
+        XCTAssertEqual(info?.opensThreadDirectly, false)
         XCTAssertNil(api.request_endpoint)
     }
 

@@ -170,6 +170,20 @@ extension ViewFactory {
             let controller = InjectedValues[\.utils]
                 .channelControllerFactory
                 .makeChannelController(for: selectionInfo.channel.cid)
+            if selectionInfo.opensThreadDirectly,
+               let parentMessageId = selectionInfo.message?.parentMessageId {
+                let messageController = controller.client.messageController(
+                    cid: selectionInfo.channel.cid,
+                    messageId: parentMessageId
+                )
+                return ChatChannelView(
+                    viewFactory: self,
+                    channelController: controller,
+                    messageController: messageController,
+                    scrollToMessage: selectionInfo.message,
+                    isInSplitView: options.isInSplitView
+                )
+            }
             return ChatChannelView(
                 viewFactory: self,
                 channelController: controller,

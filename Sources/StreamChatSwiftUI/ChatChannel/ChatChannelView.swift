@@ -25,6 +25,7 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
     
     private var factory: Factory
     let isInSplitView: Bool
+    let isMessageThread: Bool
 
     public init(
         viewFactory: Factory = DefaultViewFactory.shared,
@@ -45,6 +46,7 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
         )
         factory = viewFactory
         self.isInSplitView = isInSplitView
+        isMessageThread = viewModel?.isMessageThread ?? (messageController != nil)
     }
 
     public var body: some View {
