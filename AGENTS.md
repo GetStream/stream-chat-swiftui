@@ -17,12 +17,21 @@ This repository is public. Every commit, and every pull request, even a closed o
 
 The public API, as the SDK uses it, is fine. Tooling and agent skills that need backend internals, such as running the backend locally, belong in a private repository. If a change needs such details, stop and ask instead of committing them.
 
+### Skills
+
+Skills live in `skills/`. Before changing code, read the development skill. Before writing or running tests, read the test skill. Open `SKILL.md` directly if automatic discovery is unavailable.
+
+| Task | Skill |
+| --- | --- |
+| Implement or fix behavior, design a component or customization point | [development](skills/development/SKILL.md) |
+| Add tests, run checks, verify a change | [test](skills/test/SKILL.md) |
+
 ### Tech & toolchain
 
 - Language: Swift 6.0 (strict concurrency enabled — `swift-tools-version:6.0`)
 - Primary distribution: Swift Package Manager (SPM)
 - Project file: `StreamChatSwiftUI.xcodeproj` (used for builds and tests; SPM manifest does not declare test targets)
-- Xcode: 16.x or newer (Apple Silicon supported)
+- Xcode: 26.x or newer (Apple Silicon supported)
 - Platforms / deployment targets: iOS 14+, macOS 11+ (see `Package.swift`; do not lower targets without approval)
 - CI: GitHub Actions + Fastlane (see `.github/workflows/smoke-checks.yml`)
 - Linting: SwiftLint (v0.65.1) — config in `.swiftlint.yml`
@@ -33,7 +42,7 @@ The public API, as the SDK uses it, is fine. Tooling and agent skills that need 
 
 ### Dependencies
 
-- **StreamChat** and **StreamChatCommonUI** from [`stream-chat-swift`](https://github.com/GetStream/stream-chat-swift) (version requirement in `Package.swift`)
+- **StreamChat** and **StreamChatCommonUI** from [`stream-chat-swift`](https://github.com/GetStream/stream-chat-swift) (requirement in `Package.swift`). Between releases the requirement is a revision on its `develop` branch. `Package.swift` and `project.pbxproj` must name the same one. Do not merge a PR that points at a feature branch.
 
 ### Project layout (high level)
 
@@ -48,14 +57,18 @@ Sources/
     CommonViews/             # Shared/reusable SwiftUI views
     Generated/               # Auto-generated (L10n.swift, version) — do not edit manually
     Resources/               # Localization files (en.lproj, etc.)
+    ScheduledMessageList/    # Scheduled message list
+    UnifiedSearch/           # Search for users, channels and messages
     Utils/                   # Utilities, common helpers
-    ViewFactory/             # ViewFactory protocol & default implementation
+    ViewFactory/             # ViewFactory protocol, default implementation, Options types
+    Styles.swift             # Styles protocol: view modifiers apps can replace
 
 DemoAppSwiftUI/              # Demo/sample app (use to validate UI changes)
 StreamChatSwiftUITests/      # Unit & snapshot tests for the SDK
 StreamChatSwiftUITestsApp/   # Test harness app for E2E tests
 StreamChatSwiftUITestsAppTests/  # E2E / UI automation tests
-Scripts/                     # Helper scripts (bootstrap, dependency updates, docs)
+Scripts/                     # Helper scripts (bootstrap, docs)
+skills/                      # Agent skills
 fastlane/                    # Fastlane lanes for CI (build, test, release)
 ```
 
@@ -63,7 +76,9 @@ When editing near other packages (e.g., StreamChat or StreamChatUI), prefer exte
 
 ### New files & target membership
 
-When creating new source or resource files, add them to the correct Xcode target(s). Update the project (e.g. `project.pbxproj`) so each new file is included in the appropriate target's "Compile Sources" (or "Copy Bundle Resources" for assets). Match the target(s) used by sibling files in the same directory (e.g. `Sources/StreamChatSwiftUI/` → StreamChatSwiftUI target; `StreamChatSwiftUITests/` → StreamChatSwiftUITests target). Omitting target membership will cause build failures or unused files.
+`Sources/`, `DemoAppSwiftUI/`, `StreamChatSwiftUITestsApp/` and `StreamChatSwiftUITestsAppTests/` are synchronized folders owned by their targets. Adding, moving or deleting an ordinary file there needs no `project.pbxproj` change. Edit the project only to keep a file out of its folder's target (such as `Info.plist`) or to share a file with another target.
+
+`StreamChatSwiftUITests/` has no owning target. Its `membershipExceptions` entry for the StreamChatSwiftUITests target in `project.pbxproj` is an include list. Add every new file there to that list, with its path relative to the folder. A test file that is not listed is not compiled, so its tests never run and nothing fails.
 
 ### Local setup (SPM)
 
@@ -80,42 +95,16 @@ The `DemoAppSwiftUI` target is a fully functional sample app. Prefer running it 
 ### Schemes
 
 Available shared schemes (under `StreamChatSwiftUI.xcodeproj/xcshareddata/xcschemes/`):
-  - `StreamChatSwiftUI` — builds the SDK framework
+  - `StreamChatSwiftUI` — builds the SDK framework and runs its unit and snapshot tests
   - `DemoAppSwiftUI` — builds and runs the demo app
+  - `DemoAppSwiftUI-RTL` — runs the demo app in a right-to-left layout
   - `StreamChatSwiftUITestsApp` — builds and runs the E2E test harness
 
 Agents must query existing schemes before invoking xcodebuild.
 
 ### Build & test commands (CLI)
 
-Prefer Xcode for day-to-day work; use CLI for CI parity & automation.
-
-Build (Debug):
-
-```
-xcodebuild \
-  -scheme StreamChatSwiftUI \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
-  -configuration Debug build
-```
-
-Run tests:
-
-```
-xcodebuild \
-  -scheme StreamChatSwiftUI \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
-  -configuration Debug test
-```
-
-If the device is not available, use one of the active booted devices, like so:
-
-```
-xcodebuild \
-  -scheme StreamChatSwiftUI \
-  -destination "platform=iOS Simulator,OS=any,name=$(xcrun simctl list devices booted | grep '(Booted)' | head -1 | sed 's/ (.*)//')" \
-  -configuration Debug test
-```
+Build and test commands, and the checks to run before handoff, are in the [test](skills/test/SKILL.md) skill.
 
 ### Linting & formatting
 
@@ -147,33 +136,32 @@ CI is driven by Fastlane (see `fastlane/Fastfile`). Key lanes:
 - `test_e2e_mock` — runs E2E tests against a mock server
 - `build_demo` — builds the demo app
 - `build_test_app_and_frameworks` — builds test app and SDK frameworks
+- `run_swift_format` — runs SwiftFormat and SwiftLint validation
+- `validate_public_interface` — comments public API changes on the PR
 
-The `smoke-checks.yml` workflow is the primary PR gate. It runs linting, formatting validation, unit tests, E2E tests, and demo app builds.
+The `smoke-checks.yml` workflow is the primary PR gate. It runs linting, formatting validation, public interface checks, unit tests, E2E tests, and demo app builds.
 
 ### Generated code
 
 Do not manually edit files in `Sources/StreamChatSwiftUI/Generated/`:
 - `L10n.swift` — generated by SwiftGen from localization `.strings` files. Edit the `.strings` source files instead.
 - `SystemEnvironment+Version.swift` — updated automatically during releases.
-- `L10n_template.stencil` — the SwiftGen template for localization generation.
+- `L10n_template.stencil` — the SwiftGen template for localization generation. Ask before changing it.
 
 ### Localization
 
-The SDK uses `defaultLocalization: "en"`. String resources live in `Sources/StreamChatSwiftUI/Resources/en.lproj/`. After modifying `.strings` files, regenerate `L10n.swift` by running SwiftGen (or let CI handle it). Always use `L10n` accessors for user-facing strings rather than raw string literals.
+The SDK uses `defaultLocalization: "en"`. String resources live in `Sources/StreamChatSwiftUI/Resources/en.lproj/`. After modifying `.strings` files, regenerate `L10n.swift` with SwiftGen. Building the StreamChatSwiftUI target in Xcode does this when SwiftGen is installed. CI does not check or commit it. Always use `L10n` accessors for user-facing strings rather than raw string literals. `L10n` is internal, so a new key does not change the public API.
 
 ### Concurrency model
 
-The project uses Swift 6.0 strict concurrency. Many public types and view models are annotated with `@MainActor`. When adding new code:
-- Mark SwiftUI view models and UI-bound types as `@MainActor`
-- Use `Sendable` conformances where needed for cross-isolation transfers
-- Avoid introducing data races; the compiler will enforce actor isolation
+The project uses Swift 6.0 strict concurrency. View models and UI-bound types are `@MainActor`. The rules for each layer are in [patterns](skills/development/references/patterns.md).
 
 ### Development guidelines
 
 Code documentation
 
 - Write doc comments (`///`) only for `public` declarations — types, methods, and properties that are part of the SDK's public API.
-- Do not add doc comments to `internal`, `private`, or test code.
+- Do not add doc comments to `internal`, `private`, or test code. One exception: a reusable internal view that implements a Figma design system component gets a short one that names the component, as `InlineNotificationView` does.
 - Keep doc comments concise: a one-line summary; add parameter/return docs only when they are not obvious from the signature.
 - Do not add inline comments narrating what the code or a change does; comment only non-obvious constraints or reasoning.
 
@@ -184,83 +172,35 @@ Accessibility & UI quality
 - Use the tokens, colors, fonts, utils etc all from `InjectedValuesExtensions.swift`.
 - When using Figma MCP, all the tokens, colors and fonts are available in the `InjectedValuesExtensions.swift` file with the same names.
 
-SwiftUI view code
+SwiftUI, components and customization
 
-- Do not use the `.if(_:transform:)` modifier, or a custom modifier with an `if`/`else` in its body, to apply a modifier conditionally. The two branches are different views to SwiftUI, so toggling the condition changes the view's identity: its state resets, transitions run, and the view is rebuilt, which also costs performance.
-- Apply the modifier unconditionally and put the condition in its value, using an empty value (`""`, `[]`, `0`, `.clear`) for "nothing":
+- Verify every SwiftUI API against the iOS 14 deployment target. Newer APIs need a fallback.
+- View code rules are in [swiftui](skills/development/references/swiftui.md). Rules for `ViewFactory`, `Styles`, Options types and view models are in [patterns](skills/development/references/patterns.md).
+- Before designing a new screen, component or customization point, read [components](skills/development/references/components.md).
 
-```swift
-// Avoid
-Button(action: onRemove) { icon }
-    .if(isSelected) { $0.accessibilityAddTraits(.isSelected) }
-    .if(isHighlighted) { $0.background(Color(colors.backgroundCoreHighlight)) }
+Public API design
 
-// Prefer
-Button(action: onRemove) { icon }
-    .accessibilityAddTraits(isSelected ? .isSelected : [])
-    .background(isHighlighted ? Color(colors.backgroundCoreHighlight) : .clear)
-```
-
-- When the condition decides a whole group of modifiers, move it into a `ViewModifier` (or the options of a view factory modifier) that is always applied and handles the "off" case through its values.
-- Use an `if`/`else` in the view body only when the branches really are different views.
-
-Component & ViewFactory design
-
-- Keep `ViewFactory` methods minimal: aim for at most ~3 coarse slots per feature (for example content, section/row, destination). Every `associatedtype` on `ViewFactory` multiplies generic specializations, build time, and binary size.
-- Do not add factory methods for titles, isolated states (empty/loading/error), or minor sub-elements. Instead, expose the default views as `public` and composable (via `@ViewBuilder` slots or init parameters) so apps can wrap or partially override them without reimplementing the feature.
-- Pass every `ViewFactory` slot's inputs through a single `public final class …Options` type under `Sources/StreamChatSwiftUI/ViewFactory/Options/`. Conform to `Sendable` when all stored properties are `Sendable`, and keep internal plumbing (`Binding`, internal navigation closures) `internal`.
-- Model growable state or kind types as a `public struct` with `rawValue` and `static let` constants rather than a `public enum`, so future cases are non-breaking.
-- Keep layout constants `private` on the view that owns them rather than creating `…Metrics` enum namespaces or exposing non-config tuning values.
-- Reuse existing SDK helpers and views before writing new ones, and verify every SwiftUI API against the `.iOS(.v14)` deployment floor in `Package.swift`.
-- For new features or major component customization work, read `.cursor/skills/customizable-component/SKILL.md` before designing the public API.
+- Model a set of values that can grow, such as kinds, states or statuses, as a `struct` with a `rawValue` and static constants, as `UnifiedSearchOpeningState` does, rather than an `enum`: adding a case to a public enum breaks every app that switches over it. Use an `enum` only for a set that cannot grow, such as directions.
 
 Testing policy
 
-- Add/extend tests in `StreamChatSwiftUITests/Tests/` (mirrors the source directory structure)
-- Test infrastructure (mocks, shared helpers) lives in `StreamChatSwiftUITests/Infrastructure/`
-- Prefer using `AssertSnapshot` from `StreamSwiftTestHelpers` instead of using the SnapshotTesting framework directly.
-- Run and record snapshot tests on the **iPhone 17 Pro (iOS 26.5)** simulator to match CI (`IOS_SIMULATOR_DEVICE` in `.github/workflows/smoke-checks.yml`). Other devices or OS versions render differently (e.g. the system search bar) and fail against the reference images.
-- Avoid using `AssertAsync`; use `XCTestExpectation` directly whenever possible.
-- Reuse existing call-recording properties on mocks instead of introducing ad-hoc counter actors, and wait for initial render before asserting state-guarded view transitions.
+- Add/extend tests in `StreamChatSwiftUITests/Tests/` (mirrors the source directory structure). Test infrastructure (mocks, shared helpers) lives in `StreamChatSwiftUITests/Infrastructure/`.
+- Run and record snapshot tests on the **iPhone 17 Pro (iOS 26.5)** simulator to match CI (`IOS_SIMULATOR_DEVICE` in `.github/workflows/smoke-checks.yml`). Other devices or OS versions render differently and fail against the reference images.
+- E2E tests run in CI. Do not run the suite locally. For a bug that needs a running app, see [debugging](skills/development/references/debugging.md).
 
-### E2E tests & runtime UI debugging (mock server)
+Security & credentials
 
-**Use sparingly.** E2E tests take a long time to run (~30–90s per test including the build; the full suite far longer). Only reach for them for complex investigations that need a real running app — e.g. scroll behavior, keyboard interactions, layout races, animation glitches — or when explicitly asked to use them. For everything else, prefer unit/snapshot tests or the demo app.
-
-Setup
-
-- E2E tests live in `StreamChatSwiftUITestsAppTests` and run against the `StreamChatSwiftUITestsApp` harness with a local mock server (no real backend).
-- Tests subclass `StreamTestCase`, which expects the mock server driver on port 4568. Start it with `bundle exec fastlane start_mock_server` (clones `GetStream/stream-chat-test-mock-server` and runs its `driver.rb`); stop it with `bundle exec fastlane stop_mock_server`.
-- If every test fails immediately in setup with an HTTP status assertion (e.g. `("200") is not equal to ("0")` / "Failed connecting to mock server"), the driver is not running — restart it before digging further.
-
-Running a single test:
-
-```
-xcodebuild -project StreamChatSwiftUI.xcodeproj \
-  -scheme StreamChatSwiftUITestsApp \
-  -destination 'platform=iOS Simulator,id=<booted-udid>' \
-  -only-testing:StreamChatSwiftUITestsAppTests/<TestClass>/<testMethod> test
-```
-
-Writing a temporary repro test
-
-- Add a file under `StreamChatSwiftUITestsAppTests/Tests/`, subclass `StreamTestCase`, and drive the app with the existing robots and page objects: `backendRobot.generateChannels(channelsCount:messagesCount:)`, `userRobot.login().waitForChannelListToLoad().openChannel()`, `MessageListPage.Composer.inputField`, etc.
-- To exercise a non-default `MessageListConfig` or `Utils` option, append a launch argument in the test's `setUpWithError` (before calling `super`) and read `ProcessInfo.processInfo.arguments` in `StreamChatSwiftUITestsApp/StartPage.swift`.
-- Delete the repro test and revert any `StartPage.swift` changes before committing.
-
-Observing what happens at runtime
-
-- Screenshots: `XCUIScreen.main.screenshot().pngRepresentation` written from the test to a `/tmp` path is the most reliable visual check (the runner executes on the host, so `/tmp` is directly readable). `xcrun simctl io booted recordVideo` frequently fails with "Resource busy" — prefer screenshot bursts at key moments.
-- App-side telemetry: `print`/`NSLog` from the app process does not appear in `xcodebuild` output (only the test runner's logs do), and unified-log queries are unreliable. Instead, have the instrumentation append lines to a file in `NSTemporaryDirectory()` and pull it after the run via `xcrun simctl get_app_container <udid> io.getstream.iOS.StreamChatSwiftUITestsApp data` (file is under `<container>/tmp/`). Note `xcodebuild` may boot a different simulator between runs; when in doubt locate the file with `find ~/Library/Developer/CoreSimulator/Devices/*/data/Containers/Data/Application -maxdepth 3 -name <file> -mmin -5`.
-- Scroll-view telemetry: for scroll/offset bugs, a temporary `UIViewRepresentable` that walks up `superview` to find the enclosing `UIScrollView` and logs `contentOffset`/`contentSize`/insets on a `CADisplayLink` (added to the run loop in `.common` mode) gives frame-accurate traces. It must be placed **inside** the `ScrollView` content (e.g. as a `.background` of the stack), not on the `ScrollView` itself, or it will never find the scroll view. Combine with event markers logged from the code paths under suspicion to correlate causes with offset changes.
-- Remove every piece of temporary instrumentation from SDK sources before committing.
+- Never commit API keys or customer data.
+- Never commit details of Stream's private backend or internal tooling (see "Public repository").
+- Example code must use obvious placeholders (e.g., `YOUR_STREAM_KEY`).
 
 ### Branching & changelog
 
 - The default integration branch is `develop`. Feature branches are merged into `develop`.
 - Name branches with a type prefix and a short kebab-case description, e.g. `add/dynamic-search-debounce`, `fix/empty-search-results`, `docs/channel-search`.
 - Prefer prefixes that match the change type: `add/`, `fix/`, `docs/`, etc. Do **not** use personal name prefixes (e.g. `nuno/...`) or ticket IDs (e.g. `ios-1932`, `IOS-1932`) in branch names.
-- Update `CHANGELOG.md` under the `# Upcoming` section when making client-facing changes (follow the Keep a Changelog format with the file's existing `### ✅ Added`, `### 🐞 Fixed`, `### 🔄 Changed` subsections).
+- Update `CHANGELOG.md` under the `# Upcoming` section when making client-facing changes (follow the Keep a Changelog format with the file's existing `### ✅ Added`, `### 🐞 Fixed`, `### 🔄 Changed`, `### 🎭 New Localizations` subsections, in that order).
+- List new localization keys under `### 🎭 New Localizations`, not under `### ✅ Added`: ``- Add `message.actions.edit.window-expired` key [#1234](…)``.
 - After a release, `# Upcoming` holds only an empty `### 🔄 Changed` placeholder. When adding the first entry, remove that empty placeholder, unless the new entry belongs under `### 🔄 Changed`.
 - Only update `CHANGELOG.md` **after the PR has been opened**, so the entry can include the PR link (e.g. `[#1234](https://github.com/GetStream/stream-chat-swiftui/pull/1234)`). Push the changelog update as a follow-up commit on the same branch.
 - Keep changelog entries as short and high-level as possible. Describe the user-visible outcome in one line and do not explain implementation details, file names, or internal APIs.
@@ -274,11 +214,11 @@ Observing what happens at runtime
 
 ### Pull Requests
 
-- Use the Github CLI to create a PR and use the Linear MCP to link the relevant issue assigned to me.
+- Use the Github CLI to create a PR and use the Linear MCP to link the relevant issue assigned to the current user.
 - When creating a PR, the base branch should be the `develop` branch.
 - Make sure that the PR respects the PR template in `.github/PULL_REQUEST_TEMPLATE.md`.
 - Make sure to fill the template with atomic information, do not mention things that were done and then reverted in this same PR.
-- Do not write "Made with Cursor" in the PR description.
+- Do not add agent attribution, such as "Made with Cursor", to the PR description.
 
 ### Review comments
 
@@ -289,3 +229,7 @@ When asked to reply to review comments on GitHub:
 - Commit each review fix separately, so its reply can link the whole commit.
 - A no-action reply explains the reason with the facts found, and links no commit.
 - To correct a posted reply, edit it with `gh api -X PATCH repos/GetStream/<repo>/pulls/comments/<id>` instead of adding another.
+
+### Maintain the skills
+
+Each rule lives in one place: here, or in one skill when it matters only for that task. When guidance turns out to be wrong or missing, tell the user and propose the fix.
