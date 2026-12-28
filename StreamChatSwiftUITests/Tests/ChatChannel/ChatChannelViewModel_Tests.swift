@@ -1138,9 +1138,12 @@ import XCTest
         )
 
         let settled = expectation(description: "Parent response processed")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { settled.fulfill() }
+        client.databaseContainer.write({ _ in }, completion: { _ in
+            DispatchQueue.main.async { settled.fulfill() }
+        })
         wait(for: [settled], timeout: defaultTimeout)
 
+        XCTAssertEqual(client.channelController(for: cid).dataStore.message(id: parentId)?.id, parentId)
         XCTAssertNil(viewModel.threadMessage)
         XCTAssertFalse(viewModel.threadMessageShown)
         XCTAssertFalse(viewModel.showAlertBanner)
@@ -1322,7 +1325,6 @@ import XCTest
         _ = viewModel.jumpToMessage(messageId: .unknownMessageId)
         controller.loadPageAroundMessageId_completion?(URLError(.notConnectedToInternet))
         controller.mockFirstUnreadMessageId = firstUnread.id
-        viewModel.showScrollToLatestButton = true
         viewModel.dataSource(
             channelDataSource: ChatChannelDataSource(controller: controller),
             didUpdateMessages: [newest, firstUnread, lastRead],
@@ -1330,12 +1332,7 @@ import XCTest
         )
 
         // Then
-        let settleExpectation = XCTestExpectation(description: "Wait past unread scroll delay")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-            XCTAssertNil(viewModel.scrolledId)
-            settleExpectation.fulfill()
-        }
-        wait(for: [settleExpectation], timeout: 1.0)
+        XCTAssertEqual(viewModel.scrolledId, newest.messageId)
     }
 
     func test_chatChannelVM_selectedMessageThread_opensThread() {
