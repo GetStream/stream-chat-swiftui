@@ -16,6 +16,7 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
     @StateObject private var viewModel: ChatChannelViewModel
 
     @Environment(\.presentationMode) var presentationMode
+    @Environment(\.isPresentedFromChannel) private var isPresentedFromChannel
 
     @State private var messageDisplayInfo: MessageDisplayInfo?
     @State private var keyboardShown = false
@@ -60,17 +61,12 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
     ) {
         _floatingComposerHeight = State(initialValue: Self.defaultFloatingComposerHeight())
         _viewModel = StateObject(
-            wrappedValue: {
-                let model = viewModel ?? ViewModelsFactory.makeChannelViewModel(
-                    with: channelController,
-                    messageController: messageController,
-                    scrollToMessage: scrollToMessage
-                )
-                if skipsThreadNavigation {
-                    model.skipsInitialThreadNavigation = true
-                }
-                return model
-            }()
+            wrappedValue: viewModel ?? ViewModelsFactory.makeChannelViewModel(
+                with: channelController,
+                messageController: messageController,
+                scrollToMessage: scrollToMessage,
+                skipsInitialThreadNavigation: skipsThreadNavigation
+            )
         )
         factory = viewFactory
         self.isInSplitView = isInSplitView
@@ -183,19 +179,41 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
                             ) ? 0 : 1)
                     }
 
-                    NavigationLink(
-                        isActive: $viewModel.threadMessageShown
-                    ) {
-                        if let message = viewModel.threadMessage {
-                            let threadDestination = factory.makeMessageThreadDestination(options: MessageThreadDestinationOptions())
-                            threadDestination(channel, message)
-                        } else {
+                    if !viewModel.isMessageThread {
+                        NavigationLink(
+                            isActive: $viewModel.threadMessageShown
+                        ) {
+                            if let message = viewModel.threadMessage {
+                                let threadDestination = factory.makeMessageThreadDestination(options: MessageThreadDestinationOptions())
+                                threadDestination(channel, message)
+                                    .environment(\.isPresentedFromChannel, true)
+                            } else {
+                                EmptyView()
+                            }
+                        } label: {
                             EmptyView()
                         }
-                    } label: {
-                        EmptyView()
+                        .opacity(0) // Fixes showing accessibility button shape
+                    } else if !isPresentedFromChannel {
+                        NavigationLink(
+                            isActive: $viewModel.sentInChannelShown
+                        ) {
+                            if let selectionInfo = viewModel.sentInChannelSelection {
+                                LazyView(
+                                    factory.makeChannelDestination(
+                                        options: ChannelDestinationOptions(isInSplitView: isInSplitView)
+                                    )(selectionInfo)
+                                )
+                            } else {
+                                EmptyView()
+                            }
+                        } label: {
+                            EmptyView()
+                        }
+                        .isDetailLink(!isInSplitView)
+                        .opacity(0) // Fixes showing accessibility button shape
+                        .accessibilityHidden(true)
                     }
-                    .opacity(0) // Fixes showing accessibility button shape
                 }
                 // While the reactions overlay is shown it acts as a modal: hide the
                 // chat content behind it so VoiceOver only exposes the overlay's
@@ -261,6 +279,14 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
         ), perform: { _ in
             presentationMode.wrappedValue.dismiss()
         })
+        .onReceive(
+            NotificationCenter.default.publisher(
+                for: MessageRepliesConstants.channelMessageNavigationNotification
+            )
+        ) { notification in
+            guard !isPresentedFromChannel else { return }
+            viewModel.openSentInChannel(from: notification)
+        }
         .onAppear {
             viewModel.onViewAppear()
             if utils.messageListConfig.becomesFirstResponderOnOpen {
@@ -406,6 +432,17 @@ private extension ChatChannelView {
         let baseHeight = utils.composerConfig.inputViewMinHeight
         let spacing: CGFloat = 60
         return baseHeight + spacing
+    }
+}
+
+private struct IsPresentedFromChannelKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var isPresentedFromChannel: Bool {
+        get { self[IsPresentedFromChannelKey.self] }
+        set { self[IsPresentedFromChannelKey.self] = newValue }
     }
 }
 

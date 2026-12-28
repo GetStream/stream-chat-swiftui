@@ -49,13 +49,7 @@ import SwiftUI
     private var loadingMessagesAround: Bool = false
     private var initialMessageId: MessageId?
     private var initialParentId: MessageId?
-    var skipsInitialThreadNavigation = false {
-        didSet {
-            if skipsInitialThreadNavigation {
-                initialParentId = nil
-            }
-        }
-    }
+    private var skipsInitialThreadNavigation = false
 
     private var messageListAppeared = false
     private var synchronizingChannel = false
@@ -145,6 +139,15 @@ import SwiftUI
         }
     }
 
+    @Published var sentInChannelSelection: ChannelSelectionInfo?
+    @Published var sentInChannelShown = false {
+        didSet {
+            if !sentInChannelShown {
+                sentInChannelSelection = nil
+            }
+        }
+    }
+
     @Published public var shouldShowInlineTypingIndicator = false
     @Published public var shouldShowNavigationBarTypingIndicator = false
     @Published public var scrollPosition: String?
@@ -192,13 +195,57 @@ import SwiftUI
         scrollToMessage: ChatMessage? = nil
     ) {
         self.channelController = channelController
+        channelDataSource = Self.makeDataSource(
+            channelController: channelController,
+            messageController: messageController
+        )
+        finishInit(
+            messageController: messageController,
+            scrollToMessage: scrollToMessage,
+            skipsInitialThreadNavigation: false
+        )
+    }
+
+    init(
+        channelController: ChatChannelController,
+        messageController: ChatMessageController? = nil,
+        scrollToMessage: ChatMessage? = nil,
+        skipsInitialThreadNavigation: Bool
+    ) {
+        self.channelController = channelController
+        channelDataSource = Self.makeDataSource(
+            channelController: channelController,
+            messageController: messageController
+        )
+        finishInit(
+            messageController: messageController,
+            scrollToMessage: scrollToMessage,
+            skipsInitialThreadNavigation: skipsInitialThreadNavigation
+        )
+    }
+
+    private static func makeDataSource(
+        channelController: ChatChannelController,
+        messageController: ChatMessageController?
+    ) -> ChannelDataSource {
         if let messageController {
-            self.messageController = messageController
             messageController.synchronize()
-            channelDataSource = MessageThreadDataSource(
+            return MessageThreadDataSource(
                 channelController: channelController,
                 messageController: messageController
             )
+        }
+        return ChatChannelDataSource(controller: channelController)
+    }
+
+    private func finishInit(
+        messageController: ChatMessageController?,
+        scrollToMessage: ChatMessage?,
+        skipsInitialThreadNavigation: Bool
+    ) {
+        self.skipsInitialThreadNavigation = skipsInitialThreadNavigation
+        if let messageController {
+            self.messageController = messageController
             let scrollToReplyId = scrollToMessage?.parentMessageId == messageController.messageId
                 ? scrollToMessage?.messageId
                 : nil
@@ -206,9 +253,8 @@ import SwiftUI
             messageCachingUtils.jumpToReplyId = nil
         } else {
             initialMessageId = scrollToMessage?.messageId
-            initialParentId = scrollToMessage?.parentMessageId
+            initialParentId = skipsInitialThreadNavigation ? nil : scrollToMessage?.parentMessageId
             let shouldSync = InjectedValues[\.utils].shouldSyncChannelControllerOnAppear(channelController)
-            channelDataSource = ChatChannelDataSource(controller: channelController)
             if shouldSync {
                 synchronizeChannel()
             }
@@ -387,6 +433,22 @@ import SwiftUI
         guard let messageId = notification.userInfo?[MessageRepliesConstants.channelMessageMessageId] as? String else { return }
         threadMessageShown = false
         _ = jumpToMessage(messageId: messageId, skipThreadNavigation: true)
+    }
+
+    func openSentInChannel(from notification: Notification) {
+        guard isMessageThread, isActive, !sentInChannelShown, let channel else { return }
+        guard let messageId = notification.userInfo?[MessageRepliesConstants.channelMessageMessageId] as? String else { return }
+        let message = messages.first { $0.id == messageId || $0.messageId == messageId }
+            ?? channelController.dataStore.message(id: messageId)
+        guard let message, message.cid == channel.cid else { return }
+        resignFirstResponder()
+        sentInChannelSelection = ChannelSelectionInfo(
+            channel: channel,
+            message: message,
+            searchType: .messages,
+            threadReplyNavigation: .channelOnly
+        )
+        sentInChannelShown = true
     }
     
     @objc

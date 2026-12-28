@@ -2308,8 +2308,11 @@ import XCTest
         let reply = ChatMessage.mock(id: .unique, cid: cid, text: "Sent in channel", parentMessageId: parentId)
         let controller = makeChannelController(messages: [newest, reply])
         controller.channel_mock = .mock(cid: cid)
-        let viewModel = ChatChannelViewModel(channelController: controller, scrollToMessage: reply)
-        viewModel.skipsInitialThreadNavigation = true
+        let viewModel = ChatChannelViewModel(
+            channelController: controller,
+            scrollToMessage: reply,
+            skipsInitialThreadNavigation: true
+        )
 
         // When
         viewModel.onViewAppear()
@@ -2335,8 +2338,11 @@ import XCTest
         let reply = ChatMessage.mock(id: .unique, cid: cid, text: "Older sent in channel", parentMessageId: parentId)
         let controller = makeChannelController(messages: [newest])
         controller.channel_mock = .mock(cid: cid)
-        let viewModel = ChatChannelViewModel(channelController: controller, scrollToMessage: reply)
-        viewModel.skipsInitialThreadNavigation = true
+        let viewModel = ChatChannelViewModel(
+            channelController: controller,
+            scrollToMessage: reply,
+            skipsInitialThreadNavigation: true
+        )
 
         // When
         viewModel.onViewAppear()
@@ -2347,6 +2353,101 @@ import XCTest
         XCTAssertFalse(viewModel.threadMessageShown)
         XCTAssertNil(viewModel.threadMessage)
         XCTAssertEqual(controller.loadPageAroundMessageId_messageId, reply.id)
+    }
+
+    func test_openSentInChannel_inStandaloneThread_resolvesMatchingReplyWithChannelOnly() {
+        // Given
+        let cid = ChannelId.unique
+        let parent = ChatMessage.mock(id: .unique, cid: cid, text: "Parent")
+        let reply = ChatMessage.mock(id: .unique, cid: cid, text: "Sent in channel", parentMessageId: parent.id)
+        let channelController = makeChannelController(messages: [parent])
+        channelController.channel_mock = .mock(cid: cid)
+        let messageController = ChatMessageController_Mock(
+            client: chatClient,
+            cid: cid,
+            messageId: parent.id,
+            replyPaginationHandler: chatClient.makeMessagesPaginationStateHandler()
+        )
+        let viewModel = ChatChannelViewModel(
+            channelController: channelController,
+            messageController: messageController
+        )
+        viewModel.onViewAppear()
+        messageController.simulate(replies: [reply], changes: [])
+
+        let notification = Notification(
+            name: MessageRepliesConstants.channelMessageNavigationNotification,
+            userInfo: [MessageRepliesConstants.channelMessageMessageId: reply.id]
+        )
+
+        // When
+        viewModel.openSentInChannel(from: notification)
+
+        // Then
+        XCTAssertTrue(viewModel.sentInChannelShown)
+        XCTAssertEqual(viewModel.sentInChannelSelection?.channel.cid, cid)
+        XCTAssertEqual(viewModel.sentInChannelSelection?.message?.id, reply.id)
+        XCTAssertEqual(viewModel.sentInChannelSelection?.threadReplyNavigation, ThreadReplyNavigation.channelOnly)
+
+        // Clearing active state drops the stored selection.
+        viewModel.sentInChannelShown = false
+        XCTAssertNil(viewModel.sentInChannelSelection)
+    }
+
+    func test_openSentInChannel_ignoresUnrelatedChannelInactiveThreadAndNonThread() {
+        // Given
+        let cid = ChannelId.unique
+        let otherCid = ChannelId.unique
+        let parent = ChatMessage.mock(id: .unique, cid: cid, text: "Parent")
+        let reply = ChatMessage.mock(id: .unique, cid: cid, text: "Sent in channel", parentMessageId: parent.id)
+        let otherReply = ChatMessage.mock(id: .unique, cid: otherCid, text: "Other channel", parentMessageId: .unique)
+        let channelController = makeChannelController(messages: [parent, reply])
+        channelController.channel_mock = .mock(cid: cid)
+        let messageController = ChatMessageController_Mock(
+            client: chatClient,
+            cid: cid,
+            messageId: parent.id,
+            replyPaginationHandler: chatClient.makeMessagesPaginationStateHandler()
+        )
+
+        // Non-thread channel view model ignores openSentInChannel.
+        let channelViewModel = ChatChannelViewModel(channelController: channelController)
+        channelViewModel.onViewAppear()
+        channelViewModel.openSentInChannel(
+            from: Notification(
+                name: MessageRepliesConstants.channelMessageNavigationNotification,
+                userInfo: [MessageRepliesConstants.channelMessageMessageId: reply.id]
+            )
+        )
+        XCTAssertFalse(channelViewModel.sentInChannelShown)
+        XCTAssertNil(channelViewModel.sentInChannelSelection)
+
+        // Thread ignores messages from a different channel.
+        let threadViewModel = ChatChannelViewModel(
+            channelController: channelController,
+            messageController: messageController
+        )
+        threadViewModel.onViewAppear()
+        messageController.simulate(replies: [otherReply, reply], changes: [])
+        threadViewModel.openSentInChannel(
+            from: Notification(
+                name: MessageRepliesConstants.channelMessageNavigationNotification,
+                userInfo: [MessageRepliesConstants.channelMessageMessageId: otherReply.id]
+            )
+        )
+        XCTAssertFalse(threadViewModel.sentInChannelShown)
+        XCTAssertNil(threadViewModel.sentInChannelSelection)
+
+        // Inactive thread ignores notifications when covered by another view.
+        threadViewModel.onViewDissappear()
+        threadViewModel.openSentInChannel(
+            from: Notification(
+                name: MessageRepliesConstants.channelMessageNavigationNotification,
+                userInfo: [MessageRepliesConstants.channelMessageMessageId: reply.id]
+            )
+        )
+        XCTAssertFalse(threadViewModel.sentInChannelShown)
+        XCTAssertNil(threadViewModel.sentInChannelSelection)
     }
 
     // MARK: - private
