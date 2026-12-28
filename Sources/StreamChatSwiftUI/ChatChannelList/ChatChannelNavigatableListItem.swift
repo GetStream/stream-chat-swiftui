@@ -77,9 +77,6 @@ public struct ChatChannelNavigatableListItem<ChannelListItem: View, ChannelDesti
 }
 
 /// How selecting a thread reply navigates to the reply.
-///
-/// More modes may be added in later versions, so compare with the constants, such as `mode == .threadDirectly`,
-/// instead of assuming these are all of them.
 public struct ThreadReplyNavigation: Hashable, Sendable, CustomStringConvertible {
     /// The name of the navigation mode.
     public let rawValue: String
