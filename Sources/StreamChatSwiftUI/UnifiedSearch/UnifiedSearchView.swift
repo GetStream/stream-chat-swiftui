@@ -918,6 +918,8 @@ extension UnifiedSearchDestinationOptions {
 
 /// The screen opened when a result is selected in the unified search.
 public struct UnifiedSearchDestinationView<Factory: ViewFactory>: View {
+    @Injected(\.utils) private var utils
+
     private let factory: Factory
     let options: UnifiedSearchDestinationOptions
 
@@ -934,15 +936,32 @@ public struct UnifiedSearchDestinationView<Factory: ViewFactory>: View {
                 isInSplitView: userDestination.isInSplitView
             )
         } else if let messageDestination = options.messageDestination {
-            factory.makeChannelDestination(
-                options: ChannelDestinationOptions(isInSplitView: messageDestination.isInSplitView)
-            )(
-                ChannelSelectionInfo(
-                    channel: messageDestination.channel,
-                    message: messageDestination.message,
-                    searchType: .messages
+            if utils.unifiedSearchConfig.opensThreadRepliesDirectly,
+               let parentMessageId = messageDestination.message.parentMessageId {
+                let cid = messageDestination.channel.cid
+                let channelController = utils.channelControllerFactory.makeChannelController(for: cid)
+                let messageController = channelController.client.messageController(
+                    cid: cid,
+                    messageId: parentMessageId
                 )
-            )
+                ChatChannelView(
+                    viewFactory: factory,
+                    channelController: channelController,
+                    messageController: messageController,
+                    scrollToMessage: messageDestination.message,
+                    isInSplitView: messageDestination.isInSplitView
+                )
+            } else {
+                factory.makeChannelDestination(
+                    options: ChannelDestinationOptions(isInSplitView: messageDestination.isInSplitView)
+                )(
+                    ChannelSelectionInfo(
+                        channel: messageDestination.channel,
+                        message: messageDestination.message,
+                        searchType: .messages
+                    )
+                )
+            }
         } else if let channelDestination = options.channelDestination {
             factory.makeChannelDestination(
                 options: ChannelDestinationOptions(isInSplitView: channelDestination.isInSplitView)

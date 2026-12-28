@@ -118,7 +118,8 @@ public final class UnifiedSearchChannelDestinationOptions: Sendable {
 
 /// Options for creating the view opened when a message is selected in the unified search.
 ///
-/// The default view is the channel of the message, scrolled to it.
+/// The default view is the channel of the message, scrolled to it, or the thread when the message is a thread reply
+/// and `UnifiedSearchConfig.opensThreadRepliesDirectly` is true.
 public final class UnifiedSearchMessageDestinationOptions: Sendable {
     /// The selected message.
     public let message: ChatMessage

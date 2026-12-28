@@ -550,6 +550,44 @@ import XCTest
     private func imageURL(_ name: String) -> URL? {
         URL(string: "https://example.com/\(name).png")
     }
+
+    func test_destinationView_forThreadReply_respectsOpensThreadRepliesDirectly() {
+        let channel = ChatChannel.mock(cid: .unique, name: "Team Mateo")
+        let reply = ChatMessage.mock(id: .unique, cid: channel.cid, text: "Thread reply", parentMessageId: .unique)
+        let options = UnifiedSearchDestinationOptions(
+            messageDestination: UnifiedSearchMessageDestinationOptions(
+                message: reply,
+                channel: channel,
+                isInSplitView: false
+            )
+        )
+
+        let directFactory = ChannelDestinationRecorderFactory()
+        streamChat?.utils.unifiedSearchConfig.opensThreadRepliesDirectly = true
+        _ = UnifiedSearchDestinationView(factory: directFactory, options: options).body
+        XCTAssertTrue(directFactory.openedSelections.values.isEmpty)
+
+        let channelFirstFactory = ChannelDestinationRecorderFactory()
+        streamChat?.utils.unifiedSearchConfig.opensThreadRepliesDirectly = false
+        _ = UnifiedSearchDestinationView(factory: channelFirstFactory, options: options).body
+        XCTAssertEqual(channelFirstFactory.openedSelections.values.map(\.message?.id), [reply.id])
+    }
+}
+
+private final class ChannelDestinationRecorderFactory: ViewFactory {
+    typealias ChannelDestination = EmptyView
+
+    @Injected(\.chatClient) var chatClient
+    var styles = RegularStyles()
+    let openedSelections = Recorder<ChannelSelectionInfo>()
+
+    func makeChannelDestination(options: ChannelDestinationOptions) -> @MainActor (ChannelSelectionInfo) -> EmptyView {
+        let openedSelections = openedSelections
+        return { selection in
+            openedSelections.values.append(selection)
+            return EmptyView()
+        }
+    }
 }
 
 @MainActor private final class CustomSectionsOptionsRecorderFactory: ViewFactory {

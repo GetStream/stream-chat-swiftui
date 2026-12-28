@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### 🔄 Changed
 - Show the Mark Unread action only with the `mark-read` capability [#1724](https://github.com/GetStream/stream-chat-swiftui/pull/1724)
+- Open thread replies directly when selected from unified search [#1737](https://github.com/GetStream/stream-chat-swiftui/pull/1737)
 
 ### 🎭 New Localizations
 - Add `message.actions.edit.window-expired` and `message.actions.delete.window-expired` keys [#1726](https://github.com/GetStream/stream-chat-swiftui/pull/1726)
