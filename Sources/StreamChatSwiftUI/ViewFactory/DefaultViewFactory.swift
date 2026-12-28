@@ -170,7 +170,7 @@ extension ViewFactory {
             let controller = InjectedValues[\.utils]
                 .channelControllerFactory
                 .makeChannelController(for: selectionInfo.channel.cid)
-            if selectionInfo.opensThreadDirectly,
+            if selectionInfo.threadReplyNavigation == .threadDirectly,
                let parentMessageId = selectionInfo.message?.parentMessageId {
                 let messageController = controller.client.messageController(
                     cid: selectionInfo.channel.cid,
@@ -189,7 +189,7 @@ extension ViewFactory {
                 channelController: controller,
                 scrollToMessage: selectionInfo.message,
                 isInSplitView: options.isInSplitView,
-                skipsThreadNavigation: selectionInfo.skipsThreadNavigation
+                skipsThreadNavigation: selectionInfo.threadReplyNavigation == .channelOnly
             )
         }
     }

@@ -434,7 +434,7 @@ public extension UnifiedSearchViewState {
                 channel: channel,
                 message: message,
                 searchType: .messages,
-                opensThreadDirectly: true
+                threadReplyNavigation: .threadDirectly
             )
         }
         if let channel = messageResult.channel {

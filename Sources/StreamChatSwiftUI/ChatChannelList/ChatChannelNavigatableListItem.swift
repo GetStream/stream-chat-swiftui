@@ -76,6 +76,32 @@ public struct ChatChannelNavigatableListItem<ChannelListItem: View, ChannelDesti
     }
 }
 
+/// How selecting a thread reply navigates to the reply.
+///
+/// More modes may be added in later versions, so compare with the constants, such as `mode == .threadDirectly`,
+/// instead of assuming these are all of them.
+public struct ThreadReplyNavigation: Hashable, Sendable, CustomStringConvertible {
+    /// The name of the navigation mode.
+    public let rawValue: String
+
+    init(rawValue: String) {
+        self.rawValue = rawValue
+    }
+
+    public var description: String {
+        rawValue
+    }
+}
+
+public extension ThreadReplyNavigation {
+    /// Opens the channel and automatically navigates into the thread.
+    static let channelThenThread = Self(rawValue: "channelThenThread")
+    /// Opens the thread directly without first presenting the channel.
+    static let threadDirectly = Self(rawValue: "threadDirectly")
+    /// Opens the channel scrolled to the reply without navigating into the thread.
+    static let channelOnly = Self(rawValue: "channelOnly")
+}
+
 /// Used for representing selection of an item in the channel list.
 /// The optional message is used in case we need to scroll to a particular one in the message list.
 public final class ChannelSelectionInfo: Identifiable, @unchecked Sendable {
@@ -83,44 +109,24 @@ public final class ChannelSelectionInfo: Identifiable, @unchecked Sendable {
     public let channel: ChatChannel
     public let message: ChatMessage?
     public let searchType: ChannelListSearchType
-    /// True, if selecting a thread reply opens its thread directly instead of opening the channel first.
-    public let opensThreadDirectly: Bool
-    let skipsThreadNavigation: Bool
+    /// How selecting a thread reply (`message?.parentMessageId != nil`) navigates to it.
+    public let threadReplyNavigation: ThreadReplyNavigation
 
     public init(
         channel: ChatChannel,
         message: ChatMessage?,
         searchType: ChannelListSearchType = .messages,
-        opensThreadDirectly: Bool = false
+        threadReplyNavigation: ThreadReplyNavigation = .channelThenThread
     ) {
         self.channel = channel
         self.message = message
         self.searchType = searchType
-        self.opensThreadDirectly = opensThreadDirectly
-        skipsThreadNavigation = false
-        id = Self.makeId(channel: channel, message: message)
-    }
-
-    init(
-        channel: ChatChannel,
-        message: ChatMessage?,
-        searchType: ChannelListSearchType = .messages,
-        opensThreadDirectly: Bool = false,
-        skipsThreadNavigation: Bool
-    ) {
-        self.channel = channel
-        self.message = message
-        self.searchType = searchType
-        self.opensThreadDirectly = opensThreadDirectly
-        self.skipsThreadNavigation = skipsThreadNavigation
-        id = Self.makeId(channel: channel, message: message)
-    }
-
-    private static func makeId(channel: ChatChannel, message: ChatMessage?) -> String {
+        self.threadReplyNavigation = threadReplyNavigation
         if let message {
-            return "\(channel.cid.id)-\(message.id)"
+            id = "\(channel.cid.id)-\(message.id)"
+        } else {
+            id = channel.cid.id
         }
-        return channel.cid.id
     }
 }
 

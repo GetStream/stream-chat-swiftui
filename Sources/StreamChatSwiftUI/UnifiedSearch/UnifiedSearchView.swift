@@ -880,7 +880,7 @@ enum UnifiedSearchDestination {
                     message: message,
                     channel: selectionInfo.channel,
                     isInSplitView: isInSplitView,
-                    opensThreadDirectly: selectionInfo.opensThreadDirectly
+                    threadReplyNavigation: selectionInfo.threadReplyNavigation
                 )
             )
         } else {
@@ -939,12 +939,12 @@ public struct UnifiedSearchDestinationView<Factory: ViewFactory>: View {
                 channel: messageDestination.channel,
                 message: messageDestination.message,
                 searchType: .messages,
-                opensThreadDirectly: messageDestination.opensThreadDirectly
+                threadReplyNavigation: messageDestination.threadReplyNavigation
             )
             let destination = factory.makeChannelDestination(
                 options: ChannelDestinationOptions(isInSplitView: messageDestination.isInSplitView)
             )(selectionInfo)
-            if messageDestination.opensThreadDirectly,
+            if messageDestination.threadReplyNavigation == .threadDirectly,
                messageDestination.message.parentMessageId != nil {
                 UnifiedSearchDirectThreadDestinationView(
                     factory: factory,
@@ -1025,8 +1025,7 @@ struct UnifiedSearchDirectThreadDestinationView<Factory: ViewFactory>: View {
             channel: channel,
             message: message,
             searchType: .messages,
-            opensThreadDirectly: false,
-            skipsThreadNavigation: true
+            threadReplyNavigation: .channelOnly
         )
     }
 }

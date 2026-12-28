@@ -37,18 +37,37 @@ import XCTest
         let reply = ChatMessage.mock(id: .unique, cid: channel.cid, text: "reply", parentMessageId: .unique)
         let regular = ChatMessage.mock(id: .unique, cid: channel.cid, text: "regular")
 
-        let directReplySelection = ChannelSelectionInfo(channel: channel, message: reply, opensThreadDirectly: true)
-        let channelFirstReplySelection = ChannelSelectionInfo(channel: channel, message: reply, opensThreadDirectly: false)
-        let regularSelection = ChannelSelectionInfo(channel: channel, message: regular, opensThreadDirectly: true)
+        let directReplySelection = ChannelSelectionInfo(
+            channel: channel,
+            message: reply,
+            threadReplyNavigation: .threadDirectly
+        )
+        let channelFirstReplySelection = ChannelSelectionInfo(
+            channel: channel,
+            message: reply,
+            threadReplyNavigation: .channelThenThread
+        )
+        let channelOnlyReplySelection = ChannelSelectionInfo(
+            channel: channel,
+            message: reply,
+            threadReplyNavigation: .channelOnly
+        )
+        let regularSelection = ChannelSelectionInfo(
+            channel: channel,
+            message: regular,
+            threadReplyNavigation: .threadDirectly
+        )
 
         // When
         let directReplyView = viewFactory.makeChannelDestination(options: ChannelDestinationOptions())(directReplySelection)
         let channelFirstReplyView = viewFactory.makeChannelDestination(options: ChannelDestinationOptions())(channelFirstReplySelection)
+        let channelOnlyReplyView = viewFactory.makeChannelDestination(options: ChannelDestinationOptions())(channelOnlyReplySelection)
         let regularView = viewFactory.makeChannelDestination(options: ChannelDestinationOptions())(regularSelection)
 
         // Then
         XCTAssertTrue(directReplyView.isMessageThread)
         XCTAssertFalse(channelFirstReplyView.isMessageThread)
+        XCTAssertFalse(channelOnlyReplyView.isMessageThread)
         XCTAssertFalse(regularView.isMessageThread)
     }
 
