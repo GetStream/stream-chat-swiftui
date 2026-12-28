@@ -163,6 +163,7 @@ class ChatChannelDataSource: ChannelDataSource, ChatChannelControllerDelegate {
 class MessageThreadDataSource: ChannelDataSource, ChatMessageControllerDelegate {
     let channelController: ChatChannelController
     let messageController: ChatMessageController
+    private(set) var isLoadingInitialReplies = true
     
     weak var delegate: MessagesDataSource?
     
@@ -191,6 +192,7 @@ class MessageThreadDataSource: ChannelDataSource, ChatMessageControllerDelegate 
         self.messageController.delegate = self
         self.messageController.loadPreviousReplies { [weak self] _ in
             guard let self else { return }
+            isLoadingInitialReplies = false
             delegate?.dataSource(
                 channelDataSource: self,
                 didUpdateMessages: messages,

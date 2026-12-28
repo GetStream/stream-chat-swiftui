@@ -8,6 +8,7 @@ import SwiftUI
 /// View for the chat channel.
 public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
     @Injected(\.colors) private var colors
+    @Injected(\.images) private var images
     @Injected(\.utils) private var utils
     @Injected(\.tokens) private var tokens
     @Injected(\.chatClient) private var chatClient
@@ -85,6 +86,7 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
                             },
                             onJumpToMessage: viewModel.jumpToMessage(messageId:)
                         )
+                        .onAppear(perform: viewModel.onMessageListAppear)
                         .edgesIgnoringSafeArea(.bottom)
                         .environment(\.highlightedMessageId, viewModel.highlightedMessageId)
                         .dismissKeyboardOnTap(enabled: true) {
@@ -202,6 +204,13 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
                             .accessibilityHidden(viewModel.reactionsShown)
                     }
                 ))
+            } else if viewModel.channelLoadingFailed {
+                EmptyContentView(
+                    image: images.noContent,
+                    title: L10n.Alert.Error.title,
+                    description: L10n.Alert.Error.message,
+                    action: .init(title: L10n.UnifiedSearch.Error.retry, action: viewModel.synchronizeChannel)
+                )
             } else {
                 factory.makeChannelLoadingView(options: ChannelLoadingViewOptions())
             }
