@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Fix the reply and leave group icons, link preview label and typing indicator in right-to-left layouts [#1729](https://github.com/GetStream/stream-chat-swiftui/pull/1729)
 - Fix the channel actions sheet cutting off its actions [#1730](https://github.com/GetStream/stream-chat-swiftui/pull/1730)
 - Fix the open channel not showing its unread count in iPad split view after marking a message as unread [#1730](https://github.com/GetStream/stream-chat-swiftui/pull/1730)
+- Fix opening an empty thread when jumping to a thread reply from search, quotes, or pinned messages, and fix jumping to unread messages on the first tap [#1737](https://github.com/GetStream/stream-chat-swiftui/pull/1737)
 
 ### 🔄 Changed
 - Show the Mark Unread action only with the `mark-read` capability [#1724](https://github.com/GetStream/stream-chat-swiftui/pull/1724)
