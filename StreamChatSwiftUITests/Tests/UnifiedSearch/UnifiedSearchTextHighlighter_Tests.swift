@@ -3,6 +3,7 @@
 //
 
 @testable import StreamChatSwiftUI
+import SwiftUI
 import XCTest
 
 final class UnifiedSearchTextHighlighter_Tests: XCTestCase {
@@ -92,5 +93,95 @@ final class UnifiedSearchTextHighlighter_Tests: XCTestCase {
                 .init(text: "Mateo", isMatch: true)
             ]
         )
+    }
+
+    @available(iOS 15, *)
+    @MainActor func test_attributedText_appliesDefaultHighlightAndOptionalMatchFont() {
+        let matchFont = Font.subheadline.weight(.semibold)
+        let attributed = UnifiedSearchTextHighlighter.attributedText(
+            of: "Ask Mateo about it",
+            matching: "mateo",
+            defaultForeground: .gray,
+            matchForeground: .black,
+            matchBackground: .yellow,
+            matchFont: matchFont
+        )
+
+        let runs = Array(attributed.runs)
+        XCTAssertEqual(runs.count, 3)
+
+        XCTAssertEqual(String(attributed[runs[0].range].characters), "Ask ")
+        XCTAssertEqual(runs[0].foregroundColor, .gray)
+        XCTAssertNil(runs[0].backgroundColor)
+        XCTAssertNil(runs[0].font)
+
+        XCTAssertEqual(String(attributed[runs[1].range].characters), "Mateo")
+        XCTAssertEqual(runs[1].foregroundColor, .black)
+        XCTAssertEqual(runs[1].backgroundColor, .yellow)
+        XCTAssertEqual(runs[1].font, matchFont)
+
+        XCTAssertEqual(String(attributed[runs[2].range].characters), " about it")
+        XCTAssertEqual(runs[2].foregroundColor, .gray)
+        XCTAssertNil(runs[2].backgroundColor)
+        XCTAssertNil(runs[2].font)
+    }
+
+    @available(iOS 15, *)
+    @MainActor func test_attributedText_withoutMatchFont_keepsBaseFontOnMatches() {
+        let attributed = UnifiedSearchTextHighlighter.attributedText(
+            of: "@mateo.ruiz",
+            matching: "Mateo",
+            defaultForeground: .gray,
+            matchForeground: .black,
+            matchBackground: .yellow
+        )
+
+        let runs = Array(attributed.runs)
+        XCTAssertEqual(runs.count, 3)
+
+        XCTAssertEqual(String(attributed[runs[0].range].characters), "@")
+        XCTAssertEqual(runs[0].foregroundColor, .gray)
+        XCTAssertNil(runs[0].backgroundColor)
+
+        XCTAssertEqual(String(attributed[runs[1].range].characters), "mateo")
+        XCTAssertEqual(runs[1].foregroundColor, .black)
+        XCTAssertEqual(runs[1].backgroundColor, .yellow)
+        XCTAssertNil(runs[1].font)
+
+        XCTAssertEqual(String(attributed[runs[2].range].characters), ".ruiz")
+        XCTAssertEqual(runs[2].foregroundColor, .gray)
+        XCTAssertNil(runs[2].backgroundColor)
+    }
+
+    @available(iOS 15, *)
+    @MainActor func test_attributedText_withCustomHighlight_usesCustomStyleAndFallsBackToDefaultForeground() {
+        let attributed = UnifiedSearchTextHighlighter.attributedText(
+            of: "Ask Mateo",
+            matching: "Mateo",
+            defaultForeground: .gray,
+            matchForeground: .black,
+            matchBackground: .yellow,
+            matchFont: Font.subheadline.weight(.semibold)
+        ) { segment in
+            var piece = AttributedString(segment.text)
+            if segment.isMatch {
+                piece.foregroundColor = .blue
+                piece.inlinePresentationIntent = .stronglyEmphasized
+            }
+            return piece
+        }
+
+        let runs = Array(attributed.runs)
+        XCTAssertEqual(runs.count, 2)
+
+        XCTAssertEqual(String(attributed[runs[0].range].characters), "Ask ")
+        XCTAssertEqual(runs[0].foregroundColor, .gray)
+        XCTAssertNil(runs[0].backgroundColor)
+
+        XCTAssertEqual(String(attributed[runs[1].range].characters), "Mateo")
+        XCTAssertEqual(runs[1].foregroundColor, .blue)
+        XCTAssertNil(runs[1].backgroundColor)
+        XCTAssertNil(runs[1].font)
+        XCTAssertEqual(runs[1].inlinePresentationIntent, .stronglyEmphasized)
     }
 }

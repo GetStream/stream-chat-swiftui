@@ -15,6 +15,7 @@ public struct UnifiedSearchUserItem<Factory: ViewFactory>: View {
     private let factory: Factory
     private let user: ChatUser
     private let handle: String
+    private let query: String
 
     /// Creates the row of a user.
     ///
@@ -22,10 +23,17 @@ public struct UnifiedSearchUserItem<Factory: ViewFactory>: View {
     ///   - factory: The view factory used for creating the avatar.
     ///   - user: The user to display.
     ///   - handle: The handle shown below the name, such as "@leia".
-    public init(factory: Factory = DefaultViewFactory.shared, user: ChatUser, handle: String) {
+    ///   - query: The searched text, which is highlighted in the name and handle.
+    public init(
+        factory: Factory = DefaultViewFactory.shared,
+        user: ChatUser,
+        handle: String,
+        query: String = ""
+    ) {
         self.factory = factory
         self.user = user
         self.handle = handle
+        self.query = query
     }
 
     public var body: some View {
@@ -34,12 +42,18 @@ public struct UnifiedSearchUserItem<Factory: ViewFactory>: View {
                 options: UserAvatarViewOptions(user: user, size: AvatarSize.medium, showsIndicator: false)
             )
             VStack(alignment: .leading, spacing: 0) {
-                Text(name)
-                    .font(fonts.body)
-                    .foregroundColor(Color(colors.textPrimary))
-                Text(handle)
-                    .font(fonts.footnote)
-                    .foregroundColor(Color(colors.textTertiary))
+                UnifiedSearchHighlightedText(
+                    text: name,
+                    query: query,
+                    font: fonts.body,
+                    foreground: Color(colors.textPrimary)
+                )
+                UnifiedSearchHighlightedText(
+                    text: handle,
+                    query: query,
+                    font: fonts.footnote,
+                    foreground: Color(colors.textTertiary)
+                )
             }
             .lineLimit(1)
             Spacer(minLength: 0)
@@ -64,6 +78,7 @@ public struct UnifiedSearchChannelItem<Factory: ViewFactory>: View {
     private let factory: Factory
     private let channel: ChatChannel
     private let channelName: String
+    private let query: String
 
     /// Creates the row of a channel.
     ///
@@ -71,10 +86,17 @@ public struct UnifiedSearchChannelItem<Factory: ViewFactory>: View {
     ///   - factory: The view factory used for creating the avatar.
     ///   - channel: The channel to display.
     ///   - channelName: The name of the channel.
-    public init(factory: Factory = DefaultViewFactory.shared, channel: ChatChannel, channelName: String) {
+    ///   - query: The searched text, which is highlighted in the channel name.
+    public init(
+        factory: Factory = DefaultViewFactory.shared,
+        channel: ChatChannel,
+        channelName: String,
+        query: String = ""
+    ) {
         self.factory = factory
         self.channel = channel
         self.channelName = channelName
+        self.query = query
     }
 
     public var body: some View {
@@ -86,9 +108,12 @@ public struct UnifiedSearchChannelItem<Factory: ViewFactory>: View {
                 )
             )
             VStack(alignment: .leading, spacing: tokens.spacingXxs) {
-                Text(channelName)
-                    .font(fonts.headline)
-                    .foregroundColor(Color(colors.textPrimary))
+                UnifiedSearchHighlightedText(
+                    text: channelName,
+                    query: query,
+                    font: fonts.headline,
+                    foreground: Color(colors.textPrimary)
+                )
                 Text(subtitle)
                     .font(fonts.subheadline)
                     .foregroundColor(Color(colors.textSecondary))
@@ -124,7 +149,7 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
     /// - Parameters:
     ///   - factory: The view factory used for creating the avatar.
     ///   - messageResult: The message to display.
-    ///   - query: The searched text, which is emphasized in the text of the message.
+    ///   - query: The searched text, which is highlighted in the sender name, channel name and message text.
     ///   - channelName: The name of the channel of the message, `nil` when the channel is not known.
     public init(
         factory: Factory = DefaultViewFactory.shared,
@@ -148,7 +173,7 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
                     HStack(spacing: tokens.spacingMd) {
-                        (usesLargeTextLayout ? nameText : titleText)
+                        titleText(includesChannelName: !usesLargeTextLayout)
                             .lineLimit(1)
                         Spacer(minLength: 0)
                         timestampText
@@ -222,21 +247,35 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
             .lineLimit(1)
     }
 
-    private var nameText: Text {
-        Text(name)
-            .font(fonts.headline)
-            .foregroundColor(Color(colors.textPrimary))
+    private var nameText: some View {
+        UnifiedSearchHighlightedText(
+            text: name,
+            query: query,
+            font: fonts.headline,
+            foreground: Color(colors.textPrimary)
+        )
     }
 
-    private var titleText: Text {
-        guard let channelName else { return nameText }
-        return nameText + channelText(" · \(channelName)")
+    private func titleText(includesChannelName: Bool) -> some View {
+        UnifiedSearchMessageTitleText(
+            name: name,
+            channelName: includesChannelName ? channelName : nil,
+            query: query,
+            nameFont: fonts.headline,
+            channelFont: fonts.body,
+            primaryForeground: Color(colors.textPrimary),
+            secondaryForeground: Color(colors.textSecondary),
+            highlightBackground: Color(colors.backgroundCoreHighlight)
+        )
     }
 
-    private func channelText(_ text: String) -> Text {
-        Text(text)
-            .font(fonts.body)
-            .foregroundColor(Color(colors.textSecondary))
+    private func channelText(_ text: String) -> some View {
+        UnifiedSearchHighlightedText(
+            text: text,
+            query: query,
+            font: fonts.body,
+            foreground: Color(colors.textSecondary)
+        )
     }
 
     // A message from a one to one direct message, or a channel named after the sender, shows only its sender.
@@ -256,28 +295,25 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
         String(message.text.prefix(maximumMessagePreviewLength))
     }
 
-    @ViewBuilder private var messagePreview: some View {
-        if #available(iOS 15, *) {
-            UnifiedSearchMessagePreviewText(
-                text: previewText,
-                query: query,
-                font: fonts.subheadline,
-                foreground: Color(colors.textSecondary)
-            )
-        } else {
-            UnifiedSearchTextHighlighter.highlightedText(of: previewText, matching: query)
-                .font(fonts.subheadline)
-                .foregroundColor(Color(colors.textSecondary))
-        }
+    private var messagePreview: some View {
+        UnifiedSearchHighlightedText(
+            text: previewText,
+            query: query,
+            font: fonts.subheadline,
+            matchFont: fonts.subheadline.weight(.semibold),
+            matchWeight: .semibold,
+            foreground: Color(colors.textSecondary)
+        )
     }
 }
 
-/// Styles each segment of the message preview in a unified search row.
-///
-/// Without this modifier, matches use a heavier font weight. A segment with no foreground color keeps the row's
-/// secondary text color.
 @available(iOS 15, *)
 public extension View {
+    /// Styles each segment of highlighted text in unified search rows.
+    ///
+    /// Without this modifier, matches use the primary text color on `colors.backgroundCoreHighlight`, and message-text
+    /// matches also use a heavier font weight. A segment with no foreground color keeps the default text color of its
+    /// field.
     func searchHighlightText(
         _ highlight: @escaping @MainActor (UnifiedSearchTextHighlighter.Segment) -> AttributedString
     ) -> some View {
@@ -301,40 +337,170 @@ private extension EnvironmentValues {
     }
 }
 
+private struct UnifiedSearchHighlightedText: View {
+    @Injected(\.colors) private var colors
+
+    let text: String
+    let query: String
+    let font: Font
+    var matchFont: Font?
+    var matchWeight: Font.Weight?
+    let foreground: Color
+
+    var body: some View {
+        if #available(iOS 15, *) {
+            UnifiedSearchAttributedHighlightedText(
+                text: text,
+                query: query,
+                font: font,
+                matchFont: matchFont,
+                defaultForeground: foreground,
+                matchForeground: Color(colors.textPrimary),
+                matchBackground: Color(colors.backgroundCoreHighlight)
+            )
+        } else {
+            legacyText
+        }
+    }
+
+    private var legacyText: Text {
+        if let matchWeight {
+            return UnifiedSearchTextHighlighter.highlightedText(
+                of: text,
+                matching: query,
+                matchWeight: matchWeight
+            )
+            .font(font)
+            .foregroundColor(foreground)
+        }
+        return UnifiedSearchTextHighlighter.segments(of: text, matching: query).reduce(Text("")) { result, segment in
+            result + Text(segment.text)
+                .foregroundColor(segment.isMatch ? Color(colors.textPrimary) : foreground)
+        }
+        .font(font)
+    }
+}
+
 @available(iOS 15, *)
-private struct UnifiedSearchMessagePreviewText: View {
+private struct UnifiedSearchAttributedHighlightedText: View {
     @Environment(\.unifiedSearchHighlightText) private var highlightText
 
     let text: String
     let query: String
     let font: Font
-    let foreground: Color
+    var matchFont: Font?
+    let defaultForeground: Color
+    let matchForeground: Color
+    let matchBackground: Color
 
     var body: some View {
-        if let highlightText {
-            Text(highlighted(highlightText))
-                .font(font)
+        Text(
+            UnifiedSearchTextHighlighter.attributedText(
+                of: text,
+                matching: query,
+                defaultForeground: defaultForeground,
+                matchForeground: matchForeground,
+                matchBackground: matchBackground,
+                matchFont: matchFont,
+                highlight: highlightText
+            )
+        )
+        .font(font)
+    }
+}
+
+private struct UnifiedSearchMessageTitleText: View {
+    let name: String
+    let channelName: String?
+    let query: String
+    let nameFont: Font
+    let channelFont: Font
+    let primaryForeground: Color
+    let secondaryForeground: Color
+    let highlightBackground: Color
+
+    var body: some View {
+        if #available(iOS 15, *) {
+            UnifiedSearchAttributedMessageTitleText(
+                name: name,
+                channelName: channelName,
+                query: query,
+                nameFont: nameFont,
+                channelFont: channelFont,
+                primaryForeground: primaryForeground,
+                secondaryForeground: secondaryForeground,
+                highlightBackground: highlightBackground
+            )
         } else {
-            UnifiedSearchTextHighlighter.highlightedText(of: text, matching: query)
-                .font(font)
-                .foregroundColor(foreground)
+            legacyTitleText
         }
     }
 
-    private func highlighted(
-        _ highlight: @MainActor (UnifiedSearchTextHighlighter.Segment) -> AttributedString
-    ) -> AttributedString {
-        UnifiedSearchTextHighlighter.segments(of: text, matching: query).reduce(into: AttributedString()) { result, segment in
-            var piece = highlight(segment)
-            if piece.foregroundColor == nil {
-                piece.foregroundColor = foreground
-            }
-            result.append(piece)
+    private var legacyTitleText: Text {
+        let nameText = Text(name)
+            .font(nameFont)
+            .foregroundColor(primaryForeground)
+        guard let channelName else { return nameText }
+        let separator = Text(" · ")
+            .font(channelFont)
+            .foregroundColor(secondaryForeground)
+        let channel = UnifiedSearchTextHighlighter.segments(of: channelName, matching: query).reduce(Text("")) { result, segment in
+            result + Text(segment.text)
+                .foregroundColor(segment.isMatch ? primaryForeground : secondaryForeground)
+        }
+        .font(channelFont)
+        return nameText + separator + channel
+    }
+}
+
+@available(iOS 15, *)
+private struct UnifiedSearchAttributedMessageTitleText: View {
+    @Environment(\.unifiedSearchHighlightText) private var highlightText
+
+    let name: String
+    let channelName: String?
+    let query: String
+    let nameFont: Font
+    let channelFont: Font
+    let primaryForeground: Color
+    let secondaryForeground: Color
+    let highlightBackground: Color
+
+    var body: some View {
+        let nameText = Text(
+            UnifiedSearchTextHighlighter.attributedText(
+                of: name,
+                matching: query,
+                defaultForeground: primaryForeground,
+                matchForeground: primaryForeground,
+                matchBackground: highlightBackground,
+                highlight: highlightText
+            )
+        )
+        .font(nameFont)
+        if let channelName {
+            let separator = Text(" · ")
+                .font(channelFont)
+                .foregroundColor(secondaryForeground)
+            let channelText = Text(
+                UnifiedSearchTextHighlighter.attributedText(
+                    of: channelName,
+                    matching: query,
+                    defaultForeground: secondaryForeground,
+                    matchForeground: primaryForeground,
+                    matchBackground: highlightBackground,
+                    highlight: highlightText
+                )
+            )
+            .font(channelFont)
+            nameText + separator + channelText
+        } else {
+            nameText
         }
     }
 }
 
-/// Splits and highlights message text matching a unified search query.
+/// Splits and highlights text matching a unified search query.
 public enum UnifiedSearchTextHighlighter {
     /// A contiguous portion of text, indicating whether it matched the query.
     public struct Segment: Equatable, Sendable {
@@ -359,6 +525,39 @@ public enum UnifiedSearchTextHighlighter {
     ) -> Text {
         segments(of: text, matching: query).reduce(Text("")) { result, segment in
             result + Text(segment.text).fontWeight(segment.isMatch ? matchWeight : defaultWeight)
+        }
+    }
+
+    @available(iOS 15, *)
+    @MainActor static func attributedText(
+        of text: String,
+        matching query: String,
+        defaultForeground: Color,
+        matchForeground: Color,
+        matchBackground: Color,
+        matchFont: Font? = nil,
+        highlight: (@MainActor (Segment) -> AttributedString)? = nil
+    ) -> AttributedString {
+        segments(of: text, matching: query).reduce(into: AttributedString()) { result, segment in
+            if let highlight {
+                var piece = highlight(segment)
+                if piece.foregroundColor == nil {
+                    piece.foregroundColor = defaultForeground
+                }
+                result.append(piece)
+            } else {
+                var piece = AttributedString(segment.text)
+                if segment.isMatch {
+                    piece.foregroundColor = matchForeground
+                    piece.backgroundColor = matchBackground
+                    if let matchFont {
+                        piece.font = matchFont
+                    }
+                } else {
+                    piece.foregroundColor = defaultForeground
+                }
+                result.append(piece)
+            }
         }
     }
 
