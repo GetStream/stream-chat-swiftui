@@ -2300,6 +2300,55 @@ import XCTest
         XCTAssertFalse(showsAllInfo(oldest, in: viewModel))
     }
 
+    func test_skipsInitialThreadNavigation_scrollsToShowInChannelReplyWithoutOpeningThread() {
+        // Given
+        let cid = ChannelId.unique
+        let parentId = MessageId.unique
+        let newest = ChatMessage.mock(id: .unique, cid: cid, text: "Newest")
+        let reply = ChatMessage.mock(id: .unique, cid: cid, text: "Sent in channel", parentMessageId: parentId)
+        let controller = makeChannelController(messages: [newest, reply])
+        controller.channel_mock = .mock(cid: cid)
+        let viewModel = ChatChannelViewModel(channelController: controller, scrollToMessage: reply)
+        viewModel.skipsInitialThreadNavigation = true
+
+        // When
+        viewModel.onViewAppear()
+        controller.synchronize_completion?(nil)
+        viewModel.onMessageListAppear()
+
+        // Then
+        XCTAssertFalse(viewModel.threadMessageShown)
+        XCTAssertNil(viewModel.threadMessage)
+        XCTAssertEqual(viewModel.scrolledId, reply.messageId)
+        waitUntil(
+            viewModel.$highlightedMessageId,
+            description: "Highlighted show-in-channel reply",
+            matching: { $0 == reply.messageId }
+        )
+    }
+
+    func test_skipsInitialThreadNavigation_whenReplyNotInFirstPage_loadsPageAroundReplyWithoutOpeningThread() {
+        // Given
+        let cid = ChannelId.unique
+        let parentId = MessageId.unique
+        let newest = ChatMessage.mock(id: .unique, cid: cid, text: "Newest")
+        let reply = ChatMessage.mock(id: .unique, cid: cid, text: "Older sent in channel", parentMessageId: parentId)
+        let controller = makeChannelController(messages: [newest])
+        controller.channel_mock = .mock(cid: cid)
+        let viewModel = ChatChannelViewModel(channelController: controller, scrollToMessage: reply)
+        viewModel.skipsInitialThreadNavigation = true
+
+        // When
+        viewModel.onViewAppear()
+        controller.synchronize_completion?(nil)
+        viewModel.onMessageListAppear()
+
+        // Then
+        XCTAssertFalse(viewModel.threadMessageShown)
+        XCTAssertNil(viewModel.threadMessage)
+        XCTAssertEqual(controller.loadPageAroundMessageId_messageId, reply.id)
+    }
+
     // MARK: - private
 
     private func makeChannelController(

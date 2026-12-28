@@ -935,16 +935,26 @@ public struct UnifiedSearchDestinationView<Factory: ViewFactory>: View {
                 isInSplitView: userDestination.isInSplitView
             )
         } else if let messageDestination = options.messageDestination {
-            factory.makeChannelDestination(
-                options: ChannelDestinationOptions(isInSplitView: messageDestination.isInSplitView)
-            )(
-                ChannelSelectionInfo(
-                    channel: messageDestination.channel,
-                    message: messageDestination.message,
-                    searchType: .messages,
-                    opensThreadDirectly: messageDestination.opensThreadDirectly
-                )
+            let selectionInfo = ChannelSelectionInfo(
+                channel: messageDestination.channel,
+                message: messageDestination.message,
+                searchType: .messages,
+                opensThreadDirectly: messageDestination.opensThreadDirectly
             )
+            let destination = factory.makeChannelDestination(
+                options: ChannelDestinationOptions(isInSplitView: messageDestination.isInSplitView)
+            )(selectionInfo)
+            if messageDestination.opensThreadDirectly,
+               messageDestination.message.parentMessageId != nil {
+                UnifiedSearchDirectThreadDestinationView(
+                    factory: factory,
+                    channel: messageDestination.channel,
+                    isInSplitView: messageDestination.isInSplitView,
+                    destination: destination
+                )
+            } else {
+                destination
+            }
         } else if let channelDestination = options.channelDestination {
             factory.makeChannelDestination(
                 options: ChannelDestinationOptions(isInSplitView: channelDestination.isInSplitView)
@@ -952,6 +962,72 @@ public struct UnifiedSearchDestinationView<Factory: ViewFactory>: View {
                 ChannelSelectionInfo(channel: channelDestination.channel, message: nil, searchType: .channels)
             )
         }
+    }
+}
+
+struct UnifiedSearchDirectThreadDestinationView<Factory: ViewFactory>: View {
+    @Injected(\.utils) private var utils
+
+    let factory: Factory
+    let channel: ChatChannel
+    let isInSplitView: Bool
+    let destination: Factory.ChannelDestination
+
+    @State private var isVisible = false
+    @State private var channelNavigation = UnifiedSearchNavigationState<ChannelSelectionInfo>()
+
+    var body: some View {
+        destination
+            .onAppear { isVisible = true }
+            .onDisappear { isVisible = false }
+            .background(
+                UnifiedSearchNavigationLink(
+                    state: $channelNavigation,
+                    isDetailLink: !isInSplitView
+                ) { selectionInfo in
+                    LazyView(
+                        factory.makeChannelDestination(
+                            options: ChannelDestinationOptions(isInSplitView: isInSplitView)
+                        )(selectionInfo)
+                    )
+                }
+            )
+            .onReceive(
+                NotificationCenter.default.publisher(
+                    for: MessageRepliesConstants.channelMessageNavigationNotification
+                )
+            ) { notification in
+                guard isVisible, !channelNavigation.isActive else { return }
+                let controller = utils.channelControllerFactory.makeChannelController(for: channel.cid)
+                guard let selectionInfo = Self.sentInChannelSelection(
+                    from: notification,
+                    channel: channel,
+                    channelController: controller
+                ) else {
+                    return
+                }
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                channelNavigation.show(selectionInfo)
+            }
+    }
+
+    static func sentInChannelSelection(
+        from notification: Notification,
+        channel: ChatChannel,
+        channelController: ChatChannelController
+    ) -> ChannelSelectionInfo? {
+        guard let messageId = notification.userInfo?[MessageRepliesConstants.channelMessageMessageId] as? String,
+              let message = channelController.dataStore.message(id: messageId),
+              message.cid == channel.cid else {
+            return nil
+        }
+        return ChannelSelectionInfo(
+            channel: channel,
+            message: message,
+            searchType: .messages,
+            opensThreadDirectly: false,
+            skipsThreadNavigation: true
+        )
     }
 }
 

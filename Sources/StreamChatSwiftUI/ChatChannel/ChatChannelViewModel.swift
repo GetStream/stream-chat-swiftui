@@ -49,6 +49,14 @@ import SwiftUI
     private var loadingMessagesAround: Bool = false
     private var initialMessageId: MessageId?
     private var initialParentId: MessageId?
+    var skipsInitialThreadNavigation = false {
+        didSet {
+            if skipsInitialThreadNavigation {
+                initialParentId = nil
+            }
+        }
+    }
+
     private var messageListAppeared = false
     private var synchronizingChannel = false
     private var pendingThreadController: ChatMessageController?
@@ -304,7 +312,13 @@ import SwiftUI
         // A first-page response replaces the messages loaded by a concurrent jump.
         guard messageListAppeared, !synchronizingChannel else { return }
         if let thread = channelDataSource as? MessageThreadDataSource, thread.isLoadingInitialReplies { return }
+        let shouldSkipThreadNavigation = skipsInitialThreadNavigation
         self.initialMessageId = nil
+        skipsInitialThreadNavigation = false
+        if shouldSkipThreadNavigation {
+            _ = jumpToMessage(messageId: initialMessageId, skipThreadNavigation: true)
+            return
+        }
         scrolledId = initialMessageId
         if isMessageThread {
             highlightMessage(withId: initialMessageId)

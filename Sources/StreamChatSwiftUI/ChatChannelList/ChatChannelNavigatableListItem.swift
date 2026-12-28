@@ -85,6 +85,7 @@ public final class ChannelSelectionInfo: Identifiable, @unchecked Sendable {
     public let searchType: ChannelListSearchType
     /// True, if selecting a thread reply opens its thread directly instead of opening the channel first.
     public let opensThreadDirectly: Bool
+    let skipsThreadNavigation: Bool
 
     public init(
         channel: ChatChannel,
@@ -96,11 +97,30 @@ public final class ChannelSelectionInfo: Identifiable, @unchecked Sendable {
         self.message = message
         self.searchType = searchType
         self.opensThreadDirectly = opensThreadDirectly
+        skipsThreadNavigation = false
+        id = Self.makeId(channel: channel, message: message)
+    }
+
+    init(
+        channel: ChatChannel,
+        message: ChatMessage?,
+        searchType: ChannelListSearchType = .messages,
+        opensThreadDirectly: Bool = false,
+        skipsThreadNavigation: Bool
+    ) {
+        self.channel = channel
+        self.message = message
+        self.searchType = searchType
+        self.opensThreadDirectly = opensThreadDirectly
+        self.skipsThreadNavigation = skipsThreadNavigation
+        id = Self.makeId(channel: channel, message: message)
+    }
+
+    private static func makeId(channel: ChatChannel, message: ChatMessage?) -> String {
         if let message {
-            id = "\(channel.cid.id)-\(message.id)"
-        } else {
-            id = channel.cid.id
+            return "\(channel.cid.id)-\(message.id)"
         }
+        return channel.cid.id
     }
 }
 

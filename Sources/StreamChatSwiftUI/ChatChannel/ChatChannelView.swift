@@ -36,13 +36,41 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
         composerPlacement: ComposerPlacement = .floating,
         isInSplitView: Bool = false
     ) {
+        self.init(
+            viewFactory: viewFactory,
+            viewModel: viewModel,
+            channelController: channelController,
+            messageController: messageController,
+            scrollToMessage: scrollToMessage,
+            composerPlacement: composerPlacement,
+            isInSplitView: isInSplitView,
+            skipsThreadNavigation: false
+        )
+    }
+
+    init(
+        viewFactory: Factory = DefaultViewFactory.shared,
+        viewModel: ChatChannelViewModel? = nil,
+        channelController: ChatChannelController,
+        messageController: ChatMessageController? = nil,
+        scrollToMessage: ChatMessage? = nil,
+        composerPlacement: ComposerPlacement = .floating,
+        isInSplitView: Bool = false,
+        skipsThreadNavigation: Bool
+    ) {
         _floatingComposerHeight = State(initialValue: Self.defaultFloatingComposerHeight())
         _viewModel = StateObject(
-            wrappedValue: viewModel ?? ViewModelsFactory.makeChannelViewModel(
-                with: channelController,
-                messageController: messageController,
-                scrollToMessage: scrollToMessage
-            )
+            wrappedValue: {
+                let model = viewModel ?? ViewModelsFactory.makeChannelViewModel(
+                    with: channelController,
+                    messageController: messageController,
+                    scrollToMessage: scrollToMessage
+                )
+                if skipsThreadNavigation {
+                    model.skipsInitialThreadNavigation = true
+                }
+                return model
+            }()
         )
         factory = viewFactory
         self.isInSplitView = isInSplitView

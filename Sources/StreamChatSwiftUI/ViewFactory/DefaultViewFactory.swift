@@ -188,7 +188,8 @@ extension ViewFactory {
                 viewFactory: self,
                 channelController: controller,
                 scrollToMessage: selectionInfo.message,
-                isInSplitView: options.isInSplitView
+                isInSplitView: options.isInSplitView,
+                skipsThreadNavigation: selectionInfo.skipsThreadNavigation
             )
         }
     }
