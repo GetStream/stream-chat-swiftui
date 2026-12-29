@@ -2532,6 +2532,48 @@ import XCTest
         XCTAssertNil(viewModel.scrolledId)
     }
 
+    func test_onMessageListAppear_clearsStaleNewestScrolledId() {
+        let cid = ChannelId.unique
+        let newest = ChatMessage.mock(id: .unique, cid: cid, text: "Newest")
+        let older = ChatMessage.mock(id: .unique, cid: cid, text: "Older")
+        let channelController = makeChannelController(messages: [newest, older])
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+
+        viewModel.dataSource(
+            channelDataSource: ChatChannelDataSource(controller: channelController),
+            didUpdateMessages: [newest, older],
+            changes: []
+        )
+        XCTAssertEqual(viewModel.scrolledId, newest.messageId)
+
+        viewModel.onMessageListAppear()
+
+        XCTAssertNil(viewModel.scrolledId)
+    }
+
+    func test_scrollToLastMessage_whenScrolledIdAlreadyMatchesNewest_resetsAndReassigns() {
+        let cid = ChannelId.unique
+        let newest = ChatMessage.mock(id: .unique, cid: cid, text: "Newest")
+        let older = ChatMessage.mock(id: .unique, cid: cid, text: "Older")
+        let channelController = makeChannelController(messages: [newest, older])
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+        viewModel.scrolledId = newest.messageId
+        viewModel.showScrollToLatestButton = true
+
+        viewModel.scrollToLastMessage()
+
+        XCTAssertNil(viewModel.scrolledId)
+        XCTAssertFalse(viewModel.showScrollToLatestButton)
+
+        let reassigned = expectation(description: "scrolledId reassigned on next run-loop turn")
+        DispatchQueue.main.async {
+            reassigned.fulfill()
+        }
+        wait(for: [reassigned], timeout: defaultTimeout)
+
+        XCTAssertEqual(viewModel.scrolledId, newest.messageId)
+    }
+
     // MARK: - private
 
     private func makeChannelController(

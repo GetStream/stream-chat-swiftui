@@ -346,6 +346,11 @@ import SwiftUI
 
     func onMessageListAppear() {
         messageListAppeared = true
+        // Clear a newest-message scroll target written before MessageListView mounted,
+        // since SwiftUI's onChange(of: scrolledId) does not fire for an initial value.
+        if initialMessageId == nil, scrolledId == messages.first?.messageId {
+            scrolledId = nil
+        }
         navigateToInitialMessageIfNeeded()
     }
 
@@ -1161,10 +1166,16 @@ import SwiftUI
     }
     
     private func updateScrolledIdToNewestMessage() {
-        if scrolledId != nil {
+        guard let newestMessageId = messages.first?.messageId else { return }
+        if scrolledId == newestMessageId {
             scrolledId = nil
+            DispatchQueue.main.async { [weak self] in
+                guard self?.scrolledId == nil else { return }
+                self?.scrolledId = newestMessageId
+            }
+        } else {
+            scrolledId = newestMessageId
         }
-        scrolledId = messages.first?.messageId
     }
 
     private func finishScrollingToLatestAfterLoadingFirstPage() {
