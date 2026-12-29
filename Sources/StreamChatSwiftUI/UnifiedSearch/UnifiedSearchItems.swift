@@ -351,10 +351,12 @@ private struct UnifiedSearchHighlightedText: View {
                 text: text,
                 query: query,
                 font: font,
-                defaultForeground: foreground,
-                matchForeground: Color(colors.textPrimary),
-                matchBackground: Color(colors.backgroundCoreHighlight),
-                matchWeight: matchWeight
+                style: .init(
+                    defaultForeground: foreground,
+                    matchForeground: Color(colors.textPrimary),
+                    matchBackground: Color(colors.backgroundCoreHighlight),
+                    matchFont: matchWeight.map { font.weight($0) }
+                )
             )
         } else {
             legacyText
@@ -386,20 +388,14 @@ private struct UnifiedSearchAttributedHighlightedText: View {
     let text: String
     let query: String
     let font: Font
-    let defaultForeground: Color
-    let matchForeground: Color
-    let matchBackground: Color
-    var matchWeight: Font.Weight?
+    let style: UnifiedSearchTextHighlighter.Style
 
     var body: some View {
         Text(
             UnifiedSearchTextHighlighter.attributedText(
                 of: text,
                 matching: query,
-                defaultForeground: defaultForeground,
-                matchForeground: matchForeground,
-                matchBackground: matchBackground,
-                matchFont: matchWeight.map { font.weight($0) },
+                style: style,
                 highlight: highlightText
             )
         )
@@ -469,9 +465,11 @@ private struct UnifiedSearchAttributedMessageTitleText: View {
             UnifiedSearchTextHighlighter.attributedText(
                 of: name,
                 matching: query,
-                defaultForeground: primaryForeground,
-                matchForeground: primaryForeground,
-                matchBackground: highlightBackground,
+                style: .init(
+                    defaultForeground: primaryForeground,
+                    matchForeground: primaryForeground,
+                    matchBackground: highlightBackground
+                ),
                 highlight: highlightText
             )
         )
@@ -484,9 +482,11 @@ private struct UnifiedSearchAttributedMessageTitleText: View {
                 UnifiedSearchTextHighlighter.attributedText(
                     of: channelName,
                     matching: query,
-                    defaultForeground: secondaryForeground,
-                    matchForeground: primaryForeground,
-                    matchBackground: highlightBackground,
+                    style: .init(
+                        defaultForeground: secondaryForeground,
+                        matchForeground: primaryForeground,
+                        matchBackground: highlightBackground
+                    ),
                     highlight: highlightText
                 )
             )
@@ -514,6 +514,13 @@ public enum UnifiedSearchTextHighlighter {
         }
     }
 
+    struct Style {
+        let defaultForeground: Color
+        let matchForeground: Color
+        let matchBackground: Color
+        var matchFont: Font?
+    }
+
     /// Returns a `Text` view with query matches emphasized using `matchWeight`.
     public static func highlightedText(
         of text: String,
@@ -530,29 +537,26 @@ public enum UnifiedSearchTextHighlighter {
     @MainActor static func attributedText(
         of text: String,
         matching query: String,
-        defaultForeground: Color,
-        matchForeground: Color,
-        matchBackground: Color,
-        matchFont: Font? = nil,
+        style: Style,
         highlight: (@MainActor (Segment) -> AttributedString)? = nil
     ) -> AttributedString {
         segments(of: text, matching: query).reduce(into: AttributedString()) { result, segment in
             if let highlight {
                 var piece = highlight(segment)
                 if piece.foregroundColor == nil {
-                    piece.foregroundColor = defaultForeground
+                    piece.foregroundColor = style.defaultForeground
                 }
                 result.append(piece)
             } else {
                 var piece = AttributedString(segment.text)
                 if segment.isMatch {
-                    piece.foregroundColor = matchForeground
-                    piece.backgroundColor = matchBackground
-                    if let matchFont {
+                    piece.foregroundColor = style.matchForeground
+                    piece.backgroundColor = style.matchBackground
+                    if let matchFont = style.matchFont {
                         piece.font = matchFont
                     }
                 } else {
-                    piece.foregroundColor = defaultForeground
+                    piece.foregroundColor = style.defaultForeground
                 }
                 result.append(piece)
             }

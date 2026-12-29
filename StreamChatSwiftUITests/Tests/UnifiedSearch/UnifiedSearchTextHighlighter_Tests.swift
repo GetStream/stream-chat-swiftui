@@ -101,10 +101,12 @@ final class UnifiedSearchTextHighlighter_Tests: XCTestCase {
         let attributed = UnifiedSearchTextHighlighter.attributedText(
             of: "Ask Mateo about it",
             matching: "mateo",
-            defaultForeground: .gray,
-            matchForeground: .black,
-            matchBackground: .yellow,
-            matchFont: matchFont
+            style: .init(
+                defaultForeground: .gray,
+                matchForeground: .black,
+                matchBackground: .yellow,
+                matchFont: matchFont
+            )
         )
 
         let runs = Array(attributed.runs)
@@ -131,9 +133,11 @@ final class UnifiedSearchTextHighlighter_Tests: XCTestCase {
         let attributed = UnifiedSearchTextHighlighter.attributedText(
             of: "@mateo.ruiz",
             matching: "Mateo",
-            defaultForeground: .gray,
-            matchForeground: .black,
-            matchBackground: .yellow
+            style: .init(
+                defaultForeground: .gray,
+                matchForeground: .black,
+                matchBackground: .yellow
+            )
         )
 
         let runs = Array(attributed.runs)
@@ -158,10 +162,12 @@ final class UnifiedSearchTextHighlighter_Tests: XCTestCase {
         let attributed = UnifiedSearchTextHighlighter.attributedText(
             of: "Ask Mateo",
             matching: "Mateo",
-            defaultForeground: .gray,
-            matchForeground: .black,
-            matchBackground: .yellow,
-            matchFont: Font.subheadline.weight(.semibold)
+            style: .init(
+                defaultForeground: .gray,
+                matchForeground: .black,
+                matchBackground: .yellow,
+                matchFont: Font.subheadline.weight(.semibold)
+            )
         ) { segment in
             var piece = AttributedString(segment.text)
             if segment.isMatch {
