@@ -118,7 +118,8 @@ public final class UnifiedSearchChannelDestinationOptions: Sendable {
 
 /// Options for creating the view opened when a message is selected in the unified search.
 ///
-/// The default view is the channel of the message, scrolled to it.
+/// The default view opens the channel scrolled to the message, or the thread directly when `threadReplyNavigation` is
+/// `.threadDirectly` and the message is a thread reply.
 public final class UnifiedSearchMessageDestinationOptions: Sendable {
     /// The selected message.
     public let message: ChatMessage
@@ -126,11 +127,19 @@ public final class UnifiedSearchMessageDestinationOptions: Sendable {
     public let channel: ChatChannel
     /// True, if the view is shown in the detail column of a split view.
     public let isInSplitView: Bool
+    /// How selecting a thread reply navigates to it.
+    public let threadReplyNavigation: ThreadReplyNavigation
 
-    public init(message: ChatMessage, channel: ChatChannel, isInSplitView: Bool = false) {
+    public init(
+        message: ChatMessage,
+        channel: ChatChannel,
+        isInSplitView: Bool = false,
+        threadReplyNavigation: ThreadReplyNavigation = .threadDirectly
+    ) {
         self.message = message
         self.channel = channel
         self.isInSplitView = isInSplitView
+        self.threadReplyNavigation = threadReplyNavigation
     }
 }
 

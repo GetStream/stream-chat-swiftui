@@ -109,6 +109,14 @@ internal enum L10n {
   }
 
   internal enum Channel {
+    internal enum Error {
+      /// Oops, something went wrong
+      internal static var message: String { L10n.tr("Localizable", "channel.error.message") }
+      /// Try Again
+      internal static var retry: String { L10n.tr("Localizable", "channel.error.retry") }
+      /// Error
+      internal static var title: String { L10n.tr("Localizable", "channel.error.title") }
+    }
     internal enum Header {
       internal enum Info {
         /// Channel info

@@ -39,6 +39,10 @@
 "channel.no-content.message" = "How about sending your first message to a friend?";
 "channel.no-content.start" = "Start a chat";
 
+"channel.error.title" = "Error";
+"channel.error.message" = "Oops, something went wrong";
+"channel.error.retry" = "Try Again";
+
 "channel.header.info.title" = "Channel info";
 
 "message.attachment.accessibility-label" = "Attachment %d";

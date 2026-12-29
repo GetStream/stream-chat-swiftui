@@ -167,14 +167,32 @@ extension ViewFactory {
     
     public func makeChannelDestination(options: ChannelDestinationOptions) -> @MainActor (ChannelSelectionInfo) -> ChatChannelView<Self> {
         { [unowned self] selectionInfo in
-            let controller = InjectedValues[\.utils]
-                .channelControllerFactory
-                .makeChannelController(for: selectionInfo.channel.cid)
+            let controllerFactory = InjectedValues[\.utils].channelControllerFactory
+            let controller = selectionInfo.threadReplyNavigation == .channelOnly
+                ? controllerFactory.makeStandaloneChannelController(for: selectionInfo.channel.cid)
+                : controllerFactory.makeChannelController(for: selectionInfo.channel.cid)
+            if selectionInfo.threadReplyNavigation == .threadDirectly,
+               let parentMessageId = selectionInfo.message?.parentMessageId,
+               controller.channel != nil {
+                let messageController = controller.client.messageController(
+                    cid: selectionInfo.channel.cid,
+                    messageId: parentMessageId
+                )
+                return ChatChannelView(
+                    viewFactory: self,
+                    channelController: controller,
+                    messageController: messageController,
+                    scrollToMessage: selectionInfo.message,
+                    isInSplitView: options.isInSplitView,
+                    opensSentInChannel: true
+                )
+            }
             return ChatChannelView(
                 viewFactory: self,
                 channelController: controller,
                 scrollToMessage: selectionInfo.message,
-                isInSplitView: options.isInSplitView
+                isInSplitView: options.isInSplitView,
+                skipsThreadNavigation: selectionInfo.threadReplyNavigation == .channelOnly
             )
         }
     }
@@ -192,7 +210,8 @@ extension ViewFactory {
                 viewFactory: self,
                 channelController: channelController,
                 messageController: messageController,
-                scrollToMessage: message
+                scrollToMessage: message,
+                opensSentInChannel: options.opensSentInChannel
             )
         }
     }
@@ -230,6 +249,17 @@ extension ViewFactory {
     
     public func makeChannelLoadingView(options: ChannelLoadingViewOptions) -> some View {
         LoadingView()
+    }
+
+    public func makeChannelErrorView(options: ChannelErrorViewOptions) -> some View {
+        EmptyContentView(
+            image: InjectedValues[\.images].notificationError,
+            title: L10n.Channel.Error.title,
+            description: L10n.Channel.Error.message,
+            action: .init(title: L10n.Channel.Error.retry, action: options.onRetry),
+            descriptionMaxWidth: 200
+        )
+        .accessibilityIdentifier("ChannelErrorView")
     }
     
     public func makeMessageThreadHeaderViewModifier(options: MessageThreadHeaderViewModifierOptions) -> some MessageThreadHeaderViewModifier {
@@ -1011,7 +1041,9 @@ extension ViewFactory {
 
     public func makeThreadDestination(options: ThreadDestinationOptions) -> @MainActor (ChatThread) -> ChatChannelView<Self> {
         { [unowned self] thread in
-            makeMessageThreadDestination(options: MessageThreadDestinationOptions())(thread.channel, thread.parentMessage)
+            makeMessageThreadDestination(
+                options: MessageThreadDestinationOptions(opensSentInChannel: true)
+            )(thread.channel, thread.parentMessage)
         }
     }
 

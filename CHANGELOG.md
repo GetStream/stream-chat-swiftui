@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### ✅ Added
 - Show a snack bar when editing or deleting a message after the channel's edit or delete window [#1726](https://github.com/GetStream/stream-chat-swiftui/pull/1726)
 - Add soft unread: mark channels as unread or read from the channel actions, and show a dot for channels marked as unread [#1730](https://github.com/GetStream/stream-chat-swiftui/pull/1730)
+- Show a customizable error view with a retry action in the channel view when loading the channel fails, instead of spinning indefinitely [#1737](https://github.com/GetStream/stream-chat-swiftui/pull/1737)
 
 ### 🐞 Fixed
 - Fix the composer's dismiss button position in right-to-left layouts [#1729](https://github.com/GetStream/stream-chat-swiftui/pull/1729)
@@ -13,14 +14,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Fix the reply and leave group icons, link preview label and typing indicator in right-to-left layouts [#1729](https://github.com/GetStream/stream-chat-swiftui/pull/1729)
 - Fix the channel actions sheet cutting off its actions [#1730](https://github.com/GetStream/stream-chat-swiftui/pull/1730)
 - Fix the open channel not showing its unread count in iPad split view after marking a message as unread [#1730](https://github.com/GetStream/stream-chat-swiftui/pull/1730)
+- Fix opening an empty thread when jumping to a thread reply from search, quotes, or pinned messages, and fix jumping to unread messages on the first tap [#1737](https://github.com/GetStream/stream-chat-swiftui/pull/1737)
 
 ### 🔄 Changed
 - Show the Mark Unread action only with the `mark-read` capability [#1724](https://github.com/GetStream/stream-chat-swiftui/pull/1724)
 - Highlight matched text with a background color across users, channels, and messages in unified search results [#1738](https://github.com/GetStream/stream-chat-swiftui/pull/1738)
+- Open thread replies directly when selected from unified search [#1737](https://github.com/GetStream/stream-chat-swiftui/pull/1737)
 
 ### 🎭 New Localizations
 - Add `message.actions.edit.window-expired` and `message.actions.delete.window-expired` keys [#1726](https://github.com/GetStream/stream-chat-swiftui/pull/1726)
 - Add `channel.item.accessibility.marked-as-unread`, `alert.actions.mark-as-unread` and `alert.actions.mark-as-read` keys [#1730](https://github.com/GetStream/stream-chat-swiftui/pull/1730)
+- Add `channel.error.title`, `channel.error.message` and `channel.error.retry` keys [#1737](https://github.com/GetStream/stream-chat-swiftui/pull/1737)
 
 # [5.19.0](https://github.com/GetStream/stream-chat-swiftui/releases/tag/5.19.0)
 _December 20, 2026_

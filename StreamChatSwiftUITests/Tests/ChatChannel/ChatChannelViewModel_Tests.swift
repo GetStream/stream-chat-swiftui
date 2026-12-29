@@ -2,6 +2,7 @@
 // Copyright © 2026 Stream.io Inc. All rights reserved.
 //
 
+import Combine
 @testable import StreamChat
 @testable import StreamChatSwiftUI
 @testable import StreamChatTestTools
@@ -893,6 +894,273 @@ import XCTest
         // Then
         XCTAssert(viewModel.threadMessage == nil)
     }
+
+    func test_initialReply_whenChannelAndParentAreUncached_fetchesBothWithChannelClientBeforeOpening() throws {
+        let client = ChatClient.mock(isLocalStorageEnabled: false)
+        client.currentUserId_mock = .unique
+        let api = client.mockAPIClient
+        defer { api.cleanUp() }
+        let cid = ChannelId.unique
+        let parentId = MessageId.unique
+        let reply = ChatMessage.mock(cid: cid, parentMessageId: parentId)
+        let controller = client.channelController(for: cid)
+        let viewModel = ChatChannelViewModel(channelController: controller, scrollToMessage: reply)
+        viewModel.onViewAppear()
+        XCTAssertNil(viewModel.channel)
+        XCTAssertFalse(viewModel.threadMessageShown)
+        XCTAssertEqual(api.request_allRecordedCalls.count, 1)
+
+        let parentRequested = expectation(description: "Requested the parent outside the first page")
+        api.request_expectation = parentRequested
+        api.test_simulateResponse(.success(ChannelPayload.dummy(channel: .dummy(cid: cid))))
+        wait(for: [parentRequested], timeout: defaultTimeout)
+        XCTAssertEqual(
+            try XCTUnwrap(api.request_endpoint),
+            StreamChatTestTools.AnyEndpoint(Endpoint<GetMessageResponse>.getMessage(id: parentId))
+        )
+        XCTAssertEqual(controller.dataStore.channel(cid: cid)?.cid, cid)
+        XCTAssertNil(controller.dataStore.message(id: parentId))
+        XCTAssertFalse(viewModel.threadMessageShown)
+        XCTAssertNil(streamChat?.utils.messageCachingUtils.jumpToReplyId)
+
+        waitUntil(viewModel.$threadMessageShown, description: "Opened the thread after saving its parent", matching: { $0 }) {
+            api.test_simulateResponse(.success(GetMessageResponse.dummy(message: .dummy(messageId: parentId, cid: cid))))
+        }
+        XCTAssertEqual(controller.dataStore.message(id: parentId)?.id, parentId)
+        XCTAssertEqual(viewModel.threadMessage?.id, parentId)
+        XCTAssertEqual(streamChat?.utils.messageCachingUtils.jumpToReplyId, reply.messageId)
+        XCTAssertEqual(api.request_allRecordedCalls.count, 2)
+        XCTAssertNil(chatClient.mockAPIClient.request_endpoint)
+    }
+
+    func test_initialReply_whenParentArrivesWithChannel_doesNotFetchItAgain() {
+        let controller = makeChannelController()
+        let parent = ChatMessage.mock()
+        let reply = ChatMessage.mock(parentMessageId: parent.id)
+        let viewModel = ChatChannelViewModel(channelController: controller, scrollToMessage: reply)
+        viewModel.onViewAppear()
+        XCTAssertFalse(viewModel.threadMessageShown)
+
+        controller.simulate(messages: [parent], changes: [])
+        controller.synchronize_completion?(nil)
+
+        XCTAssertTrue(viewModel.threadMessageShown)
+        XCTAssertEqual(viewModel.threadMessage?.id, parent.id)
+        XCTAssertNil(chatClient.mockAPIClient.request_endpoint)
+        viewModel.threadMessageShown = false
+        viewModel.onViewAppear()
+        XCTAssertFalse(viewModel.threadMessageShown)
+        XCTAssertEqual(controller.synchronize_callCount, 1)
+    }
+
+    func test_initialReply_whenParentFetchFails_showsErrorWithoutOpeningThread() {
+        defer { chatClient.mockAPIClient.cleanUp() }
+        let controller = makeChannelController()
+        let reply = ChatMessage.mock(parentMessageId: .unique)
+        let viewModel = ChatChannelViewModel(channelController: controller, scrollToMessage: reply)
+        viewModel.onViewAppear()
+        controller.synchronize_completion?(nil)
+        waitUntil(viewModel.$showAlertBanner, description: "Shown an error for the missing parent", matching: { $0 }) {
+            chatClient.mockAPIClient.test_simulateResponse(
+                Result<GetMessageResponse, Error>.failure(URLError(.badServerResponse))
+            )
+        }
+
+        XCTAssertNil(viewModel.threadMessage)
+        XCTAssertFalse(viewModel.threadMessageShown)
+        XCTAssertNil(streamChat?.utils.messageCachingUtils.jumpToReplyId)
+    }
+
+    func test_initialReply_whenChannelFetchFails_canRetryWithoutLosingReply() throws {
+        let controller = makeChannelController()
+        let channel = try XCTUnwrap(controller.channel)
+        controller.channel_mock = nil
+        let parent = ChatMessage.mock()
+        let reply = ChatMessage.mock(parentMessageId: parent.id)
+        let viewModel = ChatChannelViewModel(channelController: controller, scrollToMessage: reply)
+        viewModel.onViewAppear()
+        controller.synchronize_completion?(URLError(.notConnectedToInternet))
+        XCTAssertTrue(viewModel.channelLoadingFailed)
+        XCTAssertFalse(viewModel.threadMessageShown)
+        XCTAssertNil(chatClient.mockAPIClient.request_endpoint)
+
+        viewModel.synchronizeChannel()
+        XCTAssertFalse(viewModel.channelLoadingFailed)
+        controller.synchronize_completion?(nil)
+        controller.simulate(messages: [parent], changes: [])
+        controller.simulate(channel: channel, change: .create(channel), typingUsers: nil)
+
+        XCTAssertEqual(controller.synchronize_callCount, 2)
+        XCTAssertEqual(viewModel.threadMessage?.id, parent.id)
+        XCTAssertTrue(viewModel.threadMessageShown)
+    }
+
+    func test_initialReply_whenAutomaticChannelSyncIsDisabled_usesCachedParent() {
+        streamChat?.utils.shouldSyncChannelControllerOnAppear = { _ in false }
+        let parent = ChatMessage.mock()
+        let controller = makeChannelController(messages: [parent])
+        let reply = ChatMessage.mock(parentMessageId: parent.id)
+        let viewModel = ChatChannelViewModel(channelController: controller, scrollToMessage: reply)
+        viewModel.onViewAppear()
+
+        XCTAssertEqual(controller.synchronize_callCount, 0)
+        XCTAssertTrue(viewModel.threadMessageShown)
+        XCTAssertEqual(viewModel.threadMessage?.id, parent.id)
+        XCTAssertNil(chatClient.mockAPIClient.request_endpoint)
+    }
+
+    func test_initialMessage_scrollsOnlyOnceWhenMessageListAppears() {
+        let message = ChatMessage.mock()
+        let controller = makeChannelController()
+        let viewModel = ChatChannelViewModel(channelController: controller, scrollToMessage: message)
+        viewModel.onViewAppear()
+        controller.synchronize_completion?(nil)
+        XCTAssertNil(viewModel.scrolledId)
+
+        viewModel.onMessageListAppear()
+        XCTAssertEqual(viewModel.scrolledId, message.messageId)
+        viewModel.scrolledId = nil
+        viewModel.onMessageListAppear()
+        XCTAssertNil(viewModel.scrolledId)
+    }
+
+    func test_initialReply_waitsForFirstPageBeforeJumpingInThread() {
+        defer { chatClient.mockAPIClient.cleanUp() }
+        let parent = ChatMessage.mock()
+        let reply = ChatMessage.mock(parentMessageId: parent.id)
+        streamChat?.utils.messageCachingUtils.jumpToReplyId = reply.messageId
+        let (controller, viewModel) = makeThreadViewModel(parent: parent)
+        viewModel.onViewAppear()
+        viewModel.onMessageListAppear()
+        XCTAssertNil(viewModel.scrolledId)
+        XCTAssertEqual(controller.synchronize_callCount, 0)
+
+        waitUntil(viewModel.$scrolledId, description: "Jumped to the selected reply", matching: { $0 == reply.messageId }) {
+            chatClient.mockAPIClient.test_simulateResponse(.success(GetRepliesResponse(messages: [])))
+        }
+        XCTAssertNil(streamChat?.utils.messageCachingUtils.jumpToReplyId)
+    }
+
+    func test_initialReply_whenPassedViaScrollToMessageInThread_jumpsToReply() {
+        defer { chatClient.mockAPIClient.cleanUp() }
+        let parent = ChatMessage.mock()
+        let reply = ChatMessage.mock(parentMessageId: parent.id)
+        let (_, viewModel) = makeThreadViewModel(parent: parent, scrollToMessage: reply)
+        viewModel.onViewAppear()
+        viewModel.onMessageListAppear()
+        XCTAssertNil(viewModel.scrolledId)
+
+        waitUntil(
+            viewModel.$scrolledId,
+            description: "Jumped to the reply passed via scrollToMessage",
+            matching: { $0 == reply.messageId }
+        ) {
+            chatClient.mockAPIClient.test_simulateResponse(.success(GetRepliesResponse(messages: [])))
+        }
+    }
+
+    func test_selectedMessageThread_whenParentIsUncached_fetchesParentBeforeOpening() {
+        let (client, cid, viewModel) = makeSyncedRealChannel()
+        defer { client.mockAPIClient.cleanUp() }
+        let parentId = MessageId.unique
+        let replyId = MessageId.unique
+
+        let parentRequested = expectation(description: "Requested uncached parent")
+        client.mockAPIClient.request_expectation = parentRequested
+        NotificationCenter.default.post(
+            name: MessageRepliesConstants.threadMessageNavigationNotification,
+            object: nil,
+            userInfo: [
+                MessageRepliesConstants.threadMessageParentId: parentId,
+                MessageRepliesConstants.threadMessageReplyId: replyId
+            ]
+        )
+        wait(for: [parentRequested], timeout: defaultTimeout)
+        XCTAssertFalse(viewModel.threadMessageShown)
+
+        waitUntil(viewModel.$threadMessageShown, description: "Opened thread after parent fetch", matching: { $0 }) {
+            client.mockAPIClient.test_simulateResponse(
+                .success(GetMessageResponse.dummy(message: .dummy(messageId: parentId, cid: cid)))
+            )
+        }
+        XCTAssertEqual(viewModel.threadMessage?.id, parentId)
+        XCTAssertEqual(streamChat?.utils.messageCachingUtils.jumpToReplyId, replyId)
+    }
+
+    func test_jumpToMessage_whenCachedReplyParentIsUncached_fetchesParentBeforeOpening() {
+        let (client, cid, viewModel) = makeSyncedRealChannel()
+        defer { client.mockAPIClient.cleanUp() }
+        let parentId = MessageId.unique
+        let replyId = MessageId.unique
+
+        let savedReply = expectation(description: "Reply cached without its parent")
+        client.databaseContainer.write({ session in
+            _ = try session.saveMessage(
+                payload: .dummy(messageId: replyId, parentId: parentId, cid: cid),
+                syncOwnReactions: false,
+                cache: nil
+            )
+        }, completion: { _ in savedReply.fulfill() })
+        wait(for: [savedReply], timeout: defaultTimeout)
+
+        let parentRequested = expectation(description: "Requested uncached parent for jumped reply")
+        client.mockAPIClient.request_expectation = parentRequested
+        XCTAssertFalse(viewModel.jumpToMessage(messageId: replyId))
+        wait(for: [parentRequested], timeout: defaultTimeout)
+        XCTAssertFalse(viewModel.threadMessageShown)
+
+        waitUntil(viewModel.$threadMessageShown, description: "Opened thread after parent fetch", matching: { $0 }) {
+            client.mockAPIClient.test_simulateResponse(
+                .success(GetMessageResponse.dummy(message: .dummy(messageId: parentId, cid: cid)))
+            )
+        }
+        XCTAssertEqual(viewModel.threadMessage?.id, parentId)
+        XCTAssertEqual(streamChat?.utils.messageCachingUtils.jumpToReplyId, replyId)
+    }
+
+    func test_openThread_whenViewDisappearsBeforeParentFetchCompletes_doesNotOpenThread() {
+        let (client, cid, viewModel) = makeSyncedRealChannel()
+        defer { client.mockAPIClient.cleanUp() }
+        let parentId = MessageId.unique
+
+        let parentRequested = expectation(description: "Requested uncached parent")
+        client.mockAPIClient.request_expectation = parentRequested
+        NotificationCenter.default.post(
+            name: MessageRepliesConstants.threadMessageNavigationNotification,
+            object: nil,
+            userInfo: [MessageRepliesConstants.threadMessageParentId: parentId]
+        )
+        wait(for: [parentRequested], timeout: defaultTimeout)
+
+        viewModel.onViewDissappear()
+        client.mockAPIClient.test_simulateResponse(
+            .success(GetMessageResponse.dummy(message: .dummy(messageId: parentId, cid: cid)))
+        )
+
+        let settled = expectation(description: "Parent response processed")
+        client.databaseContainer.write({ _ in }, completion: { _ in
+            DispatchQueue.main.async { settled.fulfill() }
+        })
+        wait(for: [settled], timeout: defaultTimeout)
+
+        XCTAssertEqual(client.channelController(for: cid).dataStore.message(id: parentId)?.id, parentId)
+        XCTAssertNil(viewModel.threadMessage)
+        XCTAssertFalse(viewModel.threadMessageShown)
+        XCTAssertFalse(viewModel.showAlertBanner)
+    }
+
+    func test_jumpToMessage_whenLoadPageAroundFails_allowsSubsequentJump() {
+        let controller = makeChannelController()
+        let viewModel = ChatChannelViewModel(channelController: controller)
+        let targetId = MessageId.unique
+
+        XCTAssertFalse(viewModel.jumpToMessage(messageId: targetId))
+        XCTAssertEqual(controller.loadPageAroundMessageIdCallCount, 1)
+        controller.loadPageAroundMessageId_completion?(URLError(.notConnectedToInternet))
+
+        XCTAssertFalse(viewModel.jumpToMessage(messageId: targetId))
+        XCTAssertEqual(controller.loadPageAroundMessageIdCallCount, 2)
+    }
     
     func test_chatChannelVM_jumpToInitialMessage() {
         // Given
@@ -996,7 +1264,8 @@ import XCTest
         // Given
         let message1 = ChatMessage.mock()
         let message2 = ChatMessage.mock()
-        let channelController = makeChannelController(messages: [message1, message2])
+        let message3 = ChatMessage.mock()
+        let channelController = makeChannelController(messages: [message1, message2, message3])
         let viewModel = ChatChannelViewModel(channelController: channelController)
 
         // When
@@ -1004,6 +1273,66 @@ import XCTest
 
         // Then
         XCTAssertEqual(viewModel.scrolledId, message2.messageId)
+
+        // When jumping again while scrolledId is still set
+        XCTAssertTrue(viewModel.jumpToMessage(messageId: message3.messageId))
+
+        // Then
+        XCTAssertEqual(viewModel.scrolledId, message3.messageId)
+    }
+
+    func test_chatChannelVM_jumpToUnknownMessage_loadsAroundLastReadAndScrollsToFirstUnread() {
+        // Given
+        let newest = ChatMessage.mock()
+        let firstUnread = ChatMessage.mock()
+        let lastRead = ChatMessage.mock()
+        let controller = makeUnreadChannelController(newest: newest, lastRead: lastRead)
+        let viewModel = ChatChannelViewModel(channelController: controller)
+
+        // When
+        let shouldJump = viewModel.jumpToMessage(messageId: .unknownMessageId)
+        controller.mockFirstUnreadMessageId = firstUnread.id
+        let updatedMessages = [newest, firstUnread, lastRead]
+        controller.messages_mock = updatedMessages
+
+        // Then
+        XCTAssertFalse(shouldJump)
+        XCTAssertEqual(controller.loadPageAroundMessageId_messageId, lastRead.id)
+        waitUntil(
+            viewModel.$scrolledId,
+            description: "Scrolls to first unread after loading page",
+            matching: { $0 == firstUnread.id }
+        ) {
+            viewModel.dataSource(
+                channelDataSource: ChatChannelDataSource(controller: controller),
+                didUpdateMessages: updatedMessages,
+                changes: []
+            )
+            controller.loadPageAroundMessageId_completion?(nil)
+        }
+        XCTAssertEqual(viewModel.firstUnreadMessageId, firstUnread.id)
+    }
+
+    func test_chatChannelVM_jumpToUnknownMessage_whenLoadFails_resetsPendingUnreadScroll() {
+        // Given
+        let newest = ChatMessage.mock()
+        let firstUnread = ChatMessage.mock()
+        let lastRead = ChatMessage.mock()
+        let controller = makeUnreadChannelController(newest: newest, lastRead: lastRead)
+        let viewModel = ChatChannelViewModel(channelController: controller)
+
+        // When
+        _ = viewModel.jumpToMessage(messageId: .unknownMessageId)
+        controller.loadPageAroundMessageId_completion?(URLError(.notConnectedToInternet))
+        controller.mockFirstUnreadMessageId = firstUnread.id
+        viewModel.dataSource(
+            channelDataSource: ChatChannelDataSource(controller: controller),
+            didUpdateMessages: [newest, firstUnread, lastRead],
+            changes: []
+        )
+
+        // Then
+        XCTAssertEqual(viewModel.scrolledId, newest.messageId)
     }
 
     func test_chatChannelVM_selectedMessageThread_opensThread() {
@@ -1971,6 +2300,280 @@ import XCTest
         XCTAssertFalse(showsAllInfo(oldest, in: viewModel))
     }
 
+    func test_skipsInitialThreadNavigation_scrollsToShowInChannelReplyWithoutOpeningThread() {
+        // Given
+        let cid = ChannelId.unique
+        let parentId = MessageId.unique
+        let newest = ChatMessage.mock(id: .unique, cid: cid, text: "Newest")
+        let reply = ChatMessage.mock(id: .unique, cid: cid, text: "Sent in channel", parentMessageId: parentId)
+        let controller = makeChannelController(messages: [newest, reply])
+        controller.channel_mock = .mock(cid: cid)
+        let viewModel = ChatChannelViewModel(
+            channelController: controller,
+            scrollToMessage: reply,
+            skipsInitialThreadNavigation: true
+        )
+
+        // When
+        viewModel.onViewAppear()
+        controller.synchronize_completion?(nil)
+        viewModel.onMessageListAppear()
+
+        // Then
+        XCTAssertFalse(viewModel.threadMessageShown)
+        XCTAssertNil(viewModel.threadMessage)
+        XCTAssertEqual(viewModel.scrolledId, reply.messageId)
+        waitUntil(
+            viewModel.$highlightedMessageId,
+            description: "Highlighted show-in-channel reply",
+            matching: { $0 == reply.messageId }
+        )
+    }
+
+    func test_skipsInitialThreadNavigation_whenReplyNotInFirstPage_loadsPageAroundReplyWithoutOpeningThread() {
+        // Given
+        let cid = ChannelId.unique
+        let parentId = MessageId.unique
+        let newest = ChatMessage.mock(id: .unique, cid: cid, text: "Newest")
+        let reply = ChatMessage.mock(id: .unique, cid: cid, text: "Older sent in channel", parentMessageId: parentId)
+        let controller = makeChannelController(messages: [newest])
+        controller.channel_mock = .mock(cid: cid)
+        let viewModel = ChatChannelViewModel(
+            channelController: controller,
+            scrollToMessage: reply,
+            skipsInitialThreadNavigation: true
+        )
+
+        // When
+        viewModel.onViewAppear()
+        controller.synchronize_completion?(nil)
+        viewModel.onMessageListAppear()
+
+        // Then
+        XCTAssertFalse(viewModel.threadMessageShown)
+        XCTAssertNil(viewModel.threadMessage)
+        XCTAssertEqual(controller.loadPageAroundMessageId_messageId, reply.id)
+    }
+
+    func test_openSentInChannel_inStandaloneThread_resolvesMatchingReplyWithChannelOnly() {
+        // Given
+        let cid = ChannelId.unique
+        let parent = ChatMessage.mock(id: .unique, cid: cid, text: "Parent")
+        let reply = ChatMessage.mock(id: .unique, cid: cid, text: "Sent in channel", parentMessageId: parent.id)
+        let channelController = ChatChannelTestHelpers.makeChannelController(
+            chatClient: chatClient,
+            chatChannel: .mock(cid: cid),
+            messages: [parent]
+        )
+        let messageController = ChatMessageController_Mock(
+            client: chatClient,
+            cid: cid,
+            messageId: parent.id,
+            replyPaginationHandler: chatClient.makeMessagesPaginationStateHandler()
+        )
+        let viewModel = ChatChannelViewModel(
+            channelController: channelController,
+            messageController: messageController
+        )
+        viewModel.onViewAppear()
+        messageController.simulate(replies: [reply], changes: [])
+
+        let notification = Notification(
+            name: MessageRepliesConstants.channelMessageNavigationNotification,
+            userInfo: [
+                MessageRepliesConstants.channelMessageMessageId: reply.id,
+                MessageRepliesConstants.channelMessageCid: cid
+            ]
+        )
+
+        // When
+        viewModel.openSentInChannel(from: notification)
+
+        // Then
+        XCTAssertTrue(viewModel.sentInChannelShown)
+        XCTAssertEqual(viewModel.sentInChannelSelection?.channel.cid, cid)
+        XCTAssertEqual(viewModel.sentInChannelSelection?.message?.id, reply.id)
+        XCTAssertEqual(viewModel.sentInChannelSelection?.threadReplyNavigation, ThreadReplyNavigation.channelOnly)
+
+        // Clearing active state drops the stored selection.
+        viewModel.sentInChannelShown = false
+        XCTAssertNil(viewModel.sentInChannelSelection)
+    }
+
+    func test_openSentInChannel_ignoresUnrelatedChannelInactiveThreadAndNonThread() {
+        // Given
+        let cid = ChannelId.unique
+        let otherCid = ChannelId.unique
+        let parent = ChatMessage.mock(id: .unique, cid: cid, text: "Parent")
+        let reply = ChatMessage.mock(id: .unique, cid: cid, text: "Sent in channel", parentMessageId: parent.id)
+        let otherReply = ChatMessage.mock(id: .unique, cid: otherCid, text: "Other channel", parentMessageId: .unique)
+        let channelController = ChatChannelTestHelpers.makeChannelController(
+            chatClient: chatClient,
+            chatChannel: .mock(cid: cid),
+            messages: [parent, reply]
+        )
+        let messageController = ChatMessageController_Mock(
+            client: chatClient,
+            cid: cid,
+            messageId: parent.id,
+            replyPaginationHandler: chatClient.makeMessagesPaginationStateHandler()
+        )
+
+        // Non-thread channel view model ignores openSentInChannel.
+        let channelViewModel = ChatChannelViewModel(channelController: channelController)
+        channelViewModel.onViewAppear()
+        channelViewModel.openSentInChannel(
+            from: Notification(
+                name: MessageRepliesConstants.channelMessageNavigationNotification,
+                userInfo: [
+                    MessageRepliesConstants.channelMessageMessageId: reply.id,
+                    MessageRepliesConstants.channelMessageCid: cid
+                ]
+            )
+        )
+        XCTAssertFalse(channelViewModel.sentInChannelShown)
+        XCTAssertNil(channelViewModel.sentInChannelSelection)
+
+        // Thread ignores messages from a different channel.
+        let threadViewModel = ChatChannelViewModel(
+            channelController: channelController,
+            messageController: messageController
+        )
+        threadViewModel.onViewAppear()
+        messageController.simulate(replies: [otherReply, reply], changes: [])
+        threadViewModel.openSentInChannel(
+            from: Notification(
+                name: MessageRepliesConstants.channelMessageNavigationNotification,
+                userInfo: [
+                    MessageRepliesConstants.channelMessageMessageId: otherReply.id,
+                    MessageRepliesConstants.channelMessageCid: otherCid
+                ]
+            )
+        )
+        XCTAssertFalse(threadViewModel.sentInChannelShown)
+        XCTAssertNil(threadViewModel.sentInChannelSelection)
+
+        // Inactive thread ignores notifications when covered by another view.
+        threadViewModel.onViewDissappear()
+        threadViewModel.openSentInChannel(
+            from: Notification(
+                name: MessageRepliesConstants.channelMessageNavigationNotification,
+                userInfo: [
+                    MessageRepliesConstants.channelMessageMessageId: reply.id,
+                    MessageRepliesConstants.channelMessageCid: cid
+                ]
+            )
+        )
+        XCTAssertFalse(threadViewModel.sentInChannelShown)
+        XCTAssertNil(threadViewModel.sentInChannelSelection)
+    }
+
+    func test_selectedMessageInChannel_whenInactive_defersJumpUntilViewAppears() {
+        let cid = ChannelId.unique
+        let latest = ChatMessage.mock(id: .unique, cid: cid, text: "Latest")
+        let target = ChatMessage.mock(id: .unique, cid: cid, text: "Sent in channel", parentMessageId: .unique)
+        let channelController = ChatChannelTestHelpers.makeChannelController(
+            chatClient: chatClient,
+            chatChannel: .mock(cid: cid),
+            messages: [latest, target]
+        )
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+        viewModel.onViewAppear()
+        viewModel.threadMessageShown = true
+        viewModel.onViewDissappear()
+
+        NotificationCenter.default.post(
+            name: MessageRepliesConstants.channelMessageNavigationNotification,
+            object: nil,
+            userInfo: [
+                MessageRepliesConstants.channelMessageMessageId: target.id,
+                MessageRepliesConstants.channelMessageCid: cid
+            ]
+        )
+
+        XCTAssertFalse(viewModel.threadMessageShown)
+        XCTAssertNil(viewModel.scrolledId)
+
+        viewModel.onViewAppear()
+        let jumped = XCTestExpectation(description: "Deferred channel jump runs after appear")
+        DispatchQueue.main.async {
+            jumped.fulfill()
+        }
+        wait(for: [jumped], timeout: 1.0)
+
+        XCTAssertEqual(viewModel.scrolledId, target.id)
+    }
+
+    func test_selectedMessageInChannel_ignoresNotificationForOtherChannel() {
+        let cid = ChannelId.unique
+        let otherCid = ChannelId.unique
+        let latest = ChatMessage.mock(id: .unique, cid: cid, text: "Latest")
+        let otherMessageId = MessageId.unique
+        let channelController = ChatChannelTestHelpers.makeChannelController(
+            chatClient: chatClient,
+            chatChannel: .mock(cid: cid),
+            messages: [latest]
+        )
+
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+        viewModel.onViewAppear()
+        viewModel.threadMessageShown = true
+
+        NotificationCenter.default.post(
+            name: MessageRepliesConstants.channelMessageNavigationNotification,
+            object: nil,
+            userInfo: [
+                MessageRepliesConstants.channelMessageMessageId: otherMessageId,
+                MessageRepliesConstants.channelMessageCid: otherCid
+            ]
+        )
+
+        XCTAssertTrue(viewModel.threadMessageShown)
+        XCTAssertNil(viewModel.scrolledId)
+    }
+
+    func test_onMessageListAppear_clearsStaleNewestScrolledId() {
+        let cid = ChannelId.unique
+        let newest = ChatMessage.mock(id: .unique, cid: cid, text: "Newest")
+        let older = ChatMessage.mock(id: .unique, cid: cid, text: "Older")
+        let channelController = makeChannelController(messages: [newest, older])
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+
+        viewModel.dataSource(
+            channelDataSource: ChatChannelDataSource(controller: channelController),
+            didUpdateMessages: [newest, older],
+            changes: []
+        )
+        XCTAssertEqual(viewModel.scrolledId, newest.messageId)
+
+        viewModel.onMessageListAppear()
+
+        XCTAssertNil(viewModel.scrolledId)
+    }
+
+    func test_scrollToLastMessage_whenScrolledIdAlreadyMatchesNewest_resetsAndReassigns() {
+        let cid = ChannelId.unique
+        let newest = ChatMessage.mock(id: .unique, cid: cid, text: "Newest")
+        let older = ChatMessage.mock(id: .unique, cid: cid, text: "Older")
+        let channelController = makeChannelController(messages: [newest, older])
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+        viewModel.scrolledId = newest.messageId
+        viewModel.showScrollToLatestButton = true
+
+        viewModel.scrollToLastMessage()
+
+        XCTAssertNil(viewModel.scrolledId)
+        XCTAssertFalse(viewModel.showScrollToLatestButton)
+
+        let reassigned = expectation(description: "scrolledId reassigned on next run-loop turn")
+        DispatchQueue.main.async {
+            reassigned.fulfill()
+        }
+        wait(for: [reassigned], timeout: defaultTimeout)
+
+        XCTAssertEqual(viewModel.scrolledId, newest.messageId)
+    }
+
     // MARK: - private
 
     private func makeChannelController(
@@ -1980,6 +2583,72 @@ import XCTest
             chatClient: chatClient,
             messages: messages
         )
+    }
+
+    private func waitUntil<Value>(
+        _ publisher: Published<Value>.Publisher,
+        description: String,
+        matching predicate: @escaping (Value) -> Bool,
+        performing action: () -> Void = {}
+    ) {
+        let matched = expectation(description: description)
+        let subscription = publisher.first(where: predicate).sink { _ in matched.fulfill() }
+        action()
+        wait(for: [matched], timeout: defaultTimeout)
+        subscription.cancel()
+    }
+
+    private func makeSyncedRealChannel() -> (
+        client: ChatClient_Mock,
+        cid: ChannelId,
+        viewModel: ChatChannelViewModel
+    ) {
+        let client = ChatClient.mock(isLocalStorageEnabled: false)
+        client.currentUserId_mock = .unique
+        let cid = ChannelId.unique
+        let viewModel = ChatChannelViewModel(channelController: client.channelController(for: cid))
+        viewModel.onViewAppear()
+        waitUntil(viewModel.$channel, description: "Channel synced", matching: { $0 != nil }) {
+            client.mockAPIClient.test_simulateResponse(.success(ChannelPayload.dummy(channel: .dummy(cid: cid))))
+        }
+        return (client, cid, viewModel)
+    }
+
+    private func makeThreadViewModel(
+        parent: ChatMessage,
+        scrollToMessage: ChatMessage? = nil
+    ) -> (channelController: ChatChannelController_Mock, viewModel: ChatChannelViewModel) {
+        let controller = makeChannelController()
+        let messageController = ChatMessageControllerSUI_Mock.mock(
+            chatClient: chatClient,
+            cid: controller.cid,
+            messageId: parent.id
+        )
+        messageController.message_mock = parent
+        let viewModel = ChatChannelViewModel(
+            channelController: controller,
+            messageController: messageController,
+            scrollToMessage: scrollToMessage
+        )
+        return (controller, viewModel)
+    }
+
+    private func makeUnreadChannelController(
+        newest: ChatMessage,
+        lastRead: ChatMessage
+    ) -> UnreadChannelController_Mock {
+        let controller = UnreadChannelController_Mock(
+            channelQuery: .init(cid: .unique),
+            channelListQuery: nil,
+            client: chatClient
+        )
+        controller.messages_mock = [newest]
+        controller.channel_mock = .mock(
+            cid: .unique,
+            unreadCount: ChannelUnreadCount(messages: 30, mentions: 0)
+        )
+        controller.mockLastReadMessageId = lastRead.id
+        return controller
     }
 
     private func assertGroupIsBroken(
@@ -2050,5 +2719,17 @@ private class CancelRecordingThrottler: Throttler {
     override func cancel() {
         cancelCallCount += 1
         super.cancel()
+    }
+}
+
+private class UnreadChannelController_Mock: ChatChannelController_Mock, @unchecked Sendable {
+    var mockLastReadMessageId: MessageId?
+
+    override var firstUnreadMessageId: MessageId? {
+        mockFirstUnreadMessageId
+    }
+
+    override var lastReadMessageId: MessageId? {
+        mockLastReadMessageId ?? super.lastReadMessageId
     }
 }

@@ -20,11 +20,15 @@ import SwiftUI
         if let currentChannelController, channelId == currentChannelController.cid {
             return currentChannelController
         }
-        var channelQuery = ChannelQuery(cid: channelId)
-        channelQuery.includeScheduledMessages = true
-        let controller = chatClient.channelController(for: channelQuery)
+        let controller = makeStandaloneChannelController(for: channelId)
         currentChannelController = controller
         return controller
+    }
+
+    func makeStandaloneChannelController(for channelId: ChannelId) -> ChatChannelController {
+        var channelQuery = ChannelQuery(cid: channelId)
+        channelQuery.includeScheduledMessages = true
+        return chatClient.channelController(for: channelQuery)
     }
     
     /// Creates a message controller with the provided channel and message id.

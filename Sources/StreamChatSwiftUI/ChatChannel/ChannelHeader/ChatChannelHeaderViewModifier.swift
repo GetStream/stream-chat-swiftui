@@ -28,6 +28,7 @@ public struct DefaultChatChannelHeader<Factory: ViewFactory>: ToolbarContent {
     public var channel: ChatChannel
     public var shouldShowTypingIndicator: Bool
     @Binding public var isActive: Bool
+    private var embedsNavigationLink: Bool
 
     public init(
         factory: Factory = DefaultViewFactory.shared,
@@ -35,10 +36,27 @@ public struct DefaultChatChannelHeader<Factory: ViewFactory>: ToolbarContent {
         shouldShowTypingIndicator: Bool,
         isActive: Binding<Bool>
     ) {
+        self.init(
+            factory: factory,
+            channel: channel,
+            shouldShowTypingIndicator: shouldShowTypingIndicator,
+            isActive: isActive,
+            embedsNavigationLink: true
+        )
+    }
+
+    init(
+        factory: Factory = DefaultViewFactory.shared,
+        channel: ChatChannel,
+        shouldShowTypingIndicator: Bool,
+        isActive: Binding<Bool>,
+        embedsNavigationLink: Bool
+    ) {
         self.factory = factory
         self.channel = channel
         self.shouldShowTypingIndicator = shouldShowTypingIndicator
         _isActive = isActive
+        self.embedsNavigationLink = embedsNavigationLink
     }
 
     public var body: some ToolbarContent {
@@ -67,12 +85,16 @@ public struct DefaultChatChannelHeader<Factory: ViewFactory>: ToolbarContent {
             }
             .accessibilityLabel(Text(L10n.Channel.Header.Info.title))
             .background(
-                NavigationLink(isActive: $isActive) {
-                    LazyView(ChatChannelInfoView(factory: factory, channel: channel, shownFromMessageList: true))
-                } label: {
-                    EmptyView()
+                Group {
+                    if embedsNavigationLink {
+                        NavigationLink(isActive: $isActive) {
+                            LazyView(ChatChannelInfoView(factory: factory, channel: channel, shownFromMessageList: true))
+                        } label: {
+                            EmptyView()
+                        }
+                        .accessibilityHidden(true)
+                    }
                 }
-                .accessibilityHidden(true)
             )
             .accessibilityIdentifier("ChannelAvatar")
         }
@@ -98,6 +120,38 @@ public struct DefaultChannelHeaderModifier<Factory: ViewFactory>: ChatChannelHea
     }
 
     public func body(content: Content) -> some View {
+        headerContent(for: content)
+            .background(
+                // Keep the link in the channel view hierarchy rather than inside ToolbarItem so
+                // programmatic dismissal from nested views does not tear down a detached toolbar graph.
+                NavigationLink(isActive: $isActive) {
+                    LazyView(ChatChannelInfoView(factory: factory, channel: channel, shownFromMessageList: true))
+                } label: {
+                    EmptyView()
+                }
+                .opacity(0)
+                .accessibilityHidden(true)
+            )
+            .onReceive(
+                NotificationCenter.default.publisher(
+                    for: MessageRepliesConstants.channelMessageNavigationNotification
+                )
+            ) { notification in
+                guard isActive,
+                      let cid = notification.userInfo?[MessageRepliesConstants.channelMessageCid] as? ChannelId,
+                      cid == channel.cid else {
+                    return
+                }
+                // Dismiss on the next run-loop turn so nested links (e.g. PinnedMessagesView)
+                // clear their selection first and avoid tearing down a live AttributeGraph node.
+                DispatchQueue.main.async {
+                    isActive = false
+                }
+            }
+    }
+
+    @ViewBuilder
+    private func headerContent(for content: Content) -> some View {
         if #available(iOS 26, *) {
             content
                 .toolbarThemed {
@@ -105,7 +159,8 @@ public struct DefaultChannelHeaderModifier<Factory: ViewFactory>: ChatChannelHea
                         factory: factory,
                         channel: channel,
                         shouldShowTypingIndicator: shouldShowTypingIndicator,
-                        isActive: $isActive
+                        isActive: $isActive,
+                        embedsNavigationLink: false
                     )
                     #if compiler(>=6.2)
                     .sharedBackgroundVisibility(.hidden)
@@ -118,7 +173,8 @@ public struct DefaultChannelHeaderModifier<Factory: ViewFactory>: ChatChannelHea
                         factory: factory,
                         channel: channel,
                         shouldShowTypingIndicator: shouldShowTypingIndicator,
-                        isActive: $isActive
+                        isActive: $isActive,
+                        embedsNavigationLink: false
                     )
                 }
         }
