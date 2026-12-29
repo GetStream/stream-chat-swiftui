@@ -15,8 +15,7 @@ struct iMessagePocView: View {
 
     init() {
         _viewModel = StateObject(
-            wrappedValue:
-            iMessageChatChannelListViewModel(
+            wrappedValue: iMessageChatChannelListViewModel(
                 channelListController: nil,
                 selectedChannelId: nil
             )

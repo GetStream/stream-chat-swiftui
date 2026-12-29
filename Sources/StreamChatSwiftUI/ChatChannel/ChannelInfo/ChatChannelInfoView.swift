@@ -282,9 +282,9 @@ struct ChatChannelInfoViewHeaderViewModifier: ViewModifier {
             content
                 .toolbarThemed {
                     toolbar()
-                    #if compiler(>=6.2)
+                        #if compiler(>=6.2)
                         .sharedBackgroundVisibility(.hidden)
-                    #endif
+                        #endif
                 }
         } else {
             content

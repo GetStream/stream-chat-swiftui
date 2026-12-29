@@ -13,8 +13,7 @@ class MessageListPage {
     static var cells: XCUIElementQuery {
         app.descendants(matching: .any).matching(
             NSPredicate(
-                format:
-                "(elementType == %d or elementType == %d) and identifier LIKE 'MessageItemView'",
+                format: "(elementType == %d or elementType == %d) and identifier LIKE 'MessageItemView'",
                 XCUIElement.ElementType.button.rawValue,
                 XCUIElement.ElementType.other.rawValue
             )
@@ -97,8 +96,8 @@ class MessageListPage {
 
         static func threadReplyCountButton(in messageCell: XCUIElement) -> XCUIElement {
             app.buttons.matching(
-                NSPredicate(format:
-                    "(identifier LIKE 'UserAvatar' or identifier LIKE 'UserAvatarPlaceholder') and label CONTAINS 'Thread Repl'"
+                NSPredicate(
+                    format: "(identifier LIKE 'UserAvatar' or identifier LIKE 'UserAvatarPlaceholder') and label CONTAINS 'Thread Repl'"
                 )
             ).firstMatch
         }
@@ -181,7 +180,8 @@ class MessageListPage {
 
         private static func attachmentActionButton(in messageCell: XCUIElement, label: String) -> XCUIElement {
             messageCell.buttons.matching(NSPredicate(
-                format: "identifier LIKE 'GiphyAttachmentView' AND label LIKE '\(label)'")).firstMatch
+                format: "identifier LIKE 'GiphyAttachmentView' AND label LIKE '\(label)'"
+            )).firstMatch
         }
 
         static var deletedMessagePlaceholder: String {
