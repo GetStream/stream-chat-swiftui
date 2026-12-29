@@ -1311,10 +1311,14 @@ import SwiftUI
 
     /// Capabilities and editing change which pages the picker has, so the selected page may not be available anymore.
     private func selectAvailablePickerState() {
-        let isSelectedPageAvailable = switch pickerState {
-        case .camera, .files, .photos: canUploadFile
-        case .polls: canSendPoll
-        case .commands, .custom: true
+        let isSelectedPageAvailable: Bool
+        switch pickerState {
+        case .camera, .files, .photos:
+            isSelectedPageAvailable = canUploadFile
+        case .polls:
+            isSelectedPageAvailable = canSendPoll
+        case .commands, .custom:
+            isSelectedPageAvailable = true
         }
         guard !isSelectedPageAvailable else { return }
         if canUploadFile {
