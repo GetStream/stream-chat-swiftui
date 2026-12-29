@@ -137,6 +137,11 @@ import SwiftUI
     /// Creates a loading view for the channel.
     func makeChannelLoadingView(options: ChannelLoadingViewOptions) -> ChannelLoadingViewType
 
+    associatedtype ChannelErrorViewType: View
+    /// Creates the view shown when loading the channel failed.
+    /// - Parameter options: the options for creating the view, with the action of the retry button.
+    func makeChannelErrorView(options: ChannelErrorViewOptions) -> ChannelErrorViewType
+
     associatedtype ThreadHeaderViewModifier: MessageThreadHeaderViewModifier
     /// Creates the message thread header view modifier.
     /// - Parameter options: the options for creating the message thread header view modifier.

@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### 🎭 New Localizations
 - Add `message.actions.edit.window-expired` and `message.actions.delete.window-expired` keys [#1726](https://github.com/GetStream/stream-chat-swiftui/pull/1726)
 - Add `channel.item.accessibility.marked-as-unread`, `alert.actions.mark-as-unread` and `alert.actions.mark-as-read` keys [#1730](https://github.com/GetStream/stream-chat-swiftui/pull/1730)
+- Add `channel.error.title`, `channel.error.message` and `channel.error.retry` keys [#1737](https://github.com/GetStream/stream-chat-swiftui/pull/1737)
 
 # [5.19.0](https://github.com/GetStream/stream-chat-swiftui/releases/tag/5.19.0)
 _December 20, 2026_

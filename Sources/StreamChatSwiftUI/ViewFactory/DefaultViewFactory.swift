@@ -246,6 +246,17 @@ extension ViewFactory {
     public func makeChannelLoadingView(options: ChannelLoadingViewOptions) -> some View {
         LoadingView()
     }
+
+    public func makeChannelErrorView(options: ChannelErrorViewOptions) -> some View {
+        EmptyContentView(
+            image: InjectedValues[\.images].notificationError,
+            title: L10n.Channel.Error.title,
+            description: L10n.Channel.Error.message,
+            action: .init(title: L10n.Channel.Error.retry, action: options.onRetry),
+            descriptionMaxWidth: 200
+        )
+        .accessibilityIdentifier("ChannelErrorView")
+    }
     
     public func makeMessageThreadHeaderViewModifier(options: MessageThreadHeaderViewModifierOptions) -> some MessageThreadHeaderViewModifier {
         DefaultMessageThreadHeaderModifier()

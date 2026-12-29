@@ -1297,6 +1297,17 @@ import XCTest
         // Then
         XCTAssert(view is LoadingView)
     }
+
+    func test_viewFactory_makeChannelErrorView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeChannelErrorView(options: ChannelErrorViewOptions(onRetry: {}))
+
+        // Then
+        XCTAssert(view is ModifiedContent<EmptyContentView, AccessibilityAttachmentModifier>)
+    }
     
     func test_viewFactory_makePollView() {
         // Given
