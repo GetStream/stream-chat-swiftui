@@ -299,6 +299,7 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
         UnifiedSearchHighlightedText(
             text: previewText,
             query: query,
+            matchedTerms: messageResult.matchedTerms,
             font: fonts.subheadline,
             foreground: Color(colors.textSecondary),
             matchWeight: .semibold
@@ -341,6 +342,7 @@ private struct UnifiedSearchHighlightedText: View {
 
     let text: String
     let query: String
+    var matchedTerms: [String] = []
     let font: Font
     let foreground: Color
     var matchWeight: Font.Weight?
@@ -350,6 +352,7 @@ private struct UnifiedSearchHighlightedText: View {
             UnifiedSearchAttributedHighlightedText(
                 text: text,
                 query: query,
+                matchedTerms: matchedTerms,
                 font: font,
                 style: .init(
                     defaultForeground: foreground,
@@ -365,15 +368,17 @@ private struct UnifiedSearchHighlightedText: View {
 
     private var legacyText: Text {
         if let matchWeight {
-            return UnifiedSearchTextHighlighter.highlightedText(
-                of: text,
-                matching: query,
-                matchWeight: matchWeight
-            )
-            .font(font)
-            .foregroundColor(foreground)
+            let highlighted = matchedTerms.isEmpty
+                ? UnifiedSearchTextHighlighter.highlightedText(of: text, matching: query, matchWeight: matchWeight)
+                : UnifiedSearchTextHighlighter.highlightedText(of: text, matchingTerms: matchedTerms, matchWeight: matchWeight)
+            return highlighted
+                .font(font)
+                .foregroundColor(foreground)
         }
-        return UnifiedSearchTextHighlighter.segments(of: text, matching: query).reduce(Text("")) { result, segment in
+        let segments = matchedTerms.isEmpty
+            ? UnifiedSearchTextHighlighter.segments(of: text, matching: query)
+            : UnifiedSearchTextHighlighter.segments(of: text, matchingTerms: matchedTerms)
+        return segments.reduce(Text("")) { result, segment in
             result + Text(segment.text)
                 .foregroundColor(segment.isMatch ? Color(colors.textPrimary) : foreground)
         }
@@ -387,19 +392,26 @@ private struct UnifiedSearchAttributedHighlightedText: View {
 
     let text: String
     let query: String
+    var matchedTerms: [String] = []
     let font: Font
     let style: UnifiedSearchTextHighlighter.Style
 
     var body: some View {
-        Text(
-            UnifiedSearchTextHighlighter.attributedText(
+        let attributed = matchedTerms.isEmpty
+            ? UnifiedSearchTextHighlighter.attributedText(
                 of: text,
                 matching: query,
                 style: style,
                 highlight: highlightText
             )
-        )
-        .font(font)
+            : UnifiedSearchTextHighlighter.attributedText(
+                of: text,
+                matchingTerms: matchedTerms,
+                style: style,
+                highlight: highlightText
+            )
+        return Text(attributed)
+            .font(font)
     }
 }
 
@@ -528,9 +540,25 @@ public enum UnifiedSearchTextHighlighter {
         matchWeight: Font.Weight = .semibold,
         defaultWeight: Font.Weight = .regular
     ) -> Text {
-        segments(of: text, matching: query).reduce(Text("")) { result, segment in
-            result + Text(segment.text).fontWeight(segment.isMatch ? matchWeight : defaultWeight)
-        }
+        highlightedText(
+            from: segments(of: text, matching: query),
+            matchWeight: matchWeight,
+            defaultWeight: defaultWeight
+        )
+    }
+
+    /// Returns a `Text` view with matches for `terms` emphasized using `matchWeight`.
+    public static func highlightedText(
+        of text: String,
+        matchingTerms terms: [String],
+        matchWeight: Font.Weight = .semibold,
+        defaultWeight: Font.Weight = .regular
+    ) -> Text {
+        highlightedText(
+            from: segments(of: text, matchingTerms: terms),
+            matchWeight: matchWeight,
+            defaultWeight: defaultWeight
+        )
     }
 
     @available(iOS 15, *)
@@ -540,7 +568,60 @@ public enum UnifiedSearchTextHighlighter {
         style: Style,
         highlight: (@MainActor (Segment) -> AttributedString)? = nil
     ) -> AttributedString {
-        segments(of: text, matching: query).reduce(into: AttributedString()) { result, segment in
+        attributedText(
+            from: segments(of: text, matching: query),
+            style: style,
+            highlight: highlight
+        )
+    }
+
+    @available(iOS 15, *)
+    @MainActor static func attributedText(
+        of text: String,
+        matchingTerms terms: [String],
+        style: Style,
+        highlight: (@MainActor (Segment) -> AttributedString)? = nil
+    ) -> AttributedString {
+        attributedText(
+            from: segments(of: text, matchingTerms: terms),
+            style: style,
+            highlight: highlight
+        )
+    }
+
+    /// Splits `text` into segments that match `query` (or any of its words at a word boundary) and segments that do not.
+    public static func segments(of text: String, matching query: String) -> [Segment] {
+        let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let words = trimmedQuery.components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }
+        let candidateTerms = words.count > 1 ? [trimmedQuery] + words : words
+        return segments(of: text, candidateTerms: candidateTerms, matchWholeWord: false)
+    }
+
+    /// Splits `text` into segments that match any of the server-matched `terms` as whole words and segments that do not.
+    public static func segments(of text: String, matchingTerms terms: [String]) -> [Segment] {
+        let candidateTerms = terms
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        return segments(of: text, candidateTerms: candidateTerms, matchWholeWord: true)
+    }
+
+    private static func highlightedText(
+        from segments: [Segment],
+        matchWeight: Font.Weight,
+        defaultWeight: Font.Weight
+    ) -> Text {
+        segments.reduce(Text("")) { result, segment in
+            result + Text(segment.text).fontWeight(segment.isMatch ? matchWeight : defaultWeight)
+        }
+    }
+
+    @available(iOS 15, *)
+    @MainActor private static func attributedText(
+        from segments: [Segment],
+        style: Style,
+        highlight: (@MainActor (Segment) -> AttributedString)?
+    ) -> AttributedString {
+        segments.reduce(into: AttributedString()) { result, segment in
             if let highlight {
                 var piece = highlight(segment)
                 if piece.foregroundColor == nil {
@@ -563,19 +644,19 @@ public enum UnifiedSearchTextHighlighter {
         }
     }
 
-    /// Splits `text` into segments that match `query` (or any of its words at a word boundary) and segments that do not.
-    public static func segments(of text: String, matching query: String) -> [Segment] {
+    private static func segments(
+        of text: String,
+        candidateTerms: [String],
+        matchWholeWord: Bool
+    ) -> [Segment] {
         let text = text
             .components(separatedBy: .newlines)
             .filter { !$0.isEmpty }
             .joined(separator: " ")
         guard !text.isEmpty else { return [] }
-        let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedQuery.isEmpty else {
+        guard !candidateTerms.isEmpty else {
             return [Segment(text: text, isMatch: false)]
         }
-        let words = trimmedQuery.components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }
-        let candidateTerms = words.count > 1 ? [trimmedQuery] + words : words
         var seenTerms = Set<String>()
         let terms = candidateTerms.filter { term in
             let normalized = term.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
@@ -589,7 +670,7 @@ public enum UnifiedSearchTextHighlighter {
                 options: [.caseInsensitive, .diacriticInsensitive],
                 range: searchRange
             ), !match.isEmpty {
-                if isWordStart(match.lowerBound, in: text) {
+                if matchesBoundary(match, in: text, matchWholeWord: matchWholeWord) {
                     matches.append(match)
                     searchRange = match.upperBound..<text.endIndex
                 } else {
@@ -623,9 +704,54 @@ public enum UnifiedSearchTextHighlighter {
         return segments
     }
 
+    private static func matchesBoundary(
+        _ match: Range<String.Index>,
+        in text: String,
+        matchWholeWord: Bool
+    ) -> Bool {
+        guard matchWholeWord else {
+            return isWordStart(match.lowerBound, in: text)
+        }
+        let first = text[match.lowerBound]
+        if requiresWordBoundary(first), !isWordStart(match.lowerBound, in: text) {
+            return false
+        }
+        let last = text[text.index(before: match.upperBound)]
+        if requiresWordBoundary(last), !isWordEnd(match.upperBound, in: text) {
+            return false
+        }
+        return true
+    }
+
     private static func isWordStart(_ index: String.Index, in text: String) -> Bool {
         guard index > text.startIndex else { return true }
         let previous = text[text.index(before: index)]
         return !previous.isLetter && !previous.isNumber
+    }
+
+    private static func isWordEnd(_ index: String.Index, in text: String) -> Bool {
+        guard index < text.endIndex else { return true }
+        let next = text[index]
+        return !next.isLetter && !next.isNumber
+    }
+
+    private static func requiresWordBoundary(_ character: Character) -> Bool {
+        (character.isLetter || character.isNumber) && !isScriptWithoutWordSpaces(character)
+    }
+
+    private static func isScriptWithoutWordSpaces(_ character: Character) -> Bool {
+        character.unicodeScalars.contains { scalar in
+            switch scalar.value {
+            case 0x0e00...0x0e7f,
+                 0x3040...0x30ff,
+                 0x3400...0x4dbf,
+                 0x4e00...0x9fff,
+                 0xf900...0xfaff,
+                 0x20000...0x2fa1f:
+                true
+            default:
+                false
+            }
+        }
     }
 }
