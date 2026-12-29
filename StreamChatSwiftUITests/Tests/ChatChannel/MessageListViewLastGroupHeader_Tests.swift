@@ -39,7 +39,7 @@ import XCTest
         let mockChannel = ChatChannel.mock(
             cid: .unique,
             name: "Test channel",
-            ownCapabilities: [.createAttachment, .sendMessage, .uploadFile],
+            ownCapabilities: [.sendMessage, .uploadFile],
             memberCount: 3
         )
         let users = ["Martin", "Stefan", "Adolfo"]

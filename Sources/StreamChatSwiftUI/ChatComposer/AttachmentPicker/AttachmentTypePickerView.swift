@@ -12,24 +12,24 @@ public struct AttachmentTypePickerView: View {
 
     var selected: AttachmentPickerState
     var canSendPoll: Bool
-    var canCreateAttachment: Bool
+    var canUploadFile: Bool
     var onTap: (AttachmentPickerState) -> Void
 
     public init(
         selected: AttachmentPickerState,
         canSendPoll: Bool,
-        canCreateAttachment: Bool = true,
+        canUploadFile: Bool = true,
         onTap: @escaping (AttachmentPickerState) -> Void
     ) {
         self.selected = selected
         self.onTap = onTap
         self.canSendPoll = canSendPoll
-        self.canCreateAttachment = canCreateAttachment
+        self.canUploadFile = canUploadFile
     }
 
     public var body: some View {
         HStack(alignment: .center, spacing: tokens.spacingXxxs) {
-            if canCreateAttachment {
+            if canUploadFile {
                 AttachmentTypePickerButton(
                     icon: images.attachmentPhotoIcon,
                     pickerType: .photos,

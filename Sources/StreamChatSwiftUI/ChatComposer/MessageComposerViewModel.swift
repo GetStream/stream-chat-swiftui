@@ -105,9 +105,7 @@ import SwiftUI
     @Published public private(set) var overlayShown = false {
         didSet {
             if overlayShown == true {
-                if !canCreateAttachment && pickerState == .photos {
-                    pickerState = .commands
-                }
+                selectAvailablePickerState()
                 DispatchQueue.main.asyncAfter(deadline: .now()) {
                     withAnimation(.easeInOut(duration: 0.25)) {
                         resignFirstResponder()
@@ -217,17 +215,25 @@ import SwiftUI
         channelController.channel?.config.pollsEnabled == true
             && channelController.channel?.canSendPoll == true
             && messageController == nil
-            && !isEditingScheduledMessage
+            && !isEditingMessage
     }
 
-    /// A Boolean value indicating whether the current user can add attachments to messages in the channel.
-    public var canCreateAttachment: Bool {
-        channelController.channel?.canCreateAttachment ?? true
+    /// A Boolean value indicating whether the current user can upload files in the channel.
+    ///
+    /// Override it when the app uploads files to its own CDN. Custom attachments don't depend on it.
+    open var canUploadFile: Bool {
+        channelController.channel?.canUploadFile ?? true
     }
 
-    /// A scheduled message can't have a command, so the commands don't count while editing one.
-    var isAttachmentPickerAvailable: Bool {
-        canCreateAttachment || canSendPoll || (!isEditingScheduledMessage && !instantCommands.isEmpty)
+    /// A Boolean value indicating whether the attachment picker has anything to offer.
+    ///
+    /// Override it when the picker has a page for custom attachments.
+    open var isAttachmentPickerAvailable: Bool {
+        canUploadFile || canSendPoll || (!isEditingMessage && !instantCommands.isEmpty)
+    }
+
+    private var isEditingMessage: Bool {
+        editedMessage?.wrappedValue != nil || isEditingScheduledMessage
     }
 
     lazy var audioRecorder: AudioRecording = {
@@ -297,7 +303,7 @@ import SwiftUI
     }
     
     private var canAddAdditionalAttachments: Bool {
-        canCreateAttachment && totalAttachmentsCount < chatClient.config.maxAttachmentCountPerMessage
+        totalAttachmentsCount < chatClient.config.maxAttachmentCountPerMessage
     }
 
     public init(
@@ -741,9 +747,9 @@ import SwiftUI
     public var composerInputState: MessageComposerInputState {
         MessageComposerInputState(
             cooldownDuration: cooldownDuration,
-            isEditingMessage: editedMessage?.wrappedValue != nil || isEditingScheduledMessage,
+            isEditingMessage: isEditingMessage,
             isInstantCommandActive: composerCommand?.displayInfo?.isInstant == true,
-            isVoiceRecordingEnabled: utils.composerConfig.isVoiceRecordingEnabled && canCreateAttachment,
+            isVoiceRecordingEnabled: utils.composerConfig.isVoiceRecordingEnabled && canUploadFile,
             hasContent: hasSubmittableContent,
             canSendMessage: canSendMessage
         )
@@ -823,7 +829,7 @@ import SwiftUI
     }
 
     public func imagePasted(_ image: UIImage) {
-        guard canCreateAttachment else { return }
+        guard canUploadFile else { return }
         guard let imageURL = try? image.saveAsJpgToTemporaryUrl() else {
             log.error("Failed to write image to local temporary file")
             return
@@ -1299,7 +1305,23 @@ import SwiftUI
         return nil
     }
 
+    /// Capabilities and editing change which pages the picker has, so the selected page may not be available anymore.
+    private func selectAvailablePickerState() {
+        let isSelectedPageAvailable = switch pickerState {
+        case .camera, .files, .photos: canUploadFile
+        case .polls: canSendPoll
+        case .commands, .custom: true
+        }
+        guard !isSelectedPageAvailable else { return }
+        if canUploadFile {
+            pickerState = .photos
+        } else {
+            pickerState = canSendPoll ? .polls : .commands
+        }
+    }
+
     private func canAddAttachment(with url: URL) -> Bool {
+        guard canUploadFile else { return false }
         if !canAddAdditionalAttachments {
             return false
         }

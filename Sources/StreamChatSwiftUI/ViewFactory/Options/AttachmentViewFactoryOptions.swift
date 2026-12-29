@@ -436,8 +436,8 @@ public final class AttachmentPickerViewOptions: Sendable {
     public let messageController: ChatMessageController?
     /// Whether a poll can be sent.
     public let canSendPoll: Bool
-    /// Whether attachments can be added.
-    public let canCreateAttachment: Bool
+    /// Whether files can be uploaded.
+    public let canUploadFile: Bool
     /// The available instant commands.
     public let instantCommands: [CommandHandler]
     /// Callback when a command is selected.
@@ -463,7 +463,7 @@ public final class AttachmentPickerViewOptions: Sendable {
         channelController: ChatChannelController,
         messageController: ChatMessageController?,
         canSendPoll: Bool,
-        canCreateAttachment: Bool = true,
+        canUploadFile: Bool = true,
         instantCommands: [CommandHandler],
         onCommandSelected: @escaping @MainActor (ComposerCommand) -> Void
     ) {
@@ -486,7 +486,7 @@ public final class AttachmentPickerViewOptions: Sendable {
         self.channelController = channelController
         self.messageController = messageController
         self.canSendPoll = canSendPoll
-        self.canCreateAttachment = canCreateAttachment
+        self.canUploadFile = canUploadFile
         self.instantCommands = instantCommands
         self.onCommandSelected = onCommandSelected
     }
@@ -514,20 +514,20 @@ public final class AttachmentTypePickerViewOptions: Sendable {
     public let selected: AttachmentPickerState
     /// Whether sending polls is allowed.
     public let canSendPoll: Bool
-    /// Whether adding attachments is allowed.
-    public let canCreateAttachment: Bool
+    /// Whether uploading files is allowed.
+    public let canUploadFile: Bool
     /// Callback when the picker state changes.
     public let onPickerStateChange: @MainActor (AttachmentPickerState) -> Void
     
     public init(
         selected: AttachmentPickerState,
         canSendPoll: Bool,
-        canCreateAttachment: Bool = true,
+        canUploadFile: Bool = true,
         onPickerStateChange: @escaping @MainActor (AttachmentPickerState) -> Void
     ) {
         self.selected = selected
         self.canSendPoll = canSendPoll
-        self.canCreateAttachment = canCreateAttachment
+        self.canUploadFile = canUploadFile
         self.onPickerStateChange = onPickerStateChange
     }
 }

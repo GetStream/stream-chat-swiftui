@@ -50,7 +50,7 @@ public struct AttachmentPickerView<Factory: ViewFactory>: View {
     var channelController: ChatChannelController
     var messageController: ChatMessageController?
     var canSendPoll: Bool
-    var canCreateAttachment: Bool
+    var canUploadFile: Bool
     var instantCommands: [CommandHandler]
     var onCommandSelected: @MainActor (ComposerCommand) -> Void
     
@@ -74,7 +74,7 @@ public struct AttachmentPickerView<Factory: ViewFactory>: View {
         channelController: ChatChannelController,
         messageController: ChatMessageController?,
         canSendPoll: Bool,
-        canCreateAttachment: Bool = true,
+        canUploadFile: Bool = true,
         instantCommands: [CommandHandler],
         onCommandSelected: @escaping @MainActor (ComposerCommand) -> Void
     ) {
@@ -97,7 +97,7 @@ public struct AttachmentPickerView<Factory: ViewFactory>: View {
         self.channelController = channelController
         self.messageController = messageController
         self.canSendPoll = canSendPoll
-        self.canCreateAttachment = canCreateAttachment
+        self.canUploadFile = canUploadFile
         self.instantCommands = instantCommands
         self.onCommandSelected = onCommandSelected
     }
@@ -108,7 +108,7 @@ public struct AttachmentPickerView<Factory: ViewFactory>: View {
                 options: AttachmentTypePickerViewOptions(
                     selected: selectedPickerState,
                     canSendPoll: canSendPoll,
-                    canCreateAttachment: canCreateAttachment,
+                    canUploadFile: canUploadFile,
                     onPickerStateChange: onPickerStateChange
                 )
             )
@@ -165,7 +165,7 @@ public struct AttachmentPickerView<Factory: ViewFactory>: View {
         .frame(height: height)
         .background(Color(colors.backgroundCoreElevation1))
         .onChange(of: isDisplayed) { newValue in
-            if newValue && canCreateAttachment {
+            if newValue && canUploadFile {
                 askForAssetsAccessPermissions()
             }
         }
