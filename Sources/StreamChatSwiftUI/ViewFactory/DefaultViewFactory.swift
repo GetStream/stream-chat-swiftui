@@ -183,7 +183,8 @@ extension ViewFactory {
                     channelController: controller,
                     messageController: messageController,
                     scrollToMessage: selectionInfo.message,
-                    isInSplitView: options.isInSplitView
+                    isInSplitView: options.isInSplitView,
+                    opensSentInChannel: true
                 )
             }
             return ChatChannelView(
@@ -209,7 +210,8 @@ extension ViewFactory {
                 viewFactory: self,
                 channelController: channelController,
                 messageController: messageController,
-                scrollToMessage: message
+                scrollToMessage: message,
+                opensSentInChannel: options.opensSentInChannel
             )
         }
     }
@@ -1039,7 +1041,9 @@ extension ViewFactory {
 
     public func makeThreadDestination(options: ThreadDestinationOptions) -> @MainActor (ChatThread) -> ChatChannelView<Self> {
         { [unowned self] thread in
-            makeMessageThreadDestination(options: MessageThreadDestinationOptions())(thread.channel, thread.parentMessage)
+            makeMessageThreadDestination(
+                options: MessageThreadDestinationOptions(opensSentInChannel: true)
+            )(thread.channel, thread.parentMessage)
         }
     }
 

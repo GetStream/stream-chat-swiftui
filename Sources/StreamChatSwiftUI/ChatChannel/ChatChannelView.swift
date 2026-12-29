@@ -15,7 +15,6 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
     @StateObject private var viewModel: ChatChannelViewModel
 
     @Environment(\.presentationMode) var presentationMode
-    @Environment(\.isPresentedFromChannel) private var isPresentedFromChannel
 
     @State private var messageDisplayInfo: MessageDisplayInfo?
     @State private var keyboardShown = false
@@ -26,6 +25,7 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
     private var factory: Factory
     let isInSplitView: Bool
     let isMessageThread: Bool
+    let opensSentInChannel: Bool
 
     public init(
         viewFactory: Factory = DefaultViewFactory.shared,
@@ -44,7 +44,8 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
             scrollToMessage: scrollToMessage,
             composerPlacement: composerPlacement,
             isInSplitView: isInSplitView,
-            skipsThreadNavigation: false
+            skipsThreadNavigation: false,
+            opensSentInChannel: false
         )
     }
 
@@ -56,7 +57,8 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
         scrollToMessage: ChatMessage? = nil,
         composerPlacement: ComposerPlacement = .floating,
         isInSplitView: Bool = false,
-        skipsThreadNavigation: Bool
+        skipsThreadNavigation: Bool = false,
+        opensSentInChannel: Bool = false
     ) {
         _floatingComposerHeight = State(initialValue: Self.defaultFloatingComposerHeight())
         _viewModel = StateObject(
@@ -70,6 +72,7 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
         factory = viewFactory
         self.isInSplitView = isInSplitView
         isMessageThread = viewModel?.isMessageThread ?? (messageController != nil)
+        self.opensSentInChannel = opensSentInChannel
     }
 
     public var body: some View {
@@ -185,7 +188,6 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
                             if let message = viewModel.threadMessage {
                                 let threadDestination = factory.makeMessageThreadDestination(options: MessageThreadDestinationOptions())
                                 threadDestination(channel, message)
-                                    .environment(\.isPresentedFromChannel, true)
                             } else {
                                 EmptyView()
                             }
@@ -193,7 +195,7 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
                             EmptyView()
                         }
                         .opacity(0) // Fixes showing accessibility button shape
-                    } else if !isPresentedFromChannel {
+                    } else if opensSentInChannel {
                         NavigationLink(
                             isActive: $viewModel.sentInChannelShown
                         ) {
@@ -280,7 +282,7 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
                 for: MessageRepliesConstants.channelMessageNavigationNotification
             )
         ) { notification in
-            guard !isPresentedFromChannel else { return }
+            guard opensSentInChannel else { return }
             viewModel.openSentInChannel(from: notification)
         }
         .onAppear {
@@ -428,17 +430,6 @@ private extension ChatChannelView {
         let baseHeight = utils.composerConfig.inputViewMinHeight
         let spacing: CGFloat = 60
         return baseHeight + spacing
-    }
-}
-
-private struct IsPresentedFromChannelKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
-extension EnvironmentValues {
-    var isPresentedFromChannel: Bool {
-        get { self[IsPresentedFromChannelKey.self] }
-        set { self[IsPresentedFromChannelKey.self] = newValue }
     }
 }
 

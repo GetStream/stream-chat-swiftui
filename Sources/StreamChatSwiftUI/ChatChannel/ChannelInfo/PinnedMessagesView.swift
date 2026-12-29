@@ -12,17 +12,31 @@ public struct PinnedMessagesView<Factory: ViewFactory>: View {
     @Injected(\.images) private var images
     @Injected(\.utils) private var utils
     @Injected(\.chatClient) private var chatClient
-    @Environment(\.isPresentedFromChannel) private var isPresentedFromChannel
 
     @StateObject private var viewModel: PinnedMessagesViewModel
     
     let factory: Factory
     private let channel: ChatChannel
+    private let shownFromMessageList: Bool
 
     public init(
         factory: Factory = DefaultViewFactory.shared,
         channel: ChatChannel,
         channelController: ChatChannelController? = nil
+    ) {
+        self.init(
+            factory: factory,
+            channel: channel,
+            channelController: channelController,
+            shownFromMessageList: false
+        )
+    }
+
+    init(
+        factory: Factory = DefaultViewFactory.shared,
+        channel: ChatChannel,
+        channelController: ChatChannelController? = nil,
+        shownFromMessageList: Bool
     ) {
         _viewModel = StateObject(
             wrappedValue: PinnedMessagesViewModel(
@@ -32,6 +46,7 @@ public struct PinnedMessagesView<Factory: ViewFactory>: View {
         )
         self.channel = channel
         self.factory = factory
+        self.shownFromMessageList = shownFromMessageList
     }
 
     public var body: some View {
@@ -88,7 +103,7 @@ public struct PinnedMessagesView<Factory: ViewFactory>: View {
                 for: MessageRepliesConstants.channelMessageNavigationNotification
             )
         ) { notification in
-            guard isPresentedFromChannel,
+            guard shownFromMessageList,
                   viewModel.selectedMessage != nil,
                   let cid = notification.userInfo?[MessageRepliesConstants.channelMessageCid] as? ChannelId,
                   cid == channel.cid else {
@@ -98,7 +113,7 @@ public struct PinnedMessagesView<Factory: ViewFactory>: View {
         }
     }
 
-    private func makeMessageDestination(message: ChatMessage) -> ChatChannelView<Factory> {
+    func makeMessageDestination(message: ChatMessage) -> ChatChannelView<Factory> {
         let channelController = utils.channelControllerFactory
             .makeChannelController(for: channel.cid)
 
@@ -114,7 +129,8 @@ public struct PinnedMessagesView<Factory: ViewFactory>: View {
             viewFactory: factory,
             channelController: channelController,
             messageController: messageController,
-            scrollToMessage: message
+            scrollToMessage: message,
+            opensSentInChannel: !shownFromMessageList
         )
     }
 }

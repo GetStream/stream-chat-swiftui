@@ -5,6 +5,7 @@
 import Foundation
 @testable import StreamChat
 @testable import StreamChatSwiftUI
+@testable import StreamChatTestTools
 import SwiftUI
 import XCTest
 
@@ -71,9 +72,46 @@ import XCTest
 
         // Then
         XCTAssertTrue(directReplyView.isMessageThread)
+        XCTAssertTrue(directReplyView.opensSentInChannel)
         XCTAssertFalse(channelFirstReplyView.isMessageThread)
+        XCTAssertFalse(channelFirstReplyView.opensSentInChannel)
         XCTAssertFalse(channelOnlyReplyView.isMessageThread)
+        XCTAssertFalse(channelOnlyReplyView.opensSentInChannel)
         XCTAssertFalse(regularView.isMessageThread)
+        XCTAssertFalse(regularView.opensSentInChannel)
+    }
+
+    func test_opensSentInChannel_configuredByThreadEntryPoint() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+        let channel = ChatChannel.mockDMChannel()
+        let parent = ChatMessage.mock(id: .unique, cid: channel.cid, text: "parent")
+        let reply = ChatMessage.mock(id: .unique, cid: channel.cid, text: "reply", parentMessageId: parent.id)
+        let thread = ChatThread.mock()
+
+        // When
+        let inChannelThread = viewFactory.makeMessageThreadDestination(
+            options: MessageThreadDestinationOptions()
+        )(channel, parent)
+        let threadListDestination = viewFactory.makeThreadDestination(
+            options: ThreadDestinationOptions()
+        )(thread)
+        let pinnedFromChannel = PinnedMessagesView(
+            factory: viewFactory,
+            channel: channel,
+            shownFromMessageList: true
+        ).makeMessageDestination(message: reply)
+        let pinnedStandalone = PinnedMessagesView(
+            factory: viewFactory,
+            channel: channel,
+            shownFromMessageList: false
+        ).makeMessageDestination(message: reply)
+
+        // Then
+        XCTAssertFalse(inChannelThread.opensSentInChannel)
+        XCTAssertTrue(threadListDestination.opensSentInChannel)
+        XCTAssertFalse(pinnedFromChannel.opensSentInChannel)
+        XCTAssertTrue(pinnedStandalone.opensSentInChannel)
     }
 
     func test_viewFactory_makeChannelDestination_fallsBackToChannelWhenUncached() {

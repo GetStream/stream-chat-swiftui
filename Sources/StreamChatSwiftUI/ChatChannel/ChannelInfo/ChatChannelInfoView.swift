@@ -128,9 +128,9 @@ public struct ChatChannelInfoView<Factory: ViewFactory>: View, KeyboardReadable 
                 PinnedMessagesView(
                     factory: factory,
                     channel: viewModel.channel,
-                    channelController: viewModel.channelController
+                    channelController: viewModel.channelController,
+                    shownFromMessageList: shownFromMessageList
                 )
-                .environment(\.isPresentedFromChannel, shownFromMessageList)
             }
 
             if viewModel.shouldShowScheduledMessagesButton {
