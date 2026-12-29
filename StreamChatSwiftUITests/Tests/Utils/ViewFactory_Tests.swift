@@ -34,6 +34,11 @@ import XCTest
         // Given
         let viewFactory = DefaultViewFactory.shared
         let channel = ChatChannel.mockDMChannel()
+        let cachedController = ChatChannelTestHelpers.makeChannelController(
+            chatClient: chatClient,
+            chatChannel: channel
+        )
+        streamChat?.utils.channelControllerFactory.currentChannelController = cachedController
         let reply = ChatMessage.mock(id: .unique, cid: channel.cid, text: "reply", parentMessageId: .unique)
         let regular = ChatMessage.mock(id: .unique, cid: channel.cid, text: "regular")
 
@@ -69,6 +74,24 @@ import XCTest
         XCTAssertFalse(channelFirstReplyView.isMessageThread)
         XCTAssertFalse(channelOnlyReplyView.isMessageThread)
         XCTAssertFalse(regularView.isMessageThread)
+    }
+
+    func test_viewFactory_makeChannelDestination_fallsBackToChannelWhenUncached() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+        let channel = ChatChannel.mockDMChannel()
+        let reply = ChatMessage.mock(id: .unique, cid: channel.cid, text: "reply", parentMessageId: .unique)
+        let directReplySelection = ChannelSelectionInfo(
+            channel: channel,
+            message: reply,
+            threadReplyNavigation: .threadDirectly
+        )
+
+        // When
+        let destinationView = viewFactory.makeChannelDestination(options: ChannelDestinationOptions())(directReplySelection)
+
+        // Then
+        XCTAssertFalse(destinationView.isMessageThread)
     }
 
     func test_viewFactory_makeEmptyChannelsView() {

@@ -171,7 +171,8 @@ extension ViewFactory {
                 .channelControllerFactory
                 .makeChannelController(for: selectionInfo.channel.cid)
             if selectionInfo.threadReplyNavigation == .threadDirectly,
-               let parentMessageId = selectionInfo.message?.parentMessageId {
+               let parentMessageId = selectionInfo.message?.parentMessageId,
+               controller.channel != nil {
                 let messageController = controller.client.messageController(
                     cid: selectionInfo.channel.cid,
                     messageId: parentMessageId
