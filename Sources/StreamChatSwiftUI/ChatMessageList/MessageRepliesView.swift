@@ -9,6 +9,7 @@ import SwiftUI
 enum MessageRepliesConstants {
     static let channelMessageNavigationNotification: Notification.Name = Notification.Name("channelMessageNavigationNotification")
     static let channelMessageMessageId = "channelMessageMessageId"
+    static let channelMessageCid = "channelMessageCid"
     
     static let threadMessageNavigationNotification: Notification.Name = Notification.Name("threadMessageNavigationNotification")
     static let threadMessageParentId = "threadMessageParentId"

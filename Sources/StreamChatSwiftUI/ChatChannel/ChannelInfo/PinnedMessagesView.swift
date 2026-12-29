@@ -90,11 +90,10 @@ public struct PinnedMessagesView<Factory: ViewFactory>: View {
         ) { notification in
             guard isPresentedFromChannel,
                   viewModel.selectedMessage != nil,
-                  let messageId = notification.userInfo?[MessageRepliesConstants.channelMessageMessageId] as? String else {
+                  let cid = notification.userInfo?[MessageRepliesConstants.channelMessageCid] as? ChannelId,
+                  cid == channel.cid else {
                 return
             }
-            let controller = utils.channelControllerFactory.makeChannelController(for: channel.cid)
-            guard controller.dataStore.message(id: messageId)?.cid == channel.cid else { return }
             viewModel.selectedMessage = nil
         }
     }

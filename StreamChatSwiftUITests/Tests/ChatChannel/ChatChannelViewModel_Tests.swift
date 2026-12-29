@@ -2360,8 +2360,11 @@ import XCTest
         let cid = ChannelId.unique
         let parent = ChatMessage.mock(id: .unique, cid: cid, text: "Parent")
         let reply = ChatMessage.mock(id: .unique, cid: cid, text: "Sent in channel", parentMessageId: parent.id)
-        let channelController = makeChannelController(messages: [parent])
-        channelController.channel_mock = .mock(cid: cid)
+        let channelController = ChatChannelTestHelpers.makeChannelController(
+            chatClient: chatClient,
+            chatChannel: .mock(cid: cid),
+            messages: [parent]
+        )
         let messageController = ChatMessageController_Mock(
             client: chatClient,
             cid: cid,
@@ -2377,7 +2380,10 @@ import XCTest
 
         let notification = Notification(
             name: MessageRepliesConstants.channelMessageNavigationNotification,
-            userInfo: [MessageRepliesConstants.channelMessageMessageId: reply.id]
+            userInfo: [
+                MessageRepliesConstants.channelMessageMessageId: reply.id,
+                MessageRepliesConstants.channelMessageCid: cid
+            ]
         )
 
         // When
@@ -2401,8 +2407,11 @@ import XCTest
         let parent = ChatMessage.mock(id: .unique, cid: cid, text: "Parent")
         let reply = ChatMessage.mock(id: .unique, cid: cid, text: "Sent in channel", parentMessageId: parent.id)
         let otherReply = ChatMessage.mock(id: .unique, cid: otherCid, text: "Other channel", parentMessageId: .unique)
-        let channelController = makeChannelController(messages: [parent, reply])
-        channelController.channel_mock = .mock(cid: cid)
+        let channelController = ChatChannelTestHelpers.makeChannelController(
+            chatClient: chatClient,
+            chatChannel: .mock(cid: cid),
+            messages: [parent, reply]
+        )
         let messageController = ChatMessageController_Mock(
             client: chatClient,
             cid: cid,
@@ -2416,7 +2425,10 @@ import XCTest
         channelViewModel.openSentInChannel(
             from: Notification(
                 name: MessageRepliesConstants.channelMessageNavigationNotification,
-                userInfo: [MessageRepliesConstants.channelMessageMessageId: reply.id]
+                userInfo: [
+                    MessageRepliesConstants.channelMessageMessageId: reply.id,
+                    MessageRepliesConstants.channelMessageCid: cid
+                ]
             )
         )
         XCTAssertFalse(channelViewModel.sentInChannelShown)
@@ -2432,7 +2444,10 @@ import XCTest
         threadViewModel.openSentInChannel(
             from: Notification(
                 name: MessageRepliesConstants.channelMessageNavigationNotification,
-                userInfo: [MessageRepliesConstants.channelMessageMessageId: otherReply.id]
+                userInfo: [
+                    MessageRepliesConstants.channelMessageMessageId: otherReply.id,
+                    MessageRepliesConstants.channelMessageCid: otherCid
+                ]
             )
         )
         XCTAssertFalse(threadViewModel.sentInChannelShown)
@@ -2443,7 +2458,10 @@ import XCTest
         threadViewModel.openSentInChannel(
             from: Notification(
                 name: MessageRepliesConstants.channelMessageNavigationNotification,
-                userInfo: [MessageRepliesConstants.channelMessageMessageId: reply.id]
+                userInfo: [
+                    MessageRepliesConstants.channelMessageMessageId: reply.id,
+                    MessageRepliesConstants.channelMessageCid: cid
+                ]
             )
         )
         XCTAssertFalse(threadViewModel.sentInChannelShown)
@@ -2454,8 +2472,11 @@ import XCTest
         let cid = ChannelId.unique
         let latest = ChatMessage.mock(id: .unique, cid: cid, text: "Latest")
         let target = ChatMessage.mock(id: .unique, cid: cid, text: "Sent in channel", parentMessageId: .unique)
-        let channelController = makeChannelController(messages: [latest, target])
-        channelController.channel_mock = .mock(cid: cid)
+        let channelController = ChatChannelTestHelpers.makeChannelController(
+            chatClient: chatClient,
+            chatChannel: .mock(cid: cid),
+            messages: [latest, target]
+        )
         let viewModel = ChatChannelViewModel(channelController: channelController)
         viewModel.onViewAppear()
         viewModel.threadMessageShown = true
@@ -2464,7 +2485,10 @@ import XCTest
         NotificationCenter.default.post(
             name: MessageRepliesConstants.channelMessageNavigationNotification,
             object: nil,
-            userInfo: [MessageRepliesConstants.channelMessageMessageId: target.id]
+            userInfo: [
+                MessageRepliesConstants.channelMessageMessageId: target.id,
+                MessageRepliesConstants.channelMessageCid: cid
+            ]
         )
 
         XCTAssertFalse(viewModel.threadMessageShown)
@@ -2485,23 +2509,11 @@ import XCTest
         let otherCid = ChannelId.unique
         let latest = ChatMessage.mock(id: .unique, cid: cid, text: "Latest")
         let otherMessageId = MessageId.unique
-        let channelController = makeChannelController(messages: [latest])
-        channelController.channel_mock = .mock(cid: cid)
-
-        let savedOther = expectation(description: "Saved message from another channel")
-        chatClient.databaseContainer.write({ session in
-            let otherChannelDTO = try session.saveChannel(
-                payload: .dummy(channel: .dummy(cid: otherCid))
-            )
-            _ = try session.saveMessage(
-                payload: .dummy(messageId: otherMessageId, parentId: .unique, cid: otherCid),
-                channelDTO: otherChannelDTO,
-                syncOwnReactions: false,
-                cache: nil
-            )
-        }, completion: { _ in savedOther.fulfill() })
-        wait(for: [savedOther], timeout: defaultTimeout)
-        XCTAssertEqual(channelController.dataStore.message(id: otherMessageId)?.cid, otherCid)
+        let channelController = ChatChannelTestHelpers.makeChannelController(
+            chatClient: chatClient,
+            chatChannel: .mock(cid: cid),
+            messages: [latest]
+        )
 
         let viewModel = ChatChannelViewModel(channelController: channelController)
         viewModel.onViewAppear()
@@ -2510,7 +2522,10 @@ import XCTest
         NotificationCenter.default.post(
             name: MessageRepliesConstants.channelMessageNavigationNotification,
             object: nil,
-            userInfo: [MessageRepliesConstants.channelMessageMessageId: otherMessageId]
+            userInfo: [
+                MessageRepliesConstants.channelMessageMessageId: otherMessageId,
+                MessageRepliesConstants.channelMessageCid: otherCid
+            ]
         )
 
         XCTAssertTrue(viewModel.threadMessageShown)

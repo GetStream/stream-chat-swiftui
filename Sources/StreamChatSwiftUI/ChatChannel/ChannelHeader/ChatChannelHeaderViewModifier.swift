@@ -103,7 +103,6 @@ public struct DefaultChatChannelHeader<Factory: ViewFactory>: ToolbarContent {
 
 /// The default header modifier.
 public struct DefaultChannelHeaderModifier<Factory: ViewFactory>: ChatChannelHeaderViewModifier {
-    @Injected(\.utils) private var utils
     @State private var isActive: Bool = false
 
     private var factory: Factory
@@ -139,11 +138,10 @@ public struct DefaultChannelHeaderModifier<Factory: ViewFactory>: ChatChannelHea
                 )
             ) { notification in
                 guard isActive,
-                      let messageId = notification.userInfo?[MessageRepliesConstants.channelMessageMessageId] as? String else {
+                      let cid = notification.userInfo?[MessageRepliesConstants.channelMessageCid] as? ChannelId,
+                      cid == channel.cid else {
                     return
                 }
-                let controller = utils.channelControllerFactory.makeChannelController(for: channel.cid)
-                guard controller.dataStore.message(id: messageId)?.cid == channel.cid else { return }
                 // Dismiss on the next run-loop turn so nested links (e.g. PinnedMessagesView)
                 // clear their selection first and avoid tearing down a live AttributeGraph node.
                 DispatchQueue.main.async {

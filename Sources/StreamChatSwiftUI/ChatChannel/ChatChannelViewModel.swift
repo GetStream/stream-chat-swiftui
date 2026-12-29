@@ -430,11 +430,13 @@ import SwiftUI
 
     @objc
     private func selectedMessageInChannel(notification: Notification) {
-        resignFirstResponder()
         guard let messageId = notification.userInfo?[MessageRepliesConstants.channelMessageMessageId] as? String else { return }
-        if let message = channelController.dataStore.message(id: messageId), message.cid != channel?.cid {
+        if let cid = notification.userInfo?[MessageRepliesConstants.channelMessageCid] as? ChannelId {
+            guard cid == channelController.cid else { return }
+        } else if let message = channelController.dataStore.message(id: messageId), message.cid != channelController.cid {
             return
         }
+        resignFirstResponder()
         threadMessageShown = false
         if isActive {
             _ = jumpToMessage(messageId: messageId, skipThreadNavigation: true)
@@ -446,6 +448,9 @@ import SwiftUI
     func openSentInChannel(from notification: Notification) {
         guard isMessageThread, isActive, !sentInChannelShown, let channel else { return }
         guard let messageId = notification.userInfo?[MessageRepliesConstants.channelMessageMessageId] as? String else { return }
+        if let cid = notification.userInfo?[MessageRepliesConstants.channelMessageCid] as? ChannelId, cid != channel.cid {
+            return
+        }
         let message = messages.first { $0.id == messageId || $0.messageId == messageId }
             ?? channelController.dataStore.message(id: messageId)
         guard let message, message.cid == channel.cid else { return }
