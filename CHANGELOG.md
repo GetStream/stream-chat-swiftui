@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### ✅ Added
 - Show a snack bar when editing or deleting a message after the channel's edit or delete window [#1726](https://github.com/GetStream/stream-chat-swiftui/pull/1726)
 - Add soft unread: mark channels as unread or read from the channel actions, and show a dot for channels marked as unread [#1730](https://github.com/GetStream/stream-chat-swiftui/pull/1730)
+- Show a customizable error view with a retry action in the channel view when loading the channel fails, instead of spinning indefinitely [#1737](https://github.com/GetStream/stream-chat-swiftui/pull/1737)
 
 ### 🐞 Fixed
 - Fix the composer's dismiss button position in right-to-left layouts [#1729](https://github.com/GetStream/stream-chat-swiftui/pull/1729)
