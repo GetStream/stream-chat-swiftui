@@ -81,6 +81,7 @@ public struct DefaultChatChannelHeader<Factory: ViewFactory>: ToolbarContent {
 
 /// The default header modifier.
 public struct DefaultChannelHeaderModifier<Factory: ViewFactory>: ChatChannelHeaderViewModifier {
+    @Injected(\.utils) private var utils
     @State private var isActive: Bool = false
 
     private var factory: Factory
@@ -98,6 +99,24 @@ public struct DefaultChannelHeaderModifier<Factory: ViewFactory>: ChatChannelHea
     }
 
     public func body(content: Content) -> some View {
+        headerContent(for: content)
+            .onReceive(
+                NotificationCenter.default.publisher(
+                    for: MessageRepliesConstants.channelMessageNavigationNotification
+                )
+            ) { notification in
+                guard isActive,
+                      let messageId = notification.userInfo?[MessageRepliesConstants.channelMessageMessageId] as? String else {
+                    return
+                }
+                let controller = utils.channelControllerFactory.makeChannelController(for: channel.cid)
+                guard controller.dataStore.message(id: messageId)?.cid == channel.cid else { return }
+                isActive = false
+            }
+    }
+
+    @ViewBuilder
+    private func headerContent(for content: Content) -> some View {
         if #available(iOS 26, *) {
             content
                 .toolbarThemed {

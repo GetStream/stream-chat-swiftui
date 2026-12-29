@@ -130,6 +130,7 @@ public struct ChatChannelInfoView<Factory: ViewFactory>: View, KeyboardReadable 
                     channel: viewModel.channel,
                     channelController: viewModel.channelController
                 )
+                .environment(\.isPresentedFromChannel, shownFromMessageList)
             }
 
             if viewModel.shouldShowScheduledMessagesButton {
