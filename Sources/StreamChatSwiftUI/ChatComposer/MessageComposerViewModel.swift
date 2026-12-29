@@ -1320,7 +1320,7 @@ import SwiftUI
         if canUploadFile {
             pickerState = .photos
         } else {
-            pickerState = canSendPoll ? .polls : .commands
+            pickerState = instantCommands.isEmpty && canSendPoll ? .polls : .commands
         }
     }
 

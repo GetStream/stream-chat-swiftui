@@ -3932,7 +3932,7 @@ import XCTest
         let giphy = Command(name: "giphy", description: "", set: "", args: "")
         let cases: [(name: String, commands: [Command], pollsEnabled: Bool, expected: AttachmentPickerState)] = [
             ("polls", [], true, .polls),
-            ("polls and commands", [giphy], true, .polls),
+            ("polls and commands", [giphy], true, .commands),
             ("commands", [giphy], false, .commands)
         ]
         let uploadPages: [AttachmentPickerState] = [.camera, .files, .photos]
