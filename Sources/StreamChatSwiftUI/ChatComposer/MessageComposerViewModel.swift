@@ -232,8 +232,10 @@ import SwiftUI
         canUploadFile || canSendPoll || (!isEditingMessage && !instantCommands.isEmpty)
     }
 
+    @Published private var isEditedMessageFilled = false
+
     private var isEditingMessage: Bool {
-        editedMessage?.wrappedValue != nil || isEditingScheduledMessage
+        isEditedMessageFilled || editedMessage?.wrappedValue != nil || isEditingScheduledMessage
     }
 
     lazy var audioRecorder: AudioRecording = {
@@ -407,6 +409,7 @@ import SwiftUI
             clearInputData()
             return
         }
+        isEditedMessageFilled = true
         fillEditedMessage(message, scheduled: false)
     }
 
@@ -1117,6 +1120,7 @@ import SwiftUI
     }
     
     public func clearInputData() {
+        isEditedMessageFilled = false
         scheduledMessageSheet = nil
         composerAssets = []
         addedVoiceRecordings = []

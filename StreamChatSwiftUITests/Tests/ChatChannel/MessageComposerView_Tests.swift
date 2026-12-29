@@ -2,6 +2,7 @@
 // Copyright © 2026 Stream.io Inc. All rights reserved.
 //
 
+import Combine
 import Photos
 import SnapshotTesting
 @testable import StreamChat
@@ -1713,6 +1714,26 @@ import XCTest
         AssertSnapshot(view, size: size)
     }
 
+    func test_messageComposerView_whenMessageEditStartsAndEnds_updatesAttachmentPickerAvailability() {
+        let editedMessage = EditedMessageModel()
+        let factory = LeadingComposerRecordingFactory()
+        let channelController = makeChannelControllerWithoutUploadFile(config: pollsAndCommandsConfig)
+        showView(
+            EditedMessageComposerHost(
+                editedMessage: editedMessage,
+                factory: factory,
+                channelController: channelController
+            ),
+            size: CGSize(width: composerWidth, height: 450)
+        )
+
+        waitForAttachmentPickerAvailability(true, in: factory)
+        editedMessage.value = .mock(text: "Edited")
+        waitForAttachmentPickerAvailability(false, in: factory)
+        editedMessage.value = nil
+        waitForAttachmentPickerAvailability(true, in: factory)
+    }
+
     func test_composerInputView_whenUploadsAreNotAllowed() {
         let size = CGSize(width: composerWidth, height: 100)
 
@@ -1751,6 +1772,21 @@ import XCTest
         .frame(width: size.width, height: size.height)
 
         AssertSnapshot(view, size: size)
+    }
+
+    private func waitForAttachmentPickerAvailability(
+        _ available: Bool,
+        in factory: LeadingComposerRecordingFactory,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let expectation = expectation(description: "Attachment picker available: \(available)")
+        let cancellable = factory.isAttachmentPickerAvailable
+            .first { $0 == available }
+            .sink { _ in expectation.fulfill() }
+        wait(for: [expectation], timeout: defaultTimeout)
+        cancellable.cancel()
+        XCTAssertEqual(factory.isAttachmentPickerAvailable.value, available, file: file, line: line)
     }
 
     private var pollsAndCommandsConfig: ChannelConfig {
@@ -2048,6 +2084,37 @@ private class MockPHAsset: PHAsset, @unchecked Sendable {
     override var localIdentifier: String { _mockId }
     override var mediaType: PHAssetMediaType { _mockMediaType }
     override var duration: TimeInterval { _mockDuration }
+}
+
+private final class EditedMessageModel: ObservableObject {
+    @Published var value: ChatMessage?
+}
+
+private struct EditedMessageComposerHost: View {
+    @ObservedObject var editedMessage: EditedMessageModel
+    let factory: LeadingComposerRecordingFactory
+    let channelController: ChatChannelController
+
+    var body: some View {
+        MessageComposerView(
+            viewFactory: factory,
+            channelController: channelController,
+            quotedMessage: .constant(nil),
+            editedMessage: $editedMessage.value,
+            willSendMessage: {}
+        )
+    }
+}
+
+private final class LeadingComposerRecordingFactory: ViewFactory {
+    @Injected(\.chatClient) var chatClient
+    var styles = RegularStyles()
+    let isAttachmentPickerAvailable = CurrentValueSubject<Bool?, Never>(nil)
+
+    func makeLeadingComposerView(options: LeadingComposerViewOptions) -> some View {
+        isAttachmentPickerAvailable.send(options.isAttachmentPickerAvailable)
+        return DefaultViewFactory.shared.makeLeadingComposerView(options: options)
+    }
 }
 
 private class MockPHFetchResult: PHFetchResult<PHAsset>, @unchecked Sendable {
