@@ -300,9 +300,8 @@ public struct UnifiedSearchMessageItem<Factory: ViewFactory>: View {
             text: previewText,
             query: query,
             font: fonts.subheadline,
-            matchFont: fonts.subheadline.weight(.semibold),
-            matchWeight: .semibold,
-            foreground: Color(colors.textSecondary)
+            foreground: Color(colors.textSecondary),
+            matchWeight: .semibold
         )
     }
 }
@@ -343,9 +342,8 @@ private struct UnifiedSearchHighlightedText: View {
     let text: String
     let query: String
     let font: Font
-    var matchFont: Font?
-    var matchWeight: Font.Weight?
     let foreground: Color
+    var matchWeight: Font.Weight?
 
     var body: some View {
         if #available(iOS 15, *) {
@@ -353,10 +351,10 @@ private struct UnifiedSearchHighlightedText: View {
                 text: text,
                 query: query,
                 font: font,
-                matchFont: matchFont,
                 defaultForeground: foreground,
                 matchForeground: Color(colors.textPrimary),
-                matchBackground: Color(colors.backgroundCoreHighlight)
+                matchBackground: Color(colors.backgroundCoreHighlight),
+                matchWeight: matchWeight
             )
         } else {
             legacyText
@@ -388,10 +386,10 @@ private struct UnifiedSearchAttributedHighlightedText: View {
     let text: String
     let query: String
     let font: Font
-    var matchFont: Font?
     let defaultForeground: Color
     let matchForeground: Color
     let matchBackground: Color
+    var matchWeight: Font.Weight?
 
     var body: some View {
         Text(
@@ -401,7 +399,7 @@ private struct UnifiedSearchAttributedHighlightedText: View {
                 defaultForeground: defaultForeground,
                 matchForeground: matchForeground,
                 matchBackground: matchBackground,
-                matchFont: matchFont,
+                matchFont: matchWeight.map { font.weight($0) },
                 highlight: highlightText
             )
         )
