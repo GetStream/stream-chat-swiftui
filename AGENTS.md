@@ -26,7 +26,7 @@ The public API, as the SDK uses it, is fine. Tooling and agent skills that need 
 - Platforms / deployment targets: iOS 14+, macOS 11+ (see `Package.swift`; do not lower targets without approval)
 - CI: GitHub Actions + Fastlane (see `.github/workflows/smoke-checks.yml`)
 - Linting: SwiftLint (v0.65.1) — config in `.swiftlint.yml`
-- Formatting: SwiftFormat (v0.58.2) — config in `.swiftformat`
+- Formatting: SwiftFormat (v0.64.8) — config in `.swiftformat`
 - Code generation: SwiftGen (v6.5.1) — generates `L10n.swift` for localization strings
 - Git hooks: lefthook (`lefthook.yml`) — runs SwiftLint fix + SwiftFormat on pre-commit, SwiftLint strict on pre-push
 - Tool versions are pinned in `Githubfile`, each with the SHA-256 of its download, which `Scripts/bootstrap.sh` verifies. When changing a version, update its checksums too (`shasum -a 256 <file>`)

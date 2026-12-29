@@ -103,9 +103,11 @@ struct ComposerVoiceRecordingInputView<Factory: ViewFactory>: View {
                 }
                 .buttonStyle(.plain)
                 .frame(width: 48, height: 48)
-                .accessibilityLabel(Text(handler.isPlaying
+                .accessibilityLabel(Text(
+                    handler.isPlaying
                         ? L10n.Composer.AudioRecording.stop
-                        : L10n.Composer.AudioRecording.start))
+                        : L10n.Composer.AudioRecording.start
+                ))
 
                 VoiceRecordingDurationView(
                     duration: previewRecordingDurationLabel,

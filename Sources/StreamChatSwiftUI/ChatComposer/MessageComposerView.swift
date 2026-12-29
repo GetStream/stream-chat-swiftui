@@ -165,9 +165,11 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
                                 dragLocation: currentDragLocation,
                                 isLocked: isLockedOrStopped
                             )
-                            .offset(y: isLockedOrStopped
-                                ? lockedLockOffset
-                                : lockViewOffset(for: currentDragLocation))
+                            .offset(
+                                y: isLockedOrStopped
+                                    ? lockedLockOffset
+                                    : lockViewOffset(for: currentDragLocation)
+                            )
                             .animation(
                                 .interactiveSpring(response: 0.35, dampingFraction: 0.8),
                                 value: currentDragLocation
