@@ -87,7 +87,7 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
                             quotedMessage: $viewModel.quotedMessage,
                             currentDateString: viewModel.currentDateString,
                             listId: viewModel.listId,
-                            isMessageThread: viewModel.isMessageThread,
+                            isMessageThread: isMessageThread,
                             shouldShowTypingIndicator: viewModel.shouldShowInlineTypingIndicator,
                             bottomInset: messageListBottomInset,
                             scrollPosition: $viewModel.scrollPosition,
@@ -178,7 +178,7 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
                             ) ? 0 : 1)
                     }
 
-                    if !viewModel.isMessageThread {
+                    if !isMessageThread {
                         NavigationLink(
                             isActive: $viewModel.threadMessageShown
                         ) {
@@ -390,7 +390,7 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
     /// instead of the main content. This happens in threads and during
     /// pre-iOS 26 snapshot generation, where the content skips its own padding.
     private var floatingComposerOwnsBottomPadding: Bool {
-        composerPlacement == .floating && (viewModel.isMessageThread || generatingSnapshot)
+        composerPlacement == .floating && (isMessageThread || generatingSnapshot)
     }
 
     /// Bottom padding for the main content area.
