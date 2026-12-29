@@ -64,6 +64,23 @@ import XCTest
         AssertSnapshot(makeView(), size: size)
     }
 
+    @available(iOS 15, *)
+    func test_unifiedSearchView_results_withCustomHighlightText() async {
+        await search("Mateo", results: .mock(messages: messages(count: 3), users: users, channels: channels))
+
+        let view = makeView()
+            .searchHighlightText { segment in
+                var text = AttributedString(segment.text)
+                if segment.isMatch {
+                    text.foregroundColor = .blue
+                    text.inlinePresentationIntent = .stronglyEmphasized
+                }
+                return text
+            }
+
+        AssertSnapshot(view, variants: [.defaultLight, .defaultDark], size: size)
+    }
+
     func test_unifiedSearchView_results_whenOneToOneChannelHasNoName() async {
         let currentUser: ChatChannelMember = .mock(id: chatClient.currentUserId!, name: "Leia Organa")
         let mateo = ChatUser.mock(id: "mateo", name: "Mateo Alvarez", imageURL: imageURL("vader"))

@@ -517,11 +517,21 @@ public struct UnifiedSearchRowView<Factory: ViewFactory>: View {
         switch content.entity {
         case .users:
             if let user = content.user {
-                UnifiedSearchUserItem(factory: factory, user: user, handle: content.userHandle ?? "")
+                UnifiedSearchUserItem(
+                    factory: factory,
+                    user: user,
+                    handle: content.userHandle ?? "",
+                    query: content.query
+                )
             }
         case .channels:
             if let channel = content.channel {
-                UnifiedSearchChannelItem(factory: factory, channel: channel, channelName: content.channelName ?? "")
+                UnifiedSearchChannelItem(
+                    factory: factory,
+                    channel: channel,
+                    channelName: content.channelName ?? "",
+                    query: content.query
+                )
             }
         case .messages:
             if let messageResult = content.messageResult {

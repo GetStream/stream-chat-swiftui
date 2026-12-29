@@ -27,7 +27,8 @@ enum ChannelListPage {
 
     static func channel(withName: String) -> XCUIElement {
         app.staticTexts.matching(NSPredicate(
-            format: "identifier LIKE 'ChatTitleView' AND label LIKE '\(withName)'")).firstMatch
+            format: "identifier LIKE 'ChatTitleView' AND label LIKE '\(withName)'"
+        )).firstMatch
     }
 
     enum Search {
