@@ -726,13 +726,13 @@ public enum UnifiedSearchTextHighlighter {
     private static func isWordStart(_ index: String.Index, in text: String) -> Bool {
         guard index > text.startIndex else { return true }
         let previous = text[text.index(before: index)]
-        return !previous.isLetter && !previous.isNumber
+        return !requiresWordBoundary(previous)
     }
 
     private static func isWordEnd(_ index: String.Index, in text: String) -> Bool {
         guard index < text.endIndex else { return true }
         let next = text[index]
-        return !next.isLetter && !next.isNumber
+        return !requiresWordBoundary(next)
     }
 
     private static func requiresWordBoundary(_ character: Character) -> Bool {

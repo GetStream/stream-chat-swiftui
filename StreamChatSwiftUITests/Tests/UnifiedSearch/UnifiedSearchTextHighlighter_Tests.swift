@@ -265,6 +265,23 @@ final class UnifiedSearchTextHighlighter_Tests: XCTestCase {
         )
     }
 
+    func test_segmentsMatchingTerms_matchesLatinWordAdjacentToCJK() {
+        let expected: [UnifiedSearchTextHighlighter.Segment] = [
+            .init(text: "我用", isMatch: false),
+            .init(text: "iPhone", isMatch: true),
+            .init(text: "拍照", isMatch: false)
+        ]
+
+        XCTAssertEqual(
+            UnifiedSearchTextHighlighter.segments(of: "我用iPhone拍照", matchingTerms: ["iphone"]),
+            expected
+        )
+        XCTAssertEqual(
+            UnifiedSearchTextHighlighter.segments(of: "我用iPhone拍照", matching: "iphone"),
+            expected
+        )
+    }
+
     func test_segmentsMatchingTerms_whenEmptyOrWhitespace_returnsWholeTextWithoutMatch() {
         XCTAssertEqual(
             UnifiedSearchTextHighlighter.segments(of: "Hello Mateo", matchingTerms: []),
