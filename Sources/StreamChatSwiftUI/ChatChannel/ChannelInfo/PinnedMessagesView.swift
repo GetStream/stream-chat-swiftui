@@ -17,11 +17,26 @@ public struct PinnedMessagesView<Factory: ViewFactory>: View {
     
     let factory: Factory
     private let channel: ChatChannel
+    private let shownFromMessageList: Bool
 
     public init(
         factory: Factory = DefaultViewFactory.shared,
         channel: ChatChannel,
         channelController: ChatChannelController? = nil
+    ) {
+        self.init(
+            factory: factory,
+            channel: channel,
+            channelController: channelController,
+            shownFromMessageList: false
+        )
+    }
+
+    init(
+        factory: Factory = DefaultViewFactory.shared,
+        channel: ChatChannel,
+        channelController: ChatChannelController? = nil,
+        shownFromMessageList: Bool
     ) {
         _viewModel = StateObject(
             wrappedValue: PinnedMessagesViewModel(
@@ -31,6 +46,7 @@ public struct PinnedMessagesView<Factory: ViewFactory>: View {
         )
         self.channel = channel
         self.factory = factory
+        self.shownFromMessageList = shownFromMessageList
     }
 
     public var body: some View {
@@ -82,9 +98,22 @@ public struct PinnedMessagesView<Factory: ViewFactory>: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .onReceive(
+            NotificationCenter.default.publisher(
+                for: MessageRepliesConstants.channelMessageNavigationNotification
+            )
+        ) { notification in
+            guard shownFromMessageList,
+                  viewModel.selectedMessage != nil,
+                  let cid = notification.userInfo?[MessageRepliesConstants.channelMessageCid] as? ChannelId,
+                  cid == channel.cid else {
+                return
+            }
+            viewModel.selectedMessage = nil
+        }
     }
 
-    private func makeMessageDestination(message: ChatMessage) -> ChatChannelView<Factory> {
+    func makeMessageDestination(message: ChatMessage) -> ChatChannelView<Factory> {
         let channelController = utils.channelControllerFactory
             .makeChannelController(for: channel.cid)
 
@@ -100,7 +129,8 @@ public struct PinnedMessagesView<Factory: ViewFactory>: View {
             viewFactory: factory,
             channelController: channelController,
             messageController: messageController,
-            scrollToMessage: message
+            scrollToMessage: message,
+            opensSentInChannel: !shownFromMessageList
         )
     }
 }

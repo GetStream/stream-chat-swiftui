@@ -889,7 +889,8 @@ enum UnifiedSearchDestination {
                 UnifiedSearchMessageDestinationOptions(
                     message: message,
                     channel: selectionInfo.channel,
-                    isInSplitView: isInSplitView
+                    isInSplitView: isInSplitView,
+                    threadReplyNavigation: selectionInfo.threadReplyNavigation
                 )
             )
         } else {
@@ -950,7 +951,8 @@ public struct UnifiedSearchDestinationView<Factory: ViewFactory>: View {
                 ChannelSelectionInfo(
                     channel: messageDestination.channel,
                     message: messageDestination.message,
-                    searchType: .messages
+                    searchType: .messages,
+                    threadReplyNavigation: messageDestination.threadReplyNavigation
                 )
             )
         } else if let channelDestination = options.channelDestination {

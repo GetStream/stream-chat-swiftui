@@ -34,6 +34,7 @@ import SwiftUI
     }
 
     private var isActive = true
+    private var pendingChannelMessageId: String?
     private var hasAppeared = false
     private var readsString = ""
     /// Whether the channel can currently be marked as read (user has seen first unread / is caught up).
@@ -47,6 +48,13 @@ import SwiftUI
     
     private var loadingPreviousMessages: Bool = false
     private var loadingMessagesAround: Bool = false
+    private var initialMessageId: MessageId?
+    private var initialParentId: MessageId?
+    private var skipsInitialThreadNavigation = false
+
+    private var messageListAppeared = false
+    private var synchronizingChannel = false
+    private var pendingThreadController: ChatMessageController?
     private var scrollsToUnreadAfterJumpToMessage = false
     private var scrollsToLatestAfterLoadingFirstPage = false
     private var disableDateIndicator = false
@@ -73,6 +81,7 @@ import SwiftUI
     }
 
     @Published var showAlertBanner = false
+    @Published private(set) var channelLoadingFailed = false
 
     @Published public var currentDateString: String?
     @Published public var messages = [ChatMessage]() {
@@ -131,6 +140,15 @@ import SwiftUI
         }
     }
 
+    @Published var sentInChannelSelection: ChannelSelectionInfo?
+    @Published var sentInChannelShown = false {
+        didSet {
+            if !sentInChannelShown {
+                sentInChannelSelection = nil
+            }
+        }
+    }
+
     @Published public var shouldShowInlineTypingIndicator = false
     @Published public var shouldShowNavigationBarTypingIndicator = false
     @Published public var scrollPosition: String?
@@ -178,42 +196,73 @@ import SwiftUI
         scrollToMessage: ChatMessage? = nil
     ) {
         self.channelController = channelController
-        if InjectedValues[\.utils].shouldSyncChannelControllerOnAppear(channelController)
-            && messageController == nil {
-            channelController.synchronize()
-        }
+        channelDataSource = Self.makeDataSource(
+            channelController: channelController,
+            messageController: messageController
+        )
+        finishInit(
+            messageController: messageController,
+            scrollToMessage: scrollToMessage,
+            skipsInitialThreadNavigation: false
+        )
+    }
+
+    init(
+        channelController: ChatChannelController,
+        messageController: ChatMessageController? = nil,
+        scrollToMessage: ChatMessage? = nil,
+        skipsInitialThreadNavigation: Bool
+    ) {
+        self.channelController = channelController
+        channelDataSource = Self.makeDataSource(
+            channelController: channelController,
+            messageController: messageController
+        )
+        finishInit(
+            messageController: messageController,
+            scrollToMessage: scrollToMessage,
+            skipsInitialThreadNavigation: skipsInitialThreadNavigation
+        )
+    }
+
+    private static func makeDataSource(
+        channelController: ChatChannelController,
+        messageController: ChatMessageController?
+    ) -> ChannelDataSource {
         if let messageController {
-            self.messageController = messageController
             messageController.synchronize()
-            channelDataSource = MessageThreadDataSource(
+            return MessageThreadDataSource(
                 channelController: channelController,
                 messageController: messageController
             )
+        }
+        return ChatChannelDataSource(controller: channelController)
+    }
+
+    private func finishInit(
+        messageController: ChatMessageController?,
+        scrollToMessage: ChatMessage?,
+        skipsInitialThreadNavigation: Bool
+    ) {
+        self.skipsInitialThreadNavigation = skipsInitialThreadNavigation
+        if let messageController {
+            self.messageController = messageController
+            let scrollToReplyId = scrollToMessage?.parentMessageId == messageController.messageId
+                ? scrollToMessage?.messageId
+                : nil
+            initialMessageId = messageCachingUtils.jumpToReplyId ?? scrollToReplyId
+            messageCachingUtils.jumpToReplyId = nil
         } else {
-            channelDataSource = ChatChannelDataSource(controller: channelController)
+            initialMessageId = scrollToMessage?.messageId
+            initialParentId = skipsInitialThreadNavigation ? nil : scrollToMessage?.parentMessageId
+            let shouldSync = InjectedValues[\.utils].shouldSyncChannelControllerOnAppear(channelController)
+            if shouldSync {
+                synchronizeChannel()
+            }
         }
         channelDataSource.delegate = self
         messages = channelDataSource.messages
         channel = channelController.channel
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-            if let scrollToMessage, let parentMessageId = scrollToMessage.parentMessageId, messageController == nil {
-                let message = channelController.dataStore.message(id: parentMessageId)
-                self?.threadMessage = message
-                self?.threadMessageShown = true
-                self?.messageCachingUtils.jumpToReplyId = scrollToMessage.messageId
-            } else if messageController != nil, let jumpToReplyId = self?.messageCachingUtils.jumpToReplyId {
-                self?.scrolledId = jumpToReplyId
-                // Clear scroll ID after 2 seconds
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
-                    self?.scrolledId = nil
-                }
-                self?.highlightMessage(withId: jumpToReplyId)
-                self?.messageCachingUtils.jumpToReplyId = nil
-            } else if messageController == nil {
-                self?.scrolledId = scrollToMessage?.messageId
-            }
-        }
               
         NotificationCenter.default.addObserver(
             self,
@@ -280,16 +329,95 @@ import SwiftUI
         eventsController?.delegate = self
     }
 
+    func synchronizeChannel() {
+        guard !synchronizingChannel else { return }
+        synchronizingChannel = true
+        channelLoadingFailed = false
+        channelController.synchronize { [weak self] error in
+            guard let self else { return }
+            synchronizingChannel = false
+            if error != nil, channel == nil {
+                channelLoadingFailed = true
+                return
+            }
+            navigateToInitialMessageIfNeeded()
+        }
+    }
+
+    func onMessageListAppear() {
+        messageListAppeared = true
+        // Clear a newest-message scroll target written before MessageListView mounted,
+        // since SwiftUI's onChange(of: scrolledId) does not fire for an initial value.
+        if initialMessageId == nil, scrolledId == messages.first?.messageId {
+            scrolledId = nil
+        }
+        navigateToInitialMessageIfNeeded()
+    }
+
+    private func navigateToInitialMessageIfNeeded() {
+        guard isActive, channel != nil, let initialMessageId else { return }
+        if let initialParentId {
+            openThread(parentId: initialParentId, replyId: initialMessageId, waitForFirstPage: synchronizingChannel)
+            return
+        }
+
+        // A first-page response replaces the messages loaded by a concurrent jump.
+        guard messageListAppeared, !synchronizingChannel else { return }
+        if let thread = channelDataSource as? MessageThreadDataSource, thread.isLoadingInitialReplies { return }
+        let shouldSkipThreadNavigation = skipsInitialThreadNavigation
+        self.initialMessageId = nil
+        skipsInitialThreadNavigation = false
+        if shouldSkipThreadNavigation {
+            _ = jumpToMessage(messageId: initialMessageId, skipThreadNavigation: true)
+            return
+        }
+        scrolledId = initialMessageId
+        if isMessageThread {
+            highlightMessage(withId: initialMessageId)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+                guard self?.scrolledId == initialMessageId else { return }
+                self?.scrolledId = nil
+            }
+        }
+    }
+
+    private func openThread(parentId: MessageId, replyId: MessageId?, waitForFirstPage: Bool = false) {
+        let parent = messages.first { $0.id == parentId || $0.messageId == parentId }
+            ?? channelController.dataStore.message(id: parentId)
+        guard parent != nil || !waitForFirstPage else { return }
+        initialMessageId = nil
+        initialParentId = nil
+        pendingThreadController = nil
+        if let parent {
+            showThread(parent: parent, replyId: replyId)
+            return
+        }
+        guard let cid = channelController.cid else { return }
+        let controller = channelController.client.messageController(cid: cid, messageId: parentId)
+        pendingThreadController = controller
+        controller.synchronize { [weak self] error in
+            guard let self, pendingThreadController === controller else { return }
+            pendingThreadController = nil
+            guard error == nil, let parent = controller.dataStore.message(id: parentId) else {
+                showAlertBanner = true
+                return
+            }
+            showThread(parent: parent, replyId: replyId)
+        }
+    }
+
+    private func showThread(parent: ChatMessage, replyId: MessageId?) {
+        threadMessage = parent
+        messageCachingUtils.jumpToReplyId = replyId
+        threadMessageShown = true
+    }
+
     @objc
     private func selectedMessageThread(notification: Notification) {
         resignFirstResponder()
         guard let parentId = notification.userInfo?[MessageRepliesConstants.threadMessageParentId] as? String else { return }
-        let message = messages.first(where: { $0.messageId == parentId }) ?? channelController.dataStore.message(id: parentId)
-        threadMessage = message
-        threadMessageShown = true
-        if let replyId = notification.userInfo?[MessageRepliesConstants.threadMessageReplyId] as? String {
-            messageCachingUtils.jumpToReplyId = replyId
-        }
+        let replyId = notification.userInfo?[MessageRepliesConstants.threadMessageReplyId] as? String
+        openThread(parentId: parentId, replyId: replyId)
     }
 
     @objc
@@ -307,10 +435,38 @@ import SwiftUI
 
     @objc
     private func selectedMessageInChannel(notification: Notification) {
-        resignFirstResponder()
         guard let messageId = notification.userInfo?[MessageRepliesConstants.channelMessageMessageId] as? String else { return }
+        if let cid = notification.userInfo?[MessageRepliesConstants.channelMessageCid] as? ChannelId {
+            guard cid == channelController.cid else { return }
+        } else if let message = channelController.dataStore.message(id: messageId), message.cid != channelController.cid {
+            return
+        }
+        resignFirstResponder()
         threadMessageShown = false
-        _ = jumpToMessage(messageId: messageId, skipThreadNavigation: true)
+        if isActive {
+            _ = jumpToMessage(messageId: messageId, skipThreadNavigation: true)
+        } else {
+            pendingChannelMessageId = messageId
+        }
+    }
+
+    func openSentInChannel(from notification: Notification) {
+        guard isMessageThread, isActive, !sentInChannelShown, let channel else { return }
+        guard let messageId = notification.userInfo?[MessageRepliesConstants.channelMessageMessageId] as? String else { return }
+        if let cid = notification.userInfo?[MessageRepliesConstants.channelMessageCid] as? ChannelId, cid != channel.cid {
+            return
+        }
+        let message = messages.first { $0.id == messageId || $0.messageId == messageId }
+            ?? channelController.dataStore.message(id: messageId)
+        guard let message, message.cid == channel.cid else { return }
+        resignFirstResponder()
+        sentInChannelSelection = ChannelSelectionInfo(
+            channel: channel,
+            message: message,
+            searchType: .messages,
+            threadReplyNavigation: .channelOnly
+        )
+        sentInChannelShown = true
     }
     
     @objc
@@ -363,9 +519,11 @@ import SwiftUI
     private func jumpToMessage(messageId: String, skipThreadNavigation: Bool) -> Bool {
         if messageId == .unknownMessageId {
             if firstUnreadMessageId == nil, let lastReadMessageId {
+                scrolledId = nil
                 scrollsToUnreadAfterJumpToMessage = true
-                channelDataSource.loadPageAroundMessageId(lastReadMessageId) { error in
+                channelDataSource.loadPageAroundMessageId(lastReadMessageId) { [weak self] error in
                     if error != nil {
+                        self?.scrollsToUnreadAfterJumpToMessage = false
                         log.error("Error loading messages around message \(messageId)")
                     }
                 }
@@ -379,22 +537,20 @@ import SwiftUI
             let baseId = messageId
             let alreadyLoaded = messages.map(\.id).contains(baseId)
             if alreadyLoaded {
-                if scrolledId == nil {
+                if scrolledId != messageId {
                     scrolledId = messageId
                 }
                 // Clear scroll ID after 2 seconds
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
+                    guard self?.scrolledId == messageId else { return }
                     self?.scrolledId = nil
                 }
                 highlightMessage(withId: messageId)
                 return true
             } else {
                 let message = channelController.dataStore.message(id: baseId)
-                if let parentMessageId = message?.parentMessageId, !isMessageThread, !skipThreadNavigation {
-                    let parentMessage = channelController.dataStore.message(id: parentMessageId)
-                    threadMessage = parentMessage
-                    threadMessageShown = true
-                    messageCachingUtils.jumpToReplyId = message?.messageId
+                if let message, let parentMessageId = message.parentMessageId, !isMessageThread, !skipThreadNavigation {
+                    openThread(parentId: parentMessageId, replyId: message.messageId)
                     return false
                 }
                 
@@ -405,6 +561,7 @@ import SwiftUI
                 loadingMessagesAround = true
                 channelDataSource.loadPageAroundMessageId(baseId) { [weak self, channelController] error in
                     if error != nil {
+                        self?.loadingMessagesAround = false
                         log.error("Error loading messages around message \(messageId)")
                         return
                     }
@@ -551,16 +708,20 @@ import SwiftUI
         }
         
         // Set scroll id after the message id has changed
+        var scheduledUnreadScroll = false
         if scrollsToUnreadAfterJumpToMessage, let firstUnreadMessageId {
             scrollsToUnreadAfterJumpToMessage = false
-            scrolledId = firstUnreadMessageId
+            scheduledUnreadScroll = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+                self?.scrolledId = firstUnreadMessageId
+            }
         }
         
         if scrollsToLatestAfterLoadingFirstPage {
             if channelDataSource.hasLoadedAllNextMessages {
                 finishScrollingToLatestAfterLoadingFirstPage()
             }
-        } else if !showScrollToLatestButton && scrolledId == nil && !loadingNextMessages {
+        } else if !scheduledUnreadScroll && !showScrollToLatestButton && scrolledId == nil && !loadingNextMessages && initialMessageId == nil {
             updateScrolledIdToNewestMessage()
         } else if currentUserSentNewMessage && changes.contains(where: \.isInsertion) {
             if channelDataSource.hasLoadedAllNextMessages {
@@ -575,6 +736,7 @@ import SwiftUI
             self.pendingMarkReadMessageId = nil
             sendReadEventIfNeeded(for: pendingMarkReadMessage)
         }
+        navigateToInitialMessageIfNeeded()
     }
     
     func dataSource(
@@ -595,6 +757,7 @@ import SwiftUI
         checkHeaderType()
         checkOnlineIndicator()
         checkUnreadCount()
+        navigateToInitialMessageIfNeeded()
     }
 
     public func showReactionOverlay(for view: AnyView) {
@@ -640,11 +803,20 @@ import SwiftUI
         firstUnreadMessageId = channelDataSource.firstUnreadMessageId
         checkNameChange()
         markEmptySoftUnreadChannelReadIfNeeded()
+        navigateToInitialMessageIfNeeded()
+        if let pendingChannelMessageId {
+            self.pendingChannelMessageId = nil
+            DispatchQueue.main.async { [weak self] in
+                _ = self?.jumpToMessage(messageId: pendingChannelMessageId, skipThreadNavigation: true)
+            }
+        }
     }
     
     @objc public func onViewDissappear() {
         guard isActive else { return }
         isActive = false
+        messageListAppeared = false
+        pendingThreadController = nil
         throttler.cancel()
         if shouldMarkChannelRead {
             markChannelRead()
@@ -994,10 +1166,16 @@ import SwiftUI
     }
     
     private func updateScrolledIdToNewestMessage() {
-        if scrolledId != nil {
+        guard let newestMessageId = messages.first?.messageId else { return }
+        if scrolledId == newestMessageId {
             scrolledId = nil
+            DispatchQueue.main.async { [weak self] in
+                guard self?.scrolledId == nil else { return }
+                self?.scrolledId = newestMessageId
+            }
+        } else {
+            scrolledId = newestMessageId
         }
-        scrolledId = messages.first?.messageId
     }
 
     private func finishScrollingToLatestAfterLoadingFirstPage() {

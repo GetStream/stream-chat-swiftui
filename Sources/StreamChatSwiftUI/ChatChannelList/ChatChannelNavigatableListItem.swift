@@ -76,6 +76,29 @@ public struct ChatChannelNavigatableListItem<ChannelListItem: View, ChannelDesti
     }
 }
 
+/// How selecting a thread reply navigates to the reply.
+public struct ThreadReplyNavigation: Hashable, Sendable, CustomStringConvertible {
+    /// The name of the navigation mode.
+    public let rawValue: String
+
+    init(rawValue: String) {
+        self.rawValue = rawValue
+    }
+
+    public var description: String {
+        rawValue
+    }
+}
+
+public extension ThreadReplyNavigation {
+    /// Opens the channel and automatically navigates into the thread.
+    static let channelThenThread = Self(rawValue: "channelThenThread")
+    /// Opens the thread directly without first presenting the channel.
+    static let threadDirectly = Self(rawValue: "threadDirectly")
+    /// Opens the channel scrolled to the reply without navigating into the thread.
+    static let channelOnly = Self(rawValue: "channelOnly")
+}
+
 /// Used for representing selection of an item in the channel list.
 /// The optional message is used in case we need to scroll to a particular one in the message list.
 public final class ChannelSelectionInfo: Identifiable, @unchecked Sendable {
@@ -83,15 +106,19 @@ public final class ChannelSelectionInfo: Identifiable, @unchecked Sendable {
     public let channel: ChatChannel
     public let message: ChatMessage?
     public let searchType: ChannelListSearchType
+    /// How selecting a thread reply (`message?.parentMessageId != nil`) navigates to it.
+    public let threadReplyNavigation: ThreadReplyNavigation
 
     public init(
         channel: ChatChannel,
         message: ChatMessage?,
-        searchType: ChannelListSearchType = .messages
+        searchType: ChannelListSearchType = .messages,
+        threadReplyNavigation: ThreadReplyNavigation = .channelThenThread
     ) {
         self.channel = channel
         self.message = message
         self.searchType = searchType
+        self.threadReplyNavigation = threadReplyNavigation
         if let message {
             id = "\(channel.cid.id)-\(message.id)"
         } else {
