@@ -94,6 +94,39 @@ import XCTest
         XCTAssertFalse(destinationView.isMessageThread)
     }
 
+    func test_viewFactory_makeChannelDestination_channelOnlyPreservesExistingControllerDelegate() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+        let channel = ChatChannel.mockDMChannel()
+        let cachedController = ChatChannelTestHelpers.makeChannelController(
+            chatClient: chatClient,
+            chatChannel: channel
+        )
+        streamChat?.utils.channelControllerFactory.currentChannelController = cachedController
+        let liveViewModel = ChatChannelViewModel(channelController: cachedController)
+        let originalDelegate = cachedController.delegate
+        XCTAssertNotNil(originalDelegate)
+
+        let reply = ChatMessage.mock(id: .unique, cid: channel.cid, text: "reply", parentMessageId: .unique)
+        let channelOnlySelection = ChannelSelectionInfo(
+            channel: channel,
+            message: reply,
+            threadReplyNavigation: .channelOnly
+        )
+
+        // When
+        let destinationView = viewFactory.makeChannelDestination(options: ChannelDestinationOptions())(channelOnlySelection)
+        let host = UIHostingController(rootView: destinationView)
+        host.view.frame = CGRect(x: 0, y: 0, width: 320, height: 480)
+        host.view.layoutIfNeeded()
+
+        // Then
+        withExtendedLifetime(liveViewModel) {
+            XCTAssertTrue(cachedController.delegate === originalDelegate)
+            XCTAssertTrue(streamChat?.utils.channelControllerFactory.currentChannelController === cachedController)
+        }
+    }
+
     func test_viewFactory_makeEmptyChannelsView() {
         // Given
         let viewFactory = DefaultViewFactory.shared

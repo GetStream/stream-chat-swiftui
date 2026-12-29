@@ -167,9 +167,10 @@ extension ViewFactory {
     
     public func makeChannelDestination(options: ChannelDestinationOptions) -> @MainActor (ChannelSelectionInfo) -> ChatChannelView<Self> {
         { [unowned self] selectionInfo in
-            let controller = InjectedValues[\.utils]
-                .channelControllerFactory
-                .makeChannelController(for: selectionInfo.channel.cid)
+            let controllerFactory = InjectedValues[\.utils].channelControllerFactory
+            let controller = selectionInfo.threadReplyNavigation == .channelOnly
+                ? controllerFactory.makeStandaloneChannelController(for: selectionInfo.channel.cid)
+                : controllerFactory.makeChannelController(for: selectionInfo.channel.cid)
             if selectionInfo.threadReplyNavigation == .threadDirectly,
                let parentMessageId = selectionInfo.message?.parentMessageId,
                controller.channel != nil {
