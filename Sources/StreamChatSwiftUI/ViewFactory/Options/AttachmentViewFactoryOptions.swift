@@ -587,7 +587,11 @@ public final class AttachmentCameraPickerViewOptions: Sendable {
 // MARK: - Deprecated
 
 /// Options for creating the video player header view.
-@available(*, deprecated, message: "Consumed only by the deprecated `makeVideoPlayerHeaderView`; use `makeMediaViewer(options:)` for full-screen media playback. Will be removed in a future major release.")
+@available(
+    *,
+    deprecated,
+    message: "Consumed only by the deprecated `makeVideoPlayerHeaderView`; use `makeMediaViewer(options:)` for full-screen media playback. Will be removed in a future major release."
+)
 public final class VideoPlayerHeaderViewOptions: Sendable {
     /// The title to display in the header.
     public let title: String
@@ -604,7 +608,11 @@ public final class VideoPlayerHeaderViewOptions: Sendable {
 }
 
 /// Options for creating the video player footer view.
-@available(*, deprecated, message: "Consumed only by the deprecated `makeVideoPlayerFooterView`; use `makeMediaViewer(options:)` for full-screen media playback. Will be removed in a future major release.")
+@available(
+    *,
+    deprecated,
+    message: "Consumed only by the deprecated `makeVideoPlayerFooterView`; use `makeMediaViewer(options:)` for full-screen media playback. Will be removed in a future major release."
+)
 public final class VideoPlayerFooterViewOptions: Sendable {
     /// The video attachment being played.
     public let attachment: ChatMessageVideoAttachment

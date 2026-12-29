@@ -392,8 +392,11 @@ import XCTest
     func test_messageListView_viewModelInit_withReactions() {
         // Given
         let channel = ChatChannel.mockDMChannel(config: .init(reactionsEnabled: true))
-        let view = makeMessageListViewWithViewModel(channel: channel, messages: [.mock(id: .unique, cid: channel.cid, text: "Hello", author: .mock(id: .unique), reactionScores: [MessageReactionType(rawValue: "like"): 1])])
-            .applyDefaultSize()
+        let view = makeMessageListViewWithViewModel(
+            channel: channel,
+            messages: [.mock(id: .unique, cid: channel.cid, text: "Hello", author: .mock(id: .unique), reactionScores: [MessageReactionType(rawValue: "like"): 1])]
+        )
+        .applyDefaultSize()
 
         // Then
         assertSnapshot(matching: view, as: .image(perceptualPrecision: precision))
