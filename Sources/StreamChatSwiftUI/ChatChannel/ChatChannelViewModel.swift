@@ -34,6 +34,7 @@ import SwiftUI
     }
 
     private var isActive = true
+    private var pendingChannelMessageId: String?
     private var hasAppeared = false
     private var readsString = ""
     /// Whether the channel can currently be marked as read (user has seen first unread / is caught up).
@@ -431,8 +432,15 @@ import SwiftUI
     private func selectedMessageInChannel(notification: Notification) {
         resignFirstResponder()
         guard let messageId = notification.userInfo?[MessageRepliesConstants.channelMessageMessageId] as? String else { return }
+        if let message = channelController.dataStore.message(id: messageId), message.cid != channel?.cid {
+            return
+        }
         threadMessageShown = false
-        _ = jumpToMessage(messageId: messageId, skipThreadNavigation: true)
+        if isActive {
+            _ = jumpToMessage(messageId: messageId, skipThreadNavigation: true)
+        } else {
+            pendingChannelMessageId = messageId
+        }
     }
 
     func openSentInChannel(from notification: Notification) {
@@ -786,6 +794,12 @@ import SwiftUI
         checkNameChange()
         markEmptySoftUnreadChannelReadIfNeeded()
         navigateToInitialMessageIfNeeded()
+        if let pendingChannelMessageId {
+            self.pendingChannelMessageId = nil
+            DispatchQueue.main.async { [weak self] in
+                _ = self?.jumpToMessage(messageId: pendingChannelMessageId, skipThreadNavigation: true)
+            }
+        }
     }
     
     @objc public func onViewDissappear() {

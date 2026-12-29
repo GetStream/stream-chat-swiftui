@@ -12,6 +12,7 @@ public struct PinnedMessagesView<Factory: ViewFactory>: View {
     @Injected(\.images) private var images
     @Injected(\.utils) private var utils
     @Injected(\.chatClient) private var chatClient
+    @Environment(\.isPresentedFromChannel) private var isPresentedFromChannel
 
     @StateObject private var viewModel: PinnedMessagesViewModel
     
@@ -82,6 +83,20 @@ public struct PinnedMessagesView<Factory: ViewFactory>: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .onReceive(
+            NotificationCenter.default.publisher(
+                for: MessageRepliesConstants.channelMessageNavigationNotification
+            )
+        ) { notification in
+            guard isPresentedFromChannel,
+                  viewModel.selectedMessage != nil,
+                  let messageId = notification.userInfo?[MessageRepliesConstants.channelMessageMessageId] as? String else {
+                return
+            }
+            let controller = utils.channelControllerFactory.makeChannelController(for: channel.cid)
+            guard controller.dataStore.message(id: messageId)?.cid == channel.cid else { return }
+            viewModel.selectedMessage = nil
+        }
     }
 
     private func makeMessageDestination(message: ChatMessage) -> ChatChannelView<Factory> {

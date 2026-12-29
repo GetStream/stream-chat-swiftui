@@ -2450,6 +2450,73 @@ import XCTest
         XCTAssertNil(threadViewModel.sentInChannelSelection)
     }
 
+    func test_selectedMessageInChannel_whenInactive_defersJumpUntilViewAppears() {
+        let cid = ChannelId.unique
+        let latest = ChatMessage.mock(id: .unique, cid: cid, text: "Latest")
+        let target = ChatMessage.mock(id: .unique, cid: cid, text: "Sent in channel", parentMessageId: .unique)
+        let channelController = makeChannelController(messages: [latest, target])
+        channelController.channel_mock = .mock(cid: cid)
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+        viewModel.onViewAppear()
+        viewModel.threadMessageShown = true
+        viewModel.onViewDissappear()
+
+        NotificationCenter.default.post(
+            name: MessageRepliesConstants.channelMessageNavigationNotification,
+            object: nil,
+            userInfo: [MessageRepliesConstants.channelMessageMessageId: target.id]
+        )
+
+        XCTAssertFalse(viewModel.threadMessageShown)
+        XCTAssertNil(viewModel.scrolledId)
+
+        viewModel.onViewAppear()
+        let jumped = XCTestExpectation(description: "Deferred channel jump runs after appear")
+        DispatchQueue.main.async {
+            jumped.fulfill()
+        }
+        wait(for: [jumped], timeout: 1.0)
+
+        XCTAssertEqual(viewModel.scrolledId, target.id)
+    }
+
+    func test_selectedMessageInChannel_ignoresNotificationForOtherChannel() {
+        let cid = ChannelId.unique
+        let otherCid = ChannelId.unique
+        let latest = ChatMessage.mock(id: .unique, cid: cid, text: "Latest")
+        let otherMessageId = MessageId.unique
+        let channelController = makeChannelController(messages: [latest])
+        channelController.channel_mock = .mock(cid: cid)
+
+        let savedOther = expectation(description: "Saved message from another channel")
+        chatClient.databaseContainer.write({ session in
+            let otherChannelDTO = try session.saveChannel(
+                payload: .dummy(channel: .dummy(cid: otherCid))
+            )
+            _ = try session.saveMessage(
+                payload: .dummy(messageId: otherMessageId, parentId: .unique, cid: otherCid),
+                channelDTO: otherChannelDTO,
+                syncOwnReactions: false,
+                cache: nil
+            )
+        }, completion: { _ in savedOther.fulfill() })
+        wait(for: [savedOther], timeout: defaultTimeout)
+        XCTAssertEqual(channelController.dataStore.message(id: otherMessageId)?.cid, otherCid)
+
+        let viewModel = ChatChannelViewModel(channelController: channelController)
+        viewModel.onViewAppear()
+        viewModel.threadMessageShown = true
+
+        NotificationCenter.default.post(
+            name: MessageRepliesConstants.channelMessageNavigationNotification,
+            object: nil,
+            userInfo: [MessageRepliesConstants.channelMessageMessageId: otherMessageId]
+        )
+
+        XCTAssertTrue(viewModel.threadMessageShown)
+        XCTAssertNil(viewModel.scrolledId)
+    }
+
     // MARK: - private
 
     private func makeChannelController(
