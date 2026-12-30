@@ -145,6 +145,29 @@ import XCTest
         XCTAssertTrue(unmatched.contains(" fallback preview"))
     }
 
+    @available(iOS 15, *)
+    func test_unifiedSearchHighlightedText_withDefaultParameters_highlightsMatchedTermsAndRespectsModifier() {
+        let recorded = Recorder<UnifiedSearchTextHighlighter.Segment>()
+
+        showView(
+            UnifiedSearchHighlightedText(
+                text: "Party in the city",
+                query: "parties",
+                matchedTerms: ["party"]
+            )
+            .searchHighlightText { segment in
+                recorded.values.append(segment)
+                return AttributedString(segment.text)
+            },
+            size: size
+        )
+
+        let matched = Set(recorded.values.filter(\.isMatch).map(\.text))
+        let unmatched = Set(recorded.values.filter { !$0.isMatch }.map(\.text))
+        XCTAssertEqual(matched, ["Party"])
+        XCTAssertEqual(unmatched, [" in the city"])
+    }
+
     func test_unifiedSearchView_results_whenOneToOneChannelHasNoName() async {
         let currentUser: ChatChannelMember = .mock(id: chatClient.currentUserId!, name: "Leia Organa")
         let mateo = ChatUser.mock(id: "mateo", name: "Mateo Alvarez", imageURL: imageURL("vader"))
