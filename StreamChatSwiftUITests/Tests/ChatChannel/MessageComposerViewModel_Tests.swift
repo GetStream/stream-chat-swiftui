@@ -4542,11 +4542,57 @@ import XCTest
         XCTAssertFalse(viewModel.canSendPoll)
         XCTAssertFalse(viewModel.canScheduleMessage)
     }
+
+    func test_updateDraftMessage_whilePendingPostSendClear_doesNotSaveDraft() {
+        let utils = Utils(messageListConfig: MessageListConfig(draftMessagesEnabled: true))
+        streamChat = StreamChat(chatClient: chatClient, utils: utils)
+        let deferredController = DeferredSendSpyChannelController(
+            channelQuery: ChannelQuery(cid: .unique),
+            channelListQuery: nil,
+            client: chatClient,
+            isChannelAlreadyCreated: false,
+            createsChannelOnFirstMessage: true
+        )
+        let viewModel = MessageComposerViewModel(
+            channelController: deferredController,
+            messageController: nil
+        )
+        viewModel.text = "Ready for launch!"
+
+        viewModel.sendMessage()
+        viewModel.updateDraftMessage(quotedMessage: nil)
+
+        XCTAssertEqual(deferredController.updateDraftMessageCallCount, 0)
+    }
 }
 
 private final class DeferredSendSpyChannelController: ChatChannelController_Mock, @unchecked Sendable {
     var capturedCompletions: [@MainActor (Result<MessageId, Error>) -> Void] = []
     var capturedTexts: [String] = []
+    var updateDraftMessageCallCount = 0
+
+    override func updateDraftMessage(
+        text: String,
+        isSilent: Bool = false,
+        attachments: [AnyAttachmentPayload] = [],
+        mentionedUserIds: [UserId] = [],
+        quotedMessageId: MessageId? = nil,
+        command: Command? = nil,
+        extraData: [String: RawJSON] = [:],
+        completion: (@MainActor (Result<DraftMessage, Error>) -> Void)? = nil
+    ) {
+        updateDraftMessageCallCount += 1
+        super.updateDraftMessage(
+            text: text,
+            isSilent: isSilent,
+            attachments: attachments,
+            mentionedUserIds: mentionedUserIds,
+            quotedMessageId: quotedMessageId,
+            command: command,
+            extraData: extraData,
+            completion: completion
+        )
+    }
 
     override func createNewMessage(
         messageId: MessageId? = nil,

@@ -462,7 +462,10 @@ import SwiftUI
         isSilent: Bool = false,
         extraData: [String: RawJSON] = [:]
     ) {
-        guard utils.messageListConfig.draftMessagesEnabled && hasContent && editedScheduledMessage == nil else {
+        guard utils.messageListConfig.draftMessagesEnabled
+            && hasContent
+            && editedScheduledMessage == nil
+            && pendingClearTextWorkItem == nil else {
             return
         }
         let mentionedUserIds = mentionedUsers.map(\.id)

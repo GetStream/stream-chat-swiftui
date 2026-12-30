@@ -79,7 +79,10 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
 
     public var body: some View {
         ZStack {
-            if viewModel.channel != nil || viewModel.isChannelUncreated {
+            // Keep the channel content mounted across the brief window after `isChannelCreated`
+            // becomes `true` and before the saved `ChatChannel` reaches `viewModel.channel`,
+            // so SwiftUI does not tear down `MessageComposerView`.
+            if viewModel.channel != nil || viewModel.channelController.createsChannelOnFirstMessage {
                 VStack(spacing: 0) {
                     if let channel = viewModel.channel, !viewModel.messages.isEmpty {
                         MessageListView(
