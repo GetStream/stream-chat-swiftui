@@ -186,6 +186,86 @@ import SwiftUI
 
     @Published public private(set) var channel: ChatChannel?
 
+    /// A Boolean value indicating whether this view model is displaying a deferred channel
+    /// that has not yet been created on the backend.
+    public var isChannelUncreated: Bool {
+        channel == nil && channelController.createsChannelOnFirstMessage && !channelController.isChannelCreated
+    }
+
+    private var uncreatedChannelMembers: [ChatUser] = []
+
+    var uncreatedChannelTitle: String {
+        if let name = channelController.channelQuery.name, !name.isEmpty {
+            return name
+        }
+        let otherMembers = resolvedUncreatedChannelOtherMembers
+        if !otherMembers.isEmpty {
+            return otherMembers.map { $0.name ?? $0.id }.joined(separator: ", ")
+        }
+        let otherIds = channelController.channelQuery.memberIds
+            .subtracting([chatClient.currentUserId].compactMap { $0 })
+            .sorted()
+        return otherIds.joined(separator: ", ")
+    }
+
+    var uncreatedChannelSubtitle: String {
+        let query = channelController.channelQuery
+        let memberIds = query.memberIds
+        let isDirectMessage = query.cid == nil && (query.name?.isEmpty ?? true) && memberIds.count <= 2
+        if isDirectMessage, let otherMember = resolvedUncreatedChannelOtherMembers.first {
+            if otherMember.isOnline {
+                return L10n.Message.Title.online
+            } else if let lastActiveAt = otherMember.lastActiveAt,
+                      let timeAgo = DateUtils.timeAgo(relativeTo: lastActiveAt) {
+                return timeAgo
+            } else {
+                return L10n.Message.Title.offline
+            }
+        }
+        guard !memberIds.isEmpty else { return "" }
+        return L10n.Message.Title.group(memberIds.count, 0)
+    }
+
+    var uncreatedChannelAvatarInfo: (
+        url: URL?,
+        stackedPlaceholders: [(url: URL?, initials: String)],
+        memberCount: Int,
+        isDirectMessage: Bool,
+        indicator: AvatarIndicator
+    ) {
+        let query = channelController.channelQuery
+        let otherMembers = resolvedUncreatedChannelOtherMembers
+        let memberCount = max(query.memberIds.count, otherMembers.count)
+        let isDirectMessage = query.cid == nil && (query.name?.isEmpty ?? true) && memberCount <= 2
+        let placeholders = otherMembers.map { ($0.imageURL, UserAvatar.initials(from: $0.name ?? "")) }
+        let indicator: AvatarIndicator = isDirectMessage && otherMembers.first?.isOnline == true ? .online : .none
+        return (
+            url: query.imageURL,
+            stackedPlaceholders: placeholders,
+            memberCount: memberCount,
+            isDirectMessage: isDirectMessage,
+            indicator: indicator
+        )
+    }
+
+    private var resolvedUncreatedChannelOtherMembers: [ChatUser] {
+        let currentUserId = chatClient.currentUserId
+        let byId = Dictionary(
+            uncreatedChannelMembers.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let otherIds = channelController.channelQuery.memberIds
+            .subtracting([currentUserId].compactMap { $0 })
+            .sorted()
+        let resolvedFromQuery = otherIds.compactMap { id in
+            byId[id] ?? channelController.dataStore.user(id: id)
+        }
+        if !resolvedFromQuery.isEmpty {
+            return resolvedFromQuery
+        }
+        return uncreatedChannelMembers.filter { $0.id != currentUserId }
+    }
+
     public var isMessageThread: Bool {
         messageController != nil
     }
@@ -211,9 +291,11 @@ import SwiftUI
         channelController: ChatChannelController,
         messageController: ChatMessageController? = nil,
         scrollToMessage: ChatMessage? = nil,
-        skipsInitialThreadNavigation: Bool
+        skipsInitialThreadNavigation: Bool,
+        uncreatedChannelMembers: [ChatUser] = []
     ) {
         self.channelController = channelController
+        self.uncreatedChannelMembers = uncreatedChannelMembers
         channelDataSource = Self.makeDataSource(
             channelController: channelController,
             messageController: messageController
@@ -337,7 +419,9 @@ import SwiftUI
             guard let self else { return }
             synchronizingChannel = false
             if error != nil, channel == nil {
-                channelLoadingFailed = true
+                if !isChannelUncreated {
+                    channelLoadingFailed = true
+                }
                 return
             }
             navigateToInitialMessageIfNeeded()
@@ -828,6 +912,13 @@ import SwiftUI
     }
 
     open func eventsController(_ controller: EventsController, didReceiveEvent event: Event) {
+        if let connectionEvent = event as? ConnectionStatusUpdated,
+           connectionEvent.connectionStatus == .connected,
+           isChannelUncreated {
+            synchronizeChannel()
+            return
+        }
+
         guard let pendingEvent = event as? NewMessagePendingEvent else { return }
         guard pendingEvent.cid == channelController.cid else { return }
 

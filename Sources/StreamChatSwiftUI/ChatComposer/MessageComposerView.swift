@@ -146,9 +146,6 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
                         onTap: { viewModel.sendMessage() }
                     )
                 )
-                .alert(isPresented: $viewModel.errorShown) {
-                    Alert.defaultErrorAlert
-                }
                 .opacity(viewModel.recordingState.showsComposer ? 1 : 0)
                 .frame(width: viewModel.recordingState.showsComposer ? nil : 0)
                 .animation(.easeInOut(duration: 0.25), value: viewModel.recordingState.showsComposer)
@@ -333,6 +330,9 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
         .background(scheduledMessageListNavigationLink)
         .sheet(item: $viewModel.scheduledMessageSheet) { sheet in
             scheduledMessageSheet(sheet)
+        }
+        .alert(isPresented: $viewModel.errorShown) {
+            Alert.defaultErrorAlert
         }
         .overlay(
             factory.styles.composerPlacement == .docked ? composerDivider : nil,

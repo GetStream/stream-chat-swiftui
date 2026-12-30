@@ -58,7 +58,8 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
         composerPlacement: ComposerPlacement = .floating,
         isInSplitView: Bool = false,
         skipsThreadNavigation: Bool = false,
-        opensSentInChannel: Bool = false
+        opensSentInChannel: Bool = false,
+        uncreatedChannelMembers: [ChatUser] = []
     ) {
         _floatingComposerHeight = State(initialValue: Self.defaultFloatingComposerHeight())
         _viewModel = StateObject(
@@ -66,7 +67,8 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
                 with: channelController,
                 messageController: messageController,
                 scrollToMessage: scrollToMessage,
-                skipsInitialThreadNavigation: skipsThreadNavigation
+                skipsInitialThreadNavigation: skipsThreadNavigation,
+                uncreatedChannelMembers: uncreatedChannelMembers
             )
         )
         factory = viewFactory
@@ -77,9 +79,12 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
 
     public var body: some View {
         ZStack {
-            if let channel = viewModel.channel {
+            // Keep the channel content mounted across the brief window after `isChannelCreated`
+            // becomes `true` and before the saved `ChatChannel` reaches `viewModel.channel`,
+            // so SwiftUI does not tear down `MessageComposerView`.
+            if viewModel.channel != nil || viewModel.channelController.createsChannelOnFirstMessage {
                 VStack(spacing: 0) {
-                    if !viewModel.messages.isEmpty {
+                    if let channel = viewModel.channel, !viewModel.messages.isEmpty {
                         MessageListView(
                             factory: factory,
                             channel: channel,
@@ -128,7 +133,7 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
                                 }
                                 : nil
                         )
-                    } else {
+                    } else if let channel = viewModel.channel {
                         ZStack(alignment: emptyChannelTypingIndicatorAlignment) {
                             factory.makeEmptyMessagesView(options: EmptyMessagesViewOptions(channel: channel))
                                 // Keeps the empty view filling (and centered in) the
@@ -149,28 +154,24 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
                                 .padding(.bottom, messagesStartAtTheTop ? 0 : emptyChannelTypingIndicatorBottomPadding)
                             }
                         }
+                    } else {
+                        Color(colors.backgroundCoreApp)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .accessibilityIdentifier("EmptyMessagesView")
+                            .dismissKeyboardOnTap(enabled: keyboardShown) {
+                                hideComposerCommandsAndAttachmentsPicker()
+                            }
                     }
 
                     Divider()
                         .opacity(0)
                         .navigationBarBackButtonHidden(viewModel.reactionsShown)
-                        .if(viewModel.reactionsShown, transform: { view in
-                            view.modifier(factory.makeChannelBarsVisibilityViewModifier(options: ChannelBarsVisibilityViewModifierOptions(shouldShow: false)))
-                        })
-                        .if(!viewModel.reactionsShown, transform: { view in
-                            view.modifier(factory.makeChannelBarsVisibilityViewModifier(options: ChannelBarsVisibilityViewModifierOptions(shouldShow: true)))
-                        })
-                        .if(viewModel.channelHeaderType != .messageThread) { view in
-                            view.modifier(factory.makeChannelHeaderViewModifier(
-                                options: ChannelHeaderViewModifierOptions(
-                                    channel: channel,
-                                    shouldShowTypingIndicator: viewModel.shouldShowNavigationBarTypingIndicator
-                                )
-                            ))
-                        }
-                        .if(viewModel.channelHeaderType == .messageThread) { view in
-                            view.modifier(factory.makeMessageThreadHeaderViewModifier(options: MessageThreadHeaderViewModifierOptions()))
-                        }
+                        .modifier(
+                            factory.makeChannelBarsVisibilityViewModifier(
+                                options: ChannelBarsVisibilityViewModifierOptions(shouldShow: !viewModel.reactionsShown)
+                            )
+                        )
+                        .modifier(channelHeaderModifier)
                         .animation(nil)
 
                     if composerPlacement == .docked {
@@ -181,39 +182,41 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
                             ) ? 0 : 1)
                     }
 
-                    if !isMessageThread {
-                        NavigationLink(
-                            isActive: $viewModel.threadMessageShown
-                        ) {
-                            if let message = viewModel.threadMessage {
-                                let threadDestination = factory.makeMessageThreadDestination(options: MessageThreadDestinationOptions())
-                                threadDestination(channel, message)
-                            } else {
+                    if let channel = viewModel.channel {
+                        if !isMessageThread {
+                            NavigationLink(
+                                isActive: $viewModel.threadMessageShown
+                            ) {
+                                if let message = viewModel.threadMessage {
+                                    let threadDestination = factory.makeMessageThreadDestination(options: MessageThreadDestinationOptions())
+                                    threadDestination(channel, message)
+                                } else {
+                                    EmptyView()
+                                }
+                            } label: {
                                 EmptyView()
                             }
-                        } label: {
-                            EmptyView()
-                        }
-                        .opacity(0) // Fixes showing accessibility button shape
-                    } else if opensSentInChannel {
-                        NavigationLink(
-                            isActive: $viewModel.sentInChannelShown
-                        ) {
-                            if let selectionInfo = viewModel.sentInChannelSelection {
-                                LazyView(
-                                    factory.makeChannelDestination(
-                                        options: ChannelDestinationOptions(isInSplitView: isInSplitView)
-                                    )(selectionInfo)
-                                )
-                            } else {
+                            .opacity(0) // Fixes showing accessibility button shape
+                        } else if opensSentInChannel {
+                            NavigationLink(
+                                isActive: $viewModel.sentInChannelShown
+                            ) {
+                                if let selectionInfo = viewModel.sentInChannelSelection {
+                                    LazyView(
+                                        factory.makeChannelDestination(
+                                            options: ChannelDestinationOptions(isInSplitView: isInSplitView)
+                                        )(selectionInfo)
+                                    )
+                                } else {
+                                    EmptyView()
+                                }
+                            } label: {
                                 EmptyView()
                             }
-                        } label: {
-                            EmptyView()
+                            .isDetailLink(!isInSplitView)
+                            .opacity(0) // Fixes showing accessibility button shape
+                            .accessibilityHidden(true)
                         }
-                        .isDetailLink(!isInSplitView)
-                        .opacity(0) // Fixes showing accessibility button shape
-                        .accessibilityHidden(true)
                     }
                 }
                 // While the reactions overlay is shown it acts as a modal: hide the
@@ -222,10 +225,10 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
                 // overlay itself stays accessible.
                 .accessibilityHidden(viewModel.reactionsShown)
                 .overlay(
-                    viewModel.currentSnapshot != nil && messageDisplayInfo != nil && viewModel.reactionsShown ?
+                    viewModel.channel != nil && viewModel.currentSnapshot != nil && messageDisplayInfo != nil && viewModel.reactionsShown ?
                         factory.makeReactionsOverlayView(
                             options: ReactionsOverlayViewOptions(
-                                channel: channel,
+                                channel: viewModel.channel!,
                                 currentSnapshot: viewModel.currentSnapshot!,
                                 messageDisplayInfo: messageDisplayInfo!,
                                 onBackgroundTap: {
@@ -321,6 +324,25 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
         }
     }
     
+    private var channelHeaderModifier: ChannelHeaderContainerModifier<Factory> {
+        let avatarInfo = viewModel.uncreatedChannelAvatarInfo
+        return ChannelHeaderContainerModifier(
+            factory: factory,
+            channel: viewModel.channel,
+            headerType: viewModel.channelHeaderType,
+            shouldShowTypingIndicator: viewModel.shouldShowNavigationBarTypingIndicator,
+            uncreatedHeader: UncreatedChannelHeaderModifier(
+                title: viewModel.uncreatedChannelTitle,
+                subtitle: viewModel.uncreatedChannelSubtitle,
+                avatarURL: avatarInfo.url,
+                stackedPlaceholders: avatarInfo.stackedPlaceholders,
+                memberCount: avatarInfo.memberCount,
+                isDirectMessage: avatarInfo.isDirectMessage,
+                indicator: avatarInfo.indicator
+            )
+        )
+    }
+
     private var composerView: some View {
         factory.makeMessageComposerViewType(
             options: MessageComposerViewTypeOptions(
@@ -453,6 +475,34 @@ private struct FloatingComposerContainer<Composer: View>: ViewModifier {
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                     )
             }
+        }
+    }
+}
+
+private struct ChannelHeaderContainerModifier<Factory: ViewFactory>: ViewModifier {
+    let factory: Factory
+    let channel: ChatChannel?
+    let headerType: ChannelHeaderType
+    let shouldShowTypingIndicator: Bool
+    let uncreatedHeader: UncreatedChannelHeaderModifier
+
+    func body(content: Content) -> some View {
+        if headerType == .messageThread {
+            content
+                .modifier(factory.makeMessageThreadHeaderViewModifier(options: MessageThreadHeaderViewModifierOptions()))
+        } else if let channel {
+            content
+                .modifier(
+                    factory.makeChannelHeaderViewModifier(
+                        options: ChannelHeaderViewModifierOptions(
+                            channel: channel,
+                            shouldShowTypingIndicator: shouldShowTypingIndicator
+                        )
+                    )
+                )
+        } else {
+            content
+                .modifier(uncreatedHeader)
         }
     }
 }

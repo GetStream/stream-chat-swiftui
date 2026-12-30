@@ -36,6 +36,11 @@ struct GroupNameView: View, KeyboardReadable {
             }
             .padding()
 
+            Toggle("Create on first message", isOn: $viewModel.createsChannelOnFirstMessage)
+                .font(fonts.body)
+                .padding(.horizontal)
+                .padding(.bottom, 12)
+
             UsersHeaderView(title: "\(viewModel.selectedUsers.count) Members")
 
             List(viewModel.selectedUsers) { user in

@@ -50,13 +50,15 @@ import SwiftUI
         with channelController: ChatChannelController,
         messageController: ChatMessageController?,
         scrollToMessage: ChatMessage?,
-        skipsInitialThreadNavigation: Bool
+        skipsInitialThreadNavigation: Bool,
+        uncreatedChannelMembers: [ChatUser] = []
     ) -> ChatChannelViewModel {
         ChatChannelViewModel(
             channelController: channelController,
             messageController: messageController,
             scrollToMessage: scrollToMessage,
-            skipsInitialThreadNavigation: skipsInitialThreadNavigation
+            skipsInitialThreadNavigation: skipsInitialThreadNavigation,
+            uncreatedChannelMembers: uncreatedChannelMembers
         )
     }
 

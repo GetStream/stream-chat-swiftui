@@ -30,13 +30,17 @@ extension ChatClient {
         }
     }
 
-    // The channel is created when the controller is synchronized, if it does not exist yet.
-    func directMessageChannelController(with userId: UserId, team: TeamId? = nil) -> ChatChannelController? {
+    func directMessageChannelController(
+        with userId: UserId,
+        team: TeamId? = nil,
+        createsChannelOnFirstMessage: Bool = false
+    ) -> ChatChannelController? {
         guard let currentUserId else { return nil }
         return try? channelController(
             createDirectMessageChannelWith: [currentUserId, userId],
             team: team,
-            extraData: [:]
+            extraData: [:],
+            createsChannelOnFirstMessage: createsChannelOnFirstMessage
         )
     }
 }

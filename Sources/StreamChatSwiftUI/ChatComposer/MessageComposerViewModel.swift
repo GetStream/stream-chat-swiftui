@@ -462,7 +462,10 @@ import SwiftUI
         isSilent: Bool = false,
         extraData: [String: RawJSON] = [:]
     ) {
-        guard utils.messageListConfig.draftMessagesEnabled && hasContent && editedScheduledMessage == nil else {
+        guard utils.messageListConfig.draftMessagesEnabled
+            && hasContent
+            && editedScheduledMessage == nil
+            && pendingClearTextWorkItem == nil else {
             return
         }
         let mentionedUserIds = mentionedUsers.map(\.id)
@@ -627,6 +630,9 @@ import SwiftUI
         
         do {
             let attachments = try convertAddedAssetsToPayloads()
+            let isDeferredCreation = messageController == nil
+                && channelController.createsChannelOnFirstMessage
+                && !channelController.isChannelCreated
             if let messageController {
                 messageController.createNewReply(
                     text: messageText,
@@ -648,6 +654,56 @@ import SwiftUI
                         completion()
                     case .failure:
                         self?.isSendingMessage = false
+                        self?.errorShown = true
+                    }
+                }
+                clearInputData()
+            } else if isDeferredCreation {
+                let textToSend = messageText
+                let quotedMessageId = quotedMessage?.wrappedValue?.id
+                let unsentText = text
+                let unsentAssets = composerAssets
+                let unsentVoiceRecordings = addedVoiceRecordings
+                let unsentCustomAttachments = addedCustomAttachments
+                let unsentMentionedUsers = self.mentionedUsers
+                let unsentMentionedRoles = self.mentionedRoles
+                let unsentMentionedGroups = self.mentionedGroups
+                let unsentMentionsHere = self.mentionsHere
+                let unsentMentionsChannel = self.mentionsChannel
+                clearInputData()
+                let unsentMessage = UnsentDeferredMessage(
+                    text: unsentText,
+                    composerAssets: unsentAssets,
+                    addedVoiceRecordings: unsentVoiceRecordings,
+                    addedCustomAttachments: unsentCustomAttachments,
+                    mentionedUsers: unsentMentionedUsers,
+                    mentionedRoles: unsentMentionedRoles,
+                    mentionedGroups: unsentMentionedGroups,
+                    mentionsHere: unsentMentionsHere,
+                    mentionsChannel: unsentMentionsChannel,
+                    clearWorkItem: pendingClearTextWorkItem
+                )
+
+                channelController.createNewMessage(
+                    text: textToSend,
+                    isSilent: isSilent,
+                    attachments: attachments,
+                    mentionedUserIds: mentionedUserIds,
+                    mentionedHere: mentionsHere,
+                    mentionedChannel: mentionsChannel,
+                    mentionedGroupIds: mentionedGroupIds,
+                    mentionedRoles: mentionedRoles,
+                    quotedMessageId: quotedMessageId,
+                    skipPush: skipPush,
+                    skipEnrichUrl: skipEnrichUrl,
+                    extraData: extraData
+                ) { [weak self] in
+                    switch $0 {
+                    case .success:
+                        self?.checkChannelCooldown()
+                        completion()
+                    case .failure:
+                        self?.restoreUnsentDeferredMessage(unsentMessage)
                         self?.errorShown = true
                     }
                 }
@@ -674,9 +730,8 @@ import SwiftUI
                         self?.errorShown = true
                     }
                 }
+                clearInputData()
             }
-
-            clearInputData()
         } catch {
             isSendingMessage = false
             errorShown = true
@@ -1270,16 +1325,61 @@ import SwiftUI
     /// (e.g. from ConfirmEdit to the microphone) without a visual flash.
     static let clearTextDelay: TimeInterval = 0.1
 
+    private var pendingClearTextWorkItem: DispatchWorkItem?
+
+    private struct UnsentDeferredMessage {
+        let text: String
+        let composerAssets: [ComposerAsset]
+        let addedVoiceRecordings: [AddedVoiceRecording]
+        let addedCustomAttachments: [CustomAttachment]
+        let mentionedUsers: Set<ChatUser>
+        let mentionedRoles: Set<String>
+        let mentionedGroups: [UserGroup]
+        let mentionsHere: Bool
+        let mentionsChannel: Bool
+        let clearWorkItem: DispatchWorkItem?
+    }
+
+    private var isComposerInputEmpty: Bool {
+        text.isEmpty
+            && composerAssets.isEmpty
+            && addedVoiceRecordings.isEmpty
+            && addedCustomAttachments.isEmpty
+    }
+
+    private func restoreUnsentDeferredMessage(_ unsent: UnsentDeferredMessage) {
+        let isOwnClearPending = unsent.clearWorkItem != nil && pendingClearTextWorkItem === unsent.clearWorkItem
+        if isOwnClearPending {
+            pendingClearTextWorkItem?.cancel()
+            pendingClearTextWorkItem = nil
+            isSendingMessage = false
+        }
+        guard isOwnClearPending || isComposerInputEmpty else { return }
+        text = unsent.text
+        composerAssets = unsent.composerAssets
+        addedVoiceRecordings = unsent.addedVoiceRecordings
+        addedCustomAttachments = unsent.addedCustomAttachments
+        mentionedUsers = unsent.mentionedUsers
+        mentionedRoles = unsent.mentionedRoles
+        mentionedGroups = unsent.mentionedGroups
+        mentionsHere = unsent.mentionsHere
+        mentionsChannel = unsent.mentionsChannel
+    }
+
     private func clearText() {
         // This is needed because of autocompleting text from the keyboard.
         // The update of the text is done in the next cycle, so it overrides
         // the setting of this value to empty string.
         // isSendingMessage is also reset here so the guard in sendMessage() stays
         // active for the full delay, preventing double-sends.
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.clearTextDelay) { [weak self] in
+        pendingClearTextWorkItem?.cancel()
+        let workItem = DispatchWorkItem { [weak self] in
+            self?.pendingClearTextWorkItem = nil
             self?.text = ""
             self?.isSendingMessage = false
         }
+        pendingClearTextWorkItem = workItem
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.clearTextDelay, execute: workItem)
     }
 
     /// Same as clearText() but it just clears the command id.

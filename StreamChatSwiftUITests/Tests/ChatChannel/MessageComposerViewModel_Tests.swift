@@ -4390,6 +4390,253 @@ import XCTest
         wait(for: [expectation], timeout: 5.0)
         return url
     }
+
+    // MARK: - Deferred Channel Creation
+
+    func test_sendMessage_whenDeferredChannelCreationFailsImmediately_restoresTextAndCancelsDelayedClear() {
+        let deferredController = DeferredSendSpyChannelController(
+            channelQuery: ChannelQuery(cid: .unique),
+            channelListQuery: nil,
+            client: chatClient,
+            isChannelAlreadyCreated: false,
+            createsChannelOnFirstMessage: true
+        )
+        let viewModel = MessageComposerViewModel(
+            channelController: deferredController,
+            messageController: nil
+        )
+        viewModel.text = "Keep my draft"
+
+        viewModel.sendMessage()
+
+        XCTAssertEqual(deferredController.createNewMessageCallCount, 1)
+        deferredController.capturedCompletions.first?(.failure(ClientError.ConnectionError()))
+
+        XCTAssertEqual(viewModel.text, "Keep my draft")
+        XCTAssertFalse(viewModel.isSendingMessage)
+        XCTAssertTrue(viewModel.errorShown)
+
+        let afterDelay = expectation(description: "wait past clearTextDelay")
+        DispatchQueue.main.asyncAfter(deadline: .now() + MessageComposerViewModel.clearTextDelay + 0.05) {
+            afterDelay.fulfill()
+        }
+        wait(for: [afterDelay], timeout: 1.0)
+        XCTAssertEqual(viewModel.text, "Keep my draft")
+    }
+
+    func test_sendMessage_whenDeferredChannelCreationFailsAfterClear_restoresTextWhenEmpty() {
+        let deferredController = DeferredSendSpyChannelController(
+            channelQuery: ChannelQuery(cid: .unique),
+            channelListQuery: nil,
+            client: chatClient,
+            isChannelAlreadyCreated: false,
+            createsChannelOnFirstMessage: true
+        )
+        let viewModel = MessageComposerViewModel(
+            channelController: deferredController,
+            messageController: nil
+        )
+        viewModel.text = "Restore me"
+
+        viewModel.sendMessage()
+
+        let clearedExpectation = expectation(description: "text cleared after delay")
+        DispatchQueue.main.asyncAfter(deadline: .now() + MessageComposerViewModel.clearTextDelay + 0.05) {
+            clearedExpectation.fulfill()
+        }
+        wait(for: [clearedExpectation], timeout: 1.0)
+        XCTAssertTrue(viewModel.text.isEmpty)
+
+        deferredController.capturedCompletions.first?(.failure(ClientError.ConnectionError()))
+
+        XCTAssertEqual(viewModel.text, "Restore me")
+        XCTAssertTrue(viewModel.errorShown)
+    }
+
+    func test_sendMessage_whenDeferredChannelCreationFailsAfterClear_doesNotOverwriteNewText() {
+        let deferredController = DeferredSendSpyChannelController(
+            channelQuery: ChannelQuery(cid: .unique),
+            channelListQuery: nil,
+            client: chatClient,
+            isChannelAlreadyCreated: false,
+            createsChannelOnFirstMessage: true
+        )
+        let viewModel = MessageComposerViewModel(
+            channelController: deferredController,
+            messageController: nil
+        )
+        viewModel.text = "First message"
+
+        viewModel.sendMessage()
+
+        let clearedExpectation = expectation(description: "text cleared after delay")
+        DispatchQueue.main.asyncAfter(deadline: .now() + MessageComposerViewModel.clearTextDelay + 0.05) {
+            clearedExpectation.fulfill()
+        }
+        wait(for: [clearedExpectation], timeout: 1.0)
+
+        viewModel.text = "Typing second"
+        deferredController.capturedCompletions.first?(.failure(ClientError.ConnectionError()))
+
+        XCTAssertEqual(viewModel.text, "Typing second")
+        XCTAssertTrue(viewModel.errorShown)
+    }
+
+    func test_sendMessage_whenDeferredChannelCreationInFlight_allowsQueueingNextMessage() {
+        let deferredController = DeferredSendSpyChannelController(
+            channelQuery: ChannelQuery(cid: .unique),
+            channelListQuery: nil,
+            client: chatClient,
+            isChannelAlreadyCreated: false,
+            createsChannelOnFirstMessage: true
+        )
+        let viewModel = MessageComposerViewModel(
+            channelController: deferredController,
+            messageController: nil
+        )
+        viewModel.text = "First message"
+
+        let firstCompletion = expectation(description: "first send completion")
+        viewModel.sendMessage {
+            firstCompletion.fulfill()
+        }
+        XCTAssertEqual(deferredController.createNewMessageCallCount, 1)
+
+        let clearedExpectation = expectation(description: "text cleared after delay")
+        DispatchQueue.main.asyncAfter(deadline: .now() + MessageComposerViewModel.clearTextDelay + 0.05) {
+            clearedExpectation.fulfill()
+        }
+        wait(for: [clearedExpectation], timeout: 1.0)
+        XCTAssertTrue(viewModel.text.isEmpty)
+        XCTAssertFalse(viewModel.isSendingMessage)
+
+        viewModel.text = "Second message"
+        let secondCompletion = expectation(description: "second send completion")
+        viewModel.sendMessage {
+            secondCompletion.fulfill()
+        }
+        XCTAssertEqual(deferredController.createNewMessageCallCount, 2)
+        XCTAssertEqual(deferredController.capturedTexts, ["First message", "Second message"])
+
+        deferredController.capturedCompletions[0](.success("msg-1"))
+        deferredController.capturedCompletions[1](.success("msg-2"))
+        wait(for: [firstCompletion, secondCompletion], timeout: 1.0)
+        XCTAssertFalse(viewModel.errorShown)
+    }
+
+    func test_uncreatedDeferredChannel_composerCapabilityDefaults() {
+        let deferredController = DeferredSendSpyChannelController(
+            channelQuery: ChannelQuery(cid: .unique),
+            channelListQuery: nil,
+            client: chatClient,
+            isChannelAlreadyCreated: false,
+            createsChannelOnFirstMessage: true
+        )
+        let viewModel = MessageComposerViewModel(
+            channelController: deferredController,
+            messageController: nil
+        )
+
+        XCTAssertTrue(viewModel.canSendMessage)
+        XCTAssertTrue(viewModel.canUploadFile)
+        XCTAssertFalse(viewModel.canSendPoll)
+        XCTAssertFalse(viewModel.canScheduleMessage)
+    }
+
+    func test_updateDraftMessage_whilePendingPostSendClear_doesNotSaveDraft() {
+        let utils = Utils(messageListConfig: MessageListConfig(draftMessagesEnabled: true))
+        streamChat = StreamChat(chatClient: chatClient, utils: utils)
+        let deferredController = DeferredSendSpyChannelController(
+            channelQuery: ChannelQuery(cid: .unique),
+            channelListQuery: nil,
+            client: chatClient,
+            isChannelAlreadyCreated: false,
+            createsChannelOnFirstMessage: true
+        )
+        let viewModel = MessageComposerViewModel(
+            channelController: deferredController,
+            messageController: nil
+        )
+        viewModel.text = "Ready for launch!"
+
+        viewModel.sendMessage()
+        viewModel.updateDraftMessage(quotedMessage: nil)
+
+        XCTAssertEqual(deferredController.updateDraftMessageCallCount, 0)
+    }
+}
+
+private final class DeferredSendSpyChannelController: ChatChannelController_Mock, @unchecked Sendable {
+    var capturedCompletions: [@MainActor (Result<MessageId, Error>) -> Void] = []
+    var capturedTexts: [String] = []
+    var updateDraftMessageCallCount = 0
+
+    override func updateDraftMessage(
+        text: String,
+        isSilent: Bool = false,
+        attachments: [AnyAttachmentPayload] = [],
+        mentionedUserIds: [UserId] = [],
+        quotedMessageId: MessageId? = nil,
+        command: Command? = nil,
+        extraData: [String: RawJSON] = [:],
+        completion: (@MainActor (Result<DraftMessage, Error>) -> Void)? = nil
+    ) {
+        updateDraftMessageCallCount += 1
+        super.updateDraftMessage(
+            text: text,
+            isSilent: isSilent,
+            attachments: attachments,
+            mentionedUserIds: mentionedUserIds,
+            quotedMessageId: quotedMessageId,
+            command: command,
+            extraData: extraData,
+            completion: completion
+        )
+    }
+
+    override func createNewMessage(
+        messageId: MessageId? = nil,
+        text: String,
+        pinning: MessagePinning? = nil,
+        isSilent: Bool = false,
+        attachments: [AnyAttachmentPayload] = [],
+        mentionedUserIds: [UserId] = [],
+        mentionedHere: Bool = false,
+        mentionedChannel: Bool = false,
+        mentionedGroupIds: [String] = [],
+        mentionedRoles: [String] = [],
+        quotedMessageId: MessageId? = nil,
+        skipPush: Bool = false,
+        skipEnrichUrl: Bool = false,
+        restrictedVisibility: [UserId] = [],
+        location: NewLocationInfo? = nil,
+        extraData: [String: RawJSON] = [:],
+        completion: (@MainActor (Result<MessageId, Error>) -> Void)? = nil
+    ) {
+        capturedTexts.append(text)
+        if let completion {
+            capturedCompletions.append(completion)
+        }
+        super.createNewMessage(
+            messageId: messageId,
+            text: text,
+            pinning: pinning,
+            isSilent: isSilent,
+            attachments: attachments,
+            mentionedUserIds: mentionedUserIds,
+            mentionedHere: mentionedHere,
+            mentionedChannel: mentionedChannel,
+            mentionedGroupIds: mentionedGroupIds,
+            mentionedRoles: mentionedRoles,
+            quotedMessageId: quotedMessageId,
+            skipPush: skipPush,
+            skipEnrichUrl: skipEnrichUrl,
+            restrictedVisibility: restrictedVisibility,
+            location: location,
+            extraData: extraData,
+            completion: completion
+        )
+    }
 }
 
 enum MessageComposerTestUtils {
