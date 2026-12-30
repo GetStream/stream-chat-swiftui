@@ -190,4 +190,137 @@ final class UnifiedSearchTextHighlighter_Tests: XCTestCase {
         XCTAssertNil(runs[1].font)
         XCTAssertEqual(runs[1].inlinePresentationIntent, .stronglyEmphasized)
     }
+
+    func test_segmentsMatchingTerms_highlightsStemmedAndInflectedWords() {
+        let segments = UnifiedSearchTextHighlighter.segments(
+            of: "Test this well-tested code, testing again",
+            matchingTerms: ["test", "tested", "testing"]
+        )
+
+        XCTAssertEqual(
+            segments,
+            [
+                .init(text: "Test", isMatch: true),
+                .init(text: " this well-", isMatch: false),
+                .init(text: "tested", isMatch: true),
+                .init(text: " code, ", isMatch: false),
+                .init(text: "testing", isMatch: true),
+                .init(text: " again", isMatch: false)
+            ]
+        )
+    }
+
+    func test_segmentsMatchingTerms_highlightsNonPrefixStemmedWord() {
+        let segments = UnifiedSearchTextHighlighter.segments(
+            of: "Big party tonight",
+            matchingTerms: ["party"]
+        )
+
+        XCTAssertEqual(
+            segments,
+            [
+                .init(text: "Big ", isMatch: false),
+                .init(text: "party", isMatch: true),
+                .init(text: " tonight", isMatch: false)
+            ]
+        )
+    }
+
+    func test_segmentsMatchingTerms_requiresWholeWordBoundaries() {
+        let segments = UnifiedSearchTextHighlighter.segments(
+            of: "A test testimonial retest",
+            matchingTerms: ["test"]
+        )
+
+        XCTAssertEqual(
+            segments,
+            [
+                .init(text: "A ", isMatch: false),
+                .init(text: "test", isMatch: true),
+                .init(text: " testimonial retest", isMatch: false)
+            ]
+        )
+    }
+
+    func test_segmentsMatchingTerms_matchesDiacriticsApostrophesEmojisAndCJK() {
+        XCTAssertEqual(
+            UnifiedSearchTextHighlighter.segments(of: "Meet at John's Café 🔥", matchingTerms: ["john's", "café", "🔥"]),
+            [
+                .init(text: "Meet at ", isMatch: false),
+                .init(text: "John's", isMatch: true),
+                .init(text: " ", isMatch: false),
+                .init(text: "Café", isMatch: true),
+                .init(text: " ", isMatch: false),
+                .init(text: "🔥", isMatch: true)
+            ]
+        )
+
+        XCTAssertEqual(
+            UnifiedSearchTextHighlighter.segments(of: "私は東京タワーに行く", matchingTerms: ["東京"]),
+            [
+                .init(text: "私は", isMatch: false),
+                .init(text: "東京", isMatch: true),
+                .init(text: "タワーに行く", isMatch: false)
+            ]
+        )
+    }
+
+    func test_segmentsMatchingTerms_matchesLatinWordAdjacentToCJK() {
+        let expected: [UnifiedSearchTextHighlighter.Segment] = [
+            .init(text: "我用", isMatch: false),
+            .init(text: "iPhone", isMatch: true),
+            .init(text: "拍照", isMatch: false)
+        ]
+
+        XCTAssertEqual(
+            UnifiedSearchTextHighlighter.segments(of: "我用iPhone拍照", matchingTerms: ["iphone"]),
+            expected
+        )
+        XCTAssertEqual(
+            UnifiedSearchTextHighlighter.segments(of: "我用iPhone拍照", matching: "iphone"),
+            expected
+        )
+    }
+
+    func test_segmentsMatchingTerms_whenEmptyOrWhitespace_returnsWholeTextWithoutMatch() {
+        XCTAssertEqual(
+            UnifiedSearchTextHighlighter.segments(of: "Hello Mateo", matchingTerms: []),
+            [.init(text: "Hello Mateo", isMatch: false)]
+        )
+        XCTAssertEqual(
+            UnifiedSearchTextHighlighter.segments(of: "Hello Mateo", matchingTerms: ["  "]),
+            [.init(text: "Hello Mateo", isMatch: false)]
+        )
+    }
+
+    @available(iOS 15, *)
+    @MainActor func test_attributedTextMatchingTerms_appliesStyleOnlyToWholeWords() {
+        let matchFont = Font.subheadline.weight(.semibold)
+        let attributed = UnifiedSearchTextHighlighter.attributedText(
+            of: "A test testimonial",
+            matchingTerms: ["test"],
+            style: .init(
+                defaultForeground: .gray,
+                matchForeground: .black,
+                matchBackground: .yellow,
+                matchFont: matchFont
+            )
+        )
+
+        let runs = Array(attributed.runs)
+        XCTAssertEqual(runs.count, 3)
+
+        XCTAssertEqual(String(attributed[runs[0].range].characters), "A ")
+        XCTAssertEqual(runs[0].foregroundColor, .gray)
+        XCTAssertNil(runs[0].backgroundColor)
+
+        XCTAssertEqual(String(attributed[runs[1].range].characters), "test")
+        XCTAssertEqual(runs[1].foregroundColor, .black)
+        XCTAssertEqual(runs[1].backgroundColor, .yellow)
+        XCTAssertEqual(runs[1].font, matchFont)
+
+        XCTAssertEqual(String(attributed[runs[2].range].characters), " testimonial")
+        XCTAssertEqual(runs[2].foregroundColor, .gray)
+        XCTAssertNil(runs[2].backgroundColor)
+    }
 }
