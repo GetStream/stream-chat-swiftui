@@ -337,68 +337,36 @@ private extension EnvironmentValues {
     }
 }
 
-/// Displays text with unified search matches highlighted.
-///
-/// On iOS 15 and later, matches use `colors.textPrimary` on `colors.backgroundCoreHighlight` and respect
-/// `.searchHighlightText(_:)`. On iOS 14, matches fall back to `matchWeight` or `colors.textPrimary`.
-public struct UnifiedSearchHighlightedText: View {
+private struct UnifiedSearchHighlightedText: View {
     @Injected(\.colors) private var colors
-    @Injected(\.fonts) private var fonts
 
-    private let text: String
-    private let query: String
-    private let matchedTerms: [String]
-    private let font: Font?
-    private let foreground: Color?
-    private let matchWeight: Font.Weight?
+    let text: String
+    let query: String
+    var matchedTerms: [String] = []
+    let font: Font
+    let foreground: Color
+    var matchWeight: Font.Weight?
 
-    /// Creates highlighted text for unified search results.
-    ///
-    /// - Parameters:
-    ///   - text: The full text to display.
-    ///   - query: The searched text, matched as word prefixes when `matchedTerms` is empty.
-    ///   - matchedTerms: Server-matched terms highlighted as whole words when non-empty.
-    ///   - font: The base font applied to the text, defaulting to `fonts.body`.
-    ///   - foreground: The foreground color for unmatched text, defaulting to `colors.textPrimary`.
-    ///   - matchWeight: An optional font weight applied to matched segments.
-    public init(
-        text: String,
-        query: String = "",
-        matchedTerms: [String] = [],
-        font: Font? = nil,
-        foreground: Color? = nil,
-        matchWeight: Font.Weight? = nil
-    ) {
-        self.text = text
-        self.query = query
-        self.matchedTerms = matchedTerms
-        self.font = font
-        self.foreground = foreground
-        self.matchWeight = matchWeight
-    }
-
-    public var body: some View {
-        let resolvedFont = font ?? fonts.body
-        let resolvedForeground = foreground ?? Color(colors.textPrimary)
+    var body: some View {
         if #available(iOS 15, *) {
             UnifiedSearchAttributedHighlightedText(
                 text: text,
                 query: query,
                 matchedTerms: matchedTerms,
-                font: resolvedFont,
+                font: font,
                 style: .init(
-                    defaultForeground: resolvedForeground,
+                    defaultForeground: foreground,
                     matchForeground: Color(colors.textPrimary),
                     matchBackground: Color(colors.backgroundCoreHighlight),
-                    matchFont: matchWeight.map { resolvedFont.weight($0) }
+                    matchFont: matchWeight.map { font.weight($0) }
                 )
             )
         } else {
-            legacyText(font: resolvedFont, foreground: resolvedForeground)
+            legacyText
         }
     }
 
-    private func legacyText(font: Font, foreground: Color) -> Text {
+    private var legacyText: Text {
         let segments = matchedTerms.isEmpty
             ? UnifiedSearchTextHighlighter.segments(of: text, matching: query)
             : UnifiedSearchTextHighlighter.segments(of: text, matchingTerms: matchedTerms)
