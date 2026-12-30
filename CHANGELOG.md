@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Highlight stemmed and normalized message matches returned by unified search [#1739](https://github.com/GetStream/stream-chat-swiftui/pull/1739)
 - Fix the composer offering uploads and voice recording without the `upload-file` capability [#1734](https://github.com/GetStream/stream-chat-swiftui/pull/1734)
 - Fix the composer offering polls while editing a message [#1734](https://github.com/GetStream/stream-chat-swiftui/pull/1734)
+- Fix the composer briefly growing past its maximum height after sending a long message [#1742](https://github.com/GetStream/stream-chat-swiftui/pull/1742)
 
 ### 🔄 Changed
 - Show the Mark Unread action only with the `mark-read` capability [#1724](https://github.com/GetStream/stream-chat-swiftui/pull/1724)
