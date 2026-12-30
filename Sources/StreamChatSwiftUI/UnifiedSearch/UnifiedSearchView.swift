@@ -517,11 +517,21 @@ public struct UnifiedSearchRowView<Factory: ViewFactory>: View {
         switch content.entity {
         case .users:
             if let user = content.user {
-                UnifiedSearchUserItem(factory: factory, user: user, handle: content.userHandle ?? "")
+                UnifiedSearchUserItem(
+                    factory: factory,
+                    user: user,
+                    handle: content.userHandle ?? "",
+                    query: content.query
+                )
             }
         case .channels:
             if let channel = content.channel {
-                UnifiedSearchChannelItem(factory: factory, channel: channel, channelName: content.channelName ?? "")
+                UnifiedSearchChannelItem(
+                    factory: factory,
+                    channel: channel,
+                    channelName: content.channelName ?? "",
+                    query: content.query
+                )
             }
         case .messages:
             if let messageResult = content.messageResult {
@@ -879,7 +889,8 @@ enum UnifiedSearchDestination {
                 UnifiedSearchMessageDestinationOptions(
                     message: message,
                     channel: selectionInfo.channel,
-                    isInSplitView: isInSplitView
+                    isInSplitView: isInSplitView,
+                    threadReplyNavigation: selectionInfo.threadReplyNavigation
                 )
             )
         } else {
@@ -940,7 +951,8 @@ public struct UnifiedSearchDestinationView<Factory: ViewFactory>: View {
                 ChannelSelectionInfo(
                     channel: messageDestination.channel,
                     message: messageDestination.message,
-                    searchType: .messages
+                    searchType: .messages,
+                    threadReplyNavigation: messageDestination.threadReplyNavigation
                 )
             )
         } else if let channelDestination = options.channelDestination {

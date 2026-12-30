@@ -24,6 +24,8 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
     
     private var factory: Factory
     let isInSplitView: Bool
+    let isMessageThread: Bool
+    let opensSentInChannel: Bool
 
     public init(
         viewFactory: Factory = DefaultViewFactory.shared,
@@ -34,16 +36,43 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
         composerPlacement: ComposerPlacement = .floating,
         isInSplitView: Bool = false
     ) {
+        self.init(
+            viewFactory: viewFactory,
+            viewModel: viewModel,
+            channelController: channelController,
+            messageController: messageController,
+            scrollToMessage: scrollToMessage,
+            composerPlacement: composerPlacement,
+            isInSplitView: isInSplitView,
+            skipsThreadNavigation: false,
+            opensSentInChannel: false
+        )
+    }
+
+    init(
+        viewFactory: Factory = DefaultViewFactory.shared,
+        viewModel: ChatChannelViewModel? = nil,
+        channelController: ChatChannelController,
+        messageController: ChatMessageController? = nil,
+        scrollToMessage: ChatMessage? = nil,
+        composerPlacement: ComposerPlacement = .floating,
+        isInSplitView: Bool = false,
+        skipsThreadNavigation: Bool = false,
+        opensSentInChannel: Bool = false
+    ) {
         _floatingComposerHeight = State(initialValue: Self.defaultFloatingComposerHeight())
         _viewModel = StateObject(
             wrappedValue: viewModel ?? ViewModelsFactory.makeChannelViewModel(
                 with: channelController,
                 messageController: messageController,
-                scrollToMessage: scrollToMessage
+                scrollToMessage: scrollToMessage,
+                skipsInitialThreadNavigation: skipsThreadNavigation
             )
         )
         factory = viewFactory
         self.isInSplitView = isInSplitView
+        isMessageThread = viewModel?.isMessageThread ?? (messageController != nil)
+        self.opensSentInChannel = opensSentInChannel
     }
 
     public var body: some View {
@@ -61,7 +90,7 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
                             quotedMessage: $viewModel.quotedMessage,
                             currentDateString: viewModel.currentDateString,
                             listId: viewModel.listId,
-                            isMessageThread: viewModel.isMessageThread,
+                            isMessageThread: isMessageThread,
                             shouldShowTypingIndicator: viewModel.shouldShowInlineTypingIndicator,
                             bottomInset: messageListBottomInset,
                             scrollPosition: $viewModel.scrollPosition,
@@ -85,6 +114,7 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
                             },
                             onJumpToMessage: viewModel.jumpToMessage(messageId:)
                         )
+                        .onAppear(perform: viewModel.onMessageListAppear)
                         .edgesIgnoringSafeArea(.bottom)
                         .environment(\.highlightedMessageId, viewModel.highlightedMessageId)
                         .dismissKeyboardOnTap(enabled: true) {
@@ -151,19 +181,40 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
                             ) ? 0 : 1)
                     }
 
-                    NavigationLink(
-                        isActive: $viewModel.threadMessageShown
-                    ) {
-                        if let message = viewModel.threadMessage {
-                            let threadDestination = factory.makeMessageThreadDestination(options: MessageThreadDestinationOptions())
-                            threadDestination(channel, message)
-                        } else {
+                    if !isMessageThread {
+                        NavigationLink(
+                            isActive: $viewModel.threadMessageShown
+                        ) {
+                            if let message = viewModel.threadMessage {
+                                let threadDestination = factory.makeMessageThreadDestination(options: MessageThreadDestinationOptions())
+                                threadDestination(channel, message)
+                            } else {
+                                EmptyView()
+                            }
+                        } label: {
                             EmptyView()
                         }
-                    } label: {
-                        EmptyView()
+                        .opacity(0) // Fixes showing accessibility button shape
+                    } else if opensSentInChannel {
+                        NavigationLink(
+                            isActive: $viewModel.sentInChannelShown
+                        ) {
+                            if let selectionInfo = viewModel.sentInChannelSelection {
+                                LazyView(
+                                    factory.makeChannelDestination(
+                                        options: ChannelDestinationOptions(isInSplitView: isInSplitView)
+                                    )(selectionInfo)
+                                )
+                            } else {
+                                EmptyView()
+                            }
+                        } label: {
+                            EmptyView()
+                        }
+                        .isDetailLink(!isInSplitView)
+                        .opacity(0) // Fixes showing accessibility button shape
+                        .accessibilityHidden(true)
                     }
-                    .opacity(0) // Fixes showing accessibility button shape
                 }
                 // While the reactions overlay is shown it acts as a modal: hide the
                 // chat content behind it so VoiceOver only exposes the overlay's
@@ -202,6 +253,10 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
                             .accessibilityHidden(viewModel.reactionsShown)
                     }
                 ))
+            } else if viewModel.channelLoadingFailed {
+                factory.makeChannelErrorView(
+                    options: ChannelErrorViewOptions(onRetry: viewModel.synchronizeChannel)
+                )
             } else {
                 factory.makeChannelLoadingView(options: ChannelLoadingViewOptions())
             }
@@ -222,6 +277,14 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
         ), perform: { _ in
             presentationMode.wrappedValue.dismiss()
         })
+        .onReceive(
+            NotificationCenter.default.publisher(
+                for: MessageRepliesConstants.channelMessageNavigationNotification
+            )
+        ) { notification in
+            guard opensSentInChannel else { return }
+            viewModel.openSentInChannel(from: notification)
+        }
         .onAppear {
             viewModel.onViewAppear()
             if utils.messageListConfig.becomesFirstResponderOnOpen {
@@ -329,7 +392,7 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
     /// instead of the main content. This happens in threads and during
     /// pre-iOS 26 snapshot generation, where the content skips its own padding.
     private var floatingComposerOwnsBottomPadding: Bool {
-        composerPlacement == .floating && (viewModel.isMessageThread || generatingSnapshot)
+        composerPlacement == .floating && (isMessageThread || generatingSnapshot)
     }
 
     /// Bottom padding for the main content area.

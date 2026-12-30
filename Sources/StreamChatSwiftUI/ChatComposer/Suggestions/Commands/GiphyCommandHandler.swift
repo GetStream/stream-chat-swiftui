@@ -22,8 +22,7 @@ public final class GiphyCommandHandler: CommandHandler {
     ) {
         self.id = id
         typingSuggester = TypingSuggester(
-            options:
-            TypingSuggestionOptions(
+            options: TypingSuggestionOptions(
                 symbol: commandSymbol,
                 shouldTriggerOnlyAtStart: true
             )

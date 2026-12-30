@@ -259,8 +259,7 @@ class ChatChannelTestHelpers {
             ChatMessageFileAttachment(
                 id: .unique,
                 type: .file,
-                payload:
-                FileAttachmentPayload(
+                payload: FileAttachmentPayload(
                     title: "test",
                     assetRemoteURL: testURL,
                     file: attachmentFile,
@@ -281,8 +280,7 @@ class ChatChannelTestHelpers {
             ChatMessageFileAttachment(
                 id: .unique,
                 type: .file,
-                payload:
-                FileAttachmentPayload(
+                payload: FileAttachmentPayload(
                     title: "test",
                     assetRemoteURL: testURL,
                     file: attachmentFile,

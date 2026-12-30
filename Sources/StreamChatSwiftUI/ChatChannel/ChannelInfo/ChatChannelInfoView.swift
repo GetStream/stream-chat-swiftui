@@ -128,7 +128,8 @@ public struct ChatChannelInfoView<Factory: ViewFactory>: View, KeyboardReadable 
                 PinnedMessagesView(
                     factory: factory,
                     channel: viewModel.channel,
-                    channelController: viewModel.channelController
+                    channelController: viewModel.channelController,
+                    shownFromMessageList: shownFromMessageList
                 )
             }
 
@@ -282,9 +283,9 @@ struct ChatChannelInfoViewHeaderViewModifier: ViewModifier {
             content
                 .toolbarThemed {
                     toolbar()
-                    #if compiler(>=6.2)
+                        #if compiler(>=6.2)
                         .sharedBackgroundVisibility(.hidden)
-                    #endif
+                        #endif
                 }
         } else {
             content

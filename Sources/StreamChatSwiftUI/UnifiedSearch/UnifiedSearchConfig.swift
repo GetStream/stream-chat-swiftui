@@ -15,18 +15,22 @@ import StreamChat
     ///   - pageSize: The number of results requested when loading more results of a section.
     ///   - matchesChannelMemberNames: True, if channels are also matched by the names of their members.
     ///   - includesMessageChannelMembers: True, if the channel of a message result includes its members.
+    ///   - opensThreadRepliesDirectly: True, if selecting a thread reply opens the thread directly instead of opening
+    ///     the channel first.
     public init(
         sections: [UnifiedSearchEntity] = UnifiedSearchConfig.defaultSections,
         previewItemsCount: Int = 3,
         pageSize: Int = UnifiedSearchQuery.maximumLimit,
         matchesChannelMemberNames: Bool = false,
-        includesMessageChannelMembers: Bool = false
+        includesMessageChannelMembers: Bool = false,
+        opensThreadRepliesDirectly: Bool = true
     ) {
         self.sections = sections
         self.previewItemsCount = previewItemsCount
         self.pageSize = pageSize
         self.matchesChannelMemberNames = matchesChannelMemberNames
         self.includesMessageChannelMembers = includesMessageChannelMembers
+        self.opensThreadRepliesDirectly = opensThreadRepliesDirectly
     }
 
     /// The sections which are searched, in the order they are shown. Channels, then Messages, by default.
@@ -54,4 +58,8 @@ import StreamChat
 
     /// A boolean indicating whether the channel of a message result includes its members.
     public var includesMessageChannelMembers: Bool
+
+    /// A boolean indicating whether selecting a thread reply opens the thread directly instead of opening the channel
+    /// first. The default is true.
+    public var opensThreadRepliesDirectly: Bool
 }

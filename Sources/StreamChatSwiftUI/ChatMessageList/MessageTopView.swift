@@ -101,10 +101,16 @@ struct MessageTopView: View {
     // MARK: - Navigation
 
     private func navigateToSentInChannel() {
+        var userInfo: [AnyHashable: Any] = [
+            MessageRepliesConstants.channelMessageMessageId: message.messageId
+        ]
+        if let cid = message.cid {
+            userInfo[MessageRepliesConstants.channelMessageCid] = cid
+        }
         NotificationCenter.default.post(
             name: MessageRepliesConstants.channelMessageNavigationNotification,
             object: nil,
-            userInfo: [MessageRepliesConstants.channelMessageMessageId: message.messageId]
+            userInfo: userInfo
         )
     }
 

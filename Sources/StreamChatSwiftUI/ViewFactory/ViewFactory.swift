@@ -137,6 +137,11 @@ import SwiftUI
     /// Creates a loading view for the channel.
     func makeChannelLoadingView(options: ChannelLoadingViewOptions) -> ChannelLoadingViewType
 
+    associatedtype ChannelErrorViewType: View
+    /// Creates the view shown when loading the channel failed.
+    /// - Parameter options: the options for creating the view, with the action of the retry button.
+    func makeChannelErrorView(options: ChannelErrorViewOptions) -> ChannelErrorViewType
+
     associatedtype ThreadHeaderViewModifier: MessageThreadHeaderViewModifier
     /// Creates the message thread header view modifier.
     /// - Parameter options: the options for creating the message thread header view modifier.
@@ -788,13 +793,29 @@ import SwiftUI
 
     // MARK: - Deprecated
 
-    @available(*, deprecated, message: "Override `makeMediaViewer(options:)` for a custom full-screen video player, or `makeMediaViewerToolbarModifier`/`makeMediaViewerFooterView` to customize just the toolbar/bottom bar. Will be removed in a future major release.")
+    @available(
+        *,
+        deprecated,
+        message: "Override `makeMediaViewer(options:)` for a custom full-screen video player, or `makeMediaViewerToolbarModifier`/`makeMediaViewerFooterView` to customize just the toolbar/bottom bar. Will be removed in a future major release."
+    )
     associatedtype VideoPlayerHeaderViewType: View
-    @available(*, deprecated, message: "Override `makeMediaViewer(options:)` for a custom full-screen video player, or `makeMediaViewerToolbarModifier`/`makeMediaViewerFooterView` to customize just the toolbar/bottom bar. Will be removed in a future major release.")
+    @available(
+        *,
+        deprecated,
+        message: "Override `makeMediaViewer(options:)` for a custom full-screen video player, or `makeMediaViewerToolbarModifier`/`makeMediaViewerFooterView` to customize just the toolbar/bottom bar. Will be removed in a future major release."
+    )
     func makeVideoPlayerHeaderView(options: VideoPlayerHeaderViewOptions) -> VideoPlayerHeaderViewType
 
-    @available(*, deprecated, message: "Override `makeMediaViewer(options:)` for a custom full-screen video player, or `makeMediaViewerToolbarModifier`/`makeMediaViewerFooterView` to customize just the toolbar/bottom bar. Will be removed in a future major release.")
+    @available(
+        *,
+        deprecated,
+        message: "Override `makeMediaViewer(options:)` for a custom full-screen video player, or `makeMediaViewerToolbarModifier`/`makeMediaViewerFooterView` to customize just the toolbar/bottom bar. Will be removed in a future major release."
+    )
     associatedtype VideoPlayerFooterViewType: View
-    @available(*, deprecated, message: "Override `makeMediaViewer(options:)` for a custom full-screen video player, or `makeMediaViewerToolbarModifier`/`makeMediaViewerFooterView` to customize just the toolbar/bottom bar. Will be removed in a future major release.")
+    @available(
+        *,
+        deprecated,
+        message: "Override `makeMediaViewer(options:)` for a custom full-screen video player, or `makeMediaViewerToolbarModifier`/`makeMediaViewerFooterView` to customize just the toolbar/bottom bar. Will be removed in a future major release."
+    )
     func makeVideoPlayerFooterView(options: VideoPlayerFooterViewOptions) -> VideoPlayerFooterViewType
 }

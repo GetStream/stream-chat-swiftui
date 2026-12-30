@@ -5,6 +5,7 @@
 import Foundation
 @testable import StreamChat
 @testable import StreamChatSwiftUI
+@testable import StreamChatTestTools
 import SwiftUI
 import XCTest
 
@@ -28,6 +29,140 @@ import XCTest
         // Then
         XCTAssertTrue(splitView.isInSplitView)
         XCTAssertFalse(stackView.isInSplitView)
+    }
+
+    func test_viewFactory_makeChannelDestination_opensThreadDirectlyForThreadReply() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+        let channel = ChatChannel.mockDMChannel()
+        let cachedController = ChatChannelTestHelpers.makeChannelController(
+            chatClient: chatClient,
+            chatChannel: channel
+        )
+        streamChat?.utils.channelControllerFactory.currentChannelController = cachedController
+        let reply = ChatMessage.mock(id: .unique, cid: channel.cid, text: "reply", parentMessageId: .unique)
+        let regular = ChatMessage.mock(id: .unique, cid: channel.cid, text: "regular")
+
+        let directReplySelection = ChannelSelectionInfo(
+            channel: channel,
+            message: reply,
+            threadReplyNavigation: .threadDirectly
+        )
+        let channelFirstReplySelection = ChannelSelectionInfo(
+            channel: channel,
+            message: reply,
+            threadReplyNavigation: .channelThenThread
+        )
+        let channelOnlyReplySelection = ChannelSelectionInfo(
+            channel: channel,
+            message: reply,
+            threadReplyNavigation: .channelOnly
+        )
+        let regularSelection = ChannelSelectionInfo(
+            channel: channel,
+            message: regular,
+            threadReplyNavigation: .threadDirectly
+        )
+
+        // When
+        let directReplyView = viewFactory.makeChannelDestination(options: ChannelDestinationOptions())(directReplySelection)
+        let channelFirstReplyView = viewFactory.makeChannelDestination(options: ChannelDestinationOptions())(channelFirstReplySelection)
+        let channelOnlyReplyView = viewFactory.makeChannelDestination(options: ChannelDestinationOptions())(channelOnlyReplySelection)
+        let regularView = viewFactory.makeChannelDestination(options: ChannelDestinationOptions())(regularSelection)
+
+        // Then
+        XCTAssertTrue(directReplyView.isMessageThread)
+        XCTAssertTrue(directReplyView.opensSentInChannel)
+        XCTAssertFalse(channelFirstReplyView.isMessageThread)
+        XCTAssertFalse(channelFirstReplyView.opensSentInChannel)
+        XCTAssertFalse(channelOnlyReplyView.isMessageThread)
+        XCTAssertFalse(channelOnlyReplyView.opensSentInChannel)
+        XCTAssertFalse(regularView.isMessageThread)
+        XCTAssertFalse(regularView.opensSentInChannel)
+    }
+
+    func test_opensSentInChannel_configuredByThreadEntryPoint() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+        let channel = ChatChannel.mockDMChannel()
+        let parent = ChatMessage.mock(id: .unique, cid: channel.cid, text: "parent")
+        let reply = ChatMessage.mock(id: .unique, cid: channel.cid, text: "reply", parentMessageId: parent.id)
+        let thread = ChatThread.mock()
+
+        // When
+        let inChannelThread = viewFactory.makeMessageThreadDestination(
+            options: MessageThreadDestinationOptions()
+        )(channel, parent)
+        let threadListDestination = viewFactory.makeThreadDestination(
+            options: ThreadDestinationOptions()
+        )(thread)
+        let pinnedFromChannel = PinnedMessagesView(
+            factory: viewFactory,
+            channel: channel,
+            shownFromMessageList: true
+        ).makeMessageDestination(message: reply)
+        let pinnedStandalone = PinnedMessagesView(
+            factory: viewFactory,
+            channel: channel,
+            shownFromMessageList: false
+        ).makeMessageDestination(message: reply)
+
+        // Then
+        XCTAssertFalse(inChannelThread.opensSentInChannel)
+        XCTAssertTrue(threadListDestination.opensSentInChannel)
+        XCTAssertFalse(pinnedFromChannel.opensSentInChannel)
+        XCTAssertTrue(pinnedStandalone.opensSentInChannel)
+    }
+
+    func test_viewFactory_makeChannelDestination_fallsBackToChannelWhenUncached() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+        let channel = ChatChannel.mockDMChannel()
+        let reply = ChatMessage.mock(id: .unique, cid: channel.cid, text: "reply", parentMessageId: .unique)
+        let directReplySelection = ChannelSelectionInfo(
+            channel: channel,
+            message: reply,
+            threadReplyNavigation: .threadDirectly
+        )
+
+        // When
+        let destinationView = viewFactory.makeChannelDestination(options: ChannelDestinationOptions())(directReplySelection)
+
+        // Then
+        XCTAssertFalse(destinationView.isMessageThread)
+    }
+
+    func test_viewFactory_makeChannelDestination_channelOnlyPreservesExistingControllerDelegate() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+        let channel = ChatChannel.mockDMChannel()
+        let cachedController = ChatChannelTestHelpers.makeChannelController(
+            chatClient: chatClient,
+            chatChannel: channel
+        )
+        streamChat?.utils.channelControllerFactory.currentChannelController = cachedController
+        let liveViewModel = ChatChannelViewModel(channelController: cachedController)
+        let originalDelegate = cachedController.delegate
+        XCTAssertNotNil(originalDelegate)
+
+        let reply = ChatMessage.mock(id: .unique, cid: channel.cid, text: "reply", parentMessageId: .unique)
+        let channelOnlySelection = ChannelSelectionInfo(
+            channel: channel,
+            message: reply,
+            threadReplyNavigation: .channelOnly
+        )
+
+        // When
+        let destinationView = viewFactory.makeChannelDestination(options: ChannelDestinationOptions())(channelOnlySelection)
+        let host = UIHostingController(rootView: destinationView)
+        host.view.frame = CGRect(x: 0, y: 0, width: 320, height: 480)
+        host.view.layoutIfNeeded()
+
+        // Then
+        withExtendedLifetime(liveViewModel) {
+            XCTAssertTrue(cachedController.delegate === originalDelegate)
+            XCTAssertTrue(streamChat?.utils.channelControllerFactory.currentChannelController === cachedController)
+        }
     }
 
     func test_viewFactory_makeEmptyChannelsView() {
@@ -1255,6 +1390,17 @@ import XCTest
 
         // Then
         XCTAssert(view is LoadingView)
+    }
+
+    func test_viewFactory_makeChannelErrorView() {
+        // Given
+        let viewFactory = DefaultViewFactory.shared
+
+        // When
+        let view = viewFactory.makeChannelErrorView(options: ChannelErrorViewOptions(onRetry: {}))
+
+        // Then
+        XCTAssert(view is ModifiedContent<EmptyContentView, AccessibilityAttachmentModifier>)
     }
     
     func test_viewFactory_makePollView() {

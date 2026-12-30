@@ -54,7 +54,15 @@ public final class ChannelDestinationOptions: Sendable {
 
 /// Options for creating the message thread destination.
 public final class MessageThreadDestinationOptions: Sendable {
-    public init() {}
+    let opensSentInChannel: Bool
+
+    public init() {
+        opensSentInChannel = false
+    }
+
+    init(opensSentInChannel: Bool) {
+        self.opensSentInChannel = opensSentInChannel
+    }
 }
 
 /// Options for creating the message list modifier.
