@@ -86,7 +86,8 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
                     options: LeadingComposerViewOptions(
                         state: $viewModel.pickerTypeState,
                         channelConfig: channelConfig,
-                        isCommandActive: viewModel.composerCommand?.displayInfo?.isInstant == true
+                        isCommandActive: viewModel.composerCommand?.displayInfo?.isInstant == true,
+                        isAttachmentPickerAvailable: viewModel.isAttachmentPickerAvailable
                     )
                 )
                 .opacity(viewModel.recordingState.showsComposer ? 1 : 0)
@@ -111,6 +112,7 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
                         cooldownDuration: viewModel.cooldownDuration,
                         hasContent: viewModel.hasSubmittableContent,
                         canSendMessage: viewModel.canSendMessage,
+                        canUploadFile: viewModel.canUploadFile,
                         audioRecordingInfo: viewModel.audioRecordingInfo,
                         pendingAudioRecordingURL: viewModel.pendingAudioRecording?.url,
                         onCustomAttachmentTap: viewModel.customAttachmentTapped(_:),
@@ -225,6 +227,7 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
                     channelController: viewModel.channelController,
                     messageController: viewModel.messageController,
                     canSendPoll: viewModel.canSendPoll,
+                    canUploadFile: viewModel.canUploadFile,
                     instantCommands: viewModel.instantCommands,
                     onCommandSelected: { command in
                         viewModel.pickerTypeState = .expanded(.none)
@@ -546,6 +549,7 @@ public struct ComposerInputView<Factory: ViewFactory>: View, KeyboardReadable {
     var cooldownDuration: Int
     var hasContent: Bool
     var canSendMessage: Bool
+    var canUploadFile: Bool
     var audioRecordingInfo: AudioRecordingInfo
     var pendingAudioRecordingURL: URL?
     var onCustomAttachmentTap: @MainActor (CustomAttachment) -> Void
@@ -583,6 +587,7 @@ public struct ComposerInputView<Factory: ViewFactory>: View, KeyboardReadable {
         cooldownDuration: Int,
         hasContent: Bool,
         canSendMessage: Bool,
+        canUploadFile: Bool = true,
         audioRecordingInfo: AudioRecordingInfo,
         pendingAudioRecordingURL: URL?,
         onCustomAttachmentTap: @escaping @MainActor (CustomAttachment) -> Void,
@@ -611,6 +616,7 @@ public struct ComposerInputView<Factory: ViewFactory>: View, KeyboardReadable {
         self.composerAssets = composerAssets
         self.addedCustomAttachments = addedCustomAttachments
         self.canSendMessage = canSendMessage
+        self.canUploadFile = canUploadFile
         self.hasContent = hasContent
         self.audioRecordingInfo = audioRecordingInfo
         self.pendingAudioRecordingURL = pendingAudioRecordingURL
@@ -832,7 +838,7 @@ public struct ComposerInputView<Factory: ViewFactory>: View, KeyboardReadable {
             cooldownDuration: cooldownDuration,
             isEditingMessage: editedMessage.wrappedValue != nil,
             isInstantCommandActive: command?.displayInfo?.isInstant == true,
-            isVoiceRecordingEnabled: utils.composerConfig.isVoiceRecordingEnabled,
+            isVoiceRecordingEnabled: utils.composerConfig.isVoiceRecordingEnabled && canUploadFile,
             hasContent: hasContent,
             canSendMessage: canSendMessage
         )

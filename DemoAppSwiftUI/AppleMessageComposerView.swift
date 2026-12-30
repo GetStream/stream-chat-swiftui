@@ -89,6 +89,7 @@ struct AppleMessageComposerView<Factory: ViewFactory>: View, KeyboardReadable {
                         cooldownDuration: viewModel.cooldownDuration,
                         hasContent: viewModel.hasContent,
                         canSendMessage: viewModel.canSendMessage,
+                        canUploadFile: viewModel.canUploadFile,
                         audioRecordingInfo: viewModel.audioRecordingInfo,
                         pendingAudioRecordingURL: viewModel.pendingAudioRecording?.url,
                         onCustomAttachmentTap: viewModel.customAttachmentTapped(_:),
@@ -132,6 +133,7 @@ struct AppleMessageComposerView<Factory: ViewFactory>: View, KeyboardReadable {
                     channelController: viewModel.channelController,
                     messageController: viewModel.messageController,
                     canSendPoll: viewModel.canSendPoll,
+                    canUploadFile: viewModel.canUploadFile,
                     instantCommands: viewModel.instantCommands,
                     onCommandSelected: { command in
                         viewModel.pickerTypeState = .expanded(.none)
@@ -338,7 +340,7 @@ struct ComposerActionsView: View {
             viewModel.pickerState = .camera
         }
 
-        composerActions = [
+        let uploadActions = [
             ComposerAction(
                 imageName: "photo.on.rectangle",
                 text: "Photos",
@@ -356,7 +358,9 @@ struct ComposerActionsView: View {
                 text: "Files",
                 color: .indigo,
                 action: filesAction
-            ),
+            )
+        ]
+        composerActions = (viewModel.canUploadFile ? uploadActions : []) + [
             ComposerAction(
                 imageName: "command.circle.fill",
                 text: "Commands",

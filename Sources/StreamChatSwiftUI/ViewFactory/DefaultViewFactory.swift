@@ -540,7 +540,8 @@ extension ViewFactory {
             factory: self,
             pickerTypeState: options.state,
             channelConfig: options.channelConfig,
-            isCommandActive: options.isCommandActive
+            isCommandActive: options.isCommandActive,
+            isAttachmentPickerAvailable: options.isAttachmentPickerAvailable
         )
     }
     
@@ -565,6 +566,7 @@ extension ViewFactory {
             cooldownDuration: options.cooldownDuration,
             hasContent: options.hasContent,
             canSendMessage: options.canSendMessage,
+            canUploadFile: options.canUploadFile,
             audioRecordingInfo: options.audioRecordingInfo,
             pendingAudioRecordingURL: options.pendingAudioRecordingURL,
             onCustomAttachmentTap: options.onCustomAttachmentTap,
@@ -725,6 +727,7 @@ extension ViewFactory {
             channelController: options.channelController,
             messageController: options.messageController,
             canSendPoll: options.canSendPoll,
+            canUploadFile: options.canUploadFile,
             instantCommands: options.instantCommands,
             onCommandSelected: options.onCommandSelected
         )
@@ -783,6 +786,7 @@ extension ViewFactory {
         AttachmentTypePickerView(
             selected: options.selected,
             canSendPoll: options.canSendPoll,
+            canUploadFile: options.canUploadFile,
             onTap: options.onPickerStateChange
         )
     }

@@ -14,9 +14,10 @@ struct LeadingComposerView<Factory: ViewFactory>: View {
     @Binding var pickerTypeState: PickerTypeState
     public let channelConfig: ChannelConfig?
     var isCommandActive: Bool
+    var isAttachmentPickerAvailable: Bool
     
     var body: some View {
-        if !isCommandActive {
+        if !isCommandActive && isAttachmentPickerAvailable {
             ComposerAttachmentPickerButton(
                 factory: factory,
                 pickerTypeState: $pickerTypeState
