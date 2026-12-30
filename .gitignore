@@ -96,8 +96,12 @@ yeetd-normal.pkg
 stream-chat-test-mock-server
 
 # Claude Code
-.claude
+.claude/*
+!.claude/skills
 
 # VSCode
 .vscode
 buildServer.json
+
+# Agent plans
+.plans/
