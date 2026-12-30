@@ -116,6 +116,10 @@ jobs:
       run: bundle exec fastlane build_demo destination:"generic/platform=iOS Simulator" ${{ env.VERBOSE }}
       env:
         XCODE_VERSION: ${{ matrix.xcode }}
+    - name: Build GroupedChannels App
+      run: bundle exec fastlane build_grouped_channels destination:"generic/platform=iOS Simulator" ${{ env.VERBOSE }}
+      env:
+        XCODE_VERSION: ${{ matrix.xcode }}
 
   build-old-xcode:
     name: Build SDKs (Old Xcode)

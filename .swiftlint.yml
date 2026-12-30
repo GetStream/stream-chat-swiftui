@@ -1,6 +1,7 @@
 included:
   - Sources
   - DemoAppSwiftUI
+  - GroupedChannels
 excluded:
   - Sources/StreamChatSwiftUI/Generated
   - vendor/bundle
