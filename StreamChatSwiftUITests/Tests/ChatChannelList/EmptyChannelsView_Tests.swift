@@ -16,4 +16,14 @@ class EmptyChannelsView_Tests: StreamChatTestCase {
         // Then
         AssertSnapshot(view, size: CGSize(width: 375, height: 600))
     }
+
+    func test_emptyChannelsView_accessibilityExtraExtraExtraLarge_snapshot() {
+        // Given
+        let view = EmptyChannelsView()
+            .environment(\.sizeCategory, .accessibilityExtraExtraExtraLarge)
+            .frame(width: 375, height: 600)
+
+        // Then
+        AssertSnapshot(view, size: CGSize(width: 375, height: 600))
+    }
 }
