@@ -41,4 +41,16 @@ class ChannelControllerFactory_Tests: StreamChatTestCase {
         // Then
         XCTAssert(controller1 !== controller2)
     }
+
+    func test_channelControllerFactory_standaloneDoesNotShareOrReplaceCurrentController() {
+        let factory = ChannelControllerFactory()
+        let channelId = ChannelId.unique
+
+        let shared = factory.makeChannelController(for: channelId)
+        let standalone = factory.makeStandaloneChannelController(for: channelId)
+
+        XCTAssert(standalone !== shared)
+        XCTAssert(factory.currentChannelController === shared)
+        XCTAssertTrue(standalone.channelQuery.includeScheduledMessages)
+    }
 }

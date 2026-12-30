@@ -347,3 +347,13 @@ public final class SubtitleTypingIndicatorViewOptions: Sendable {
         self.channel = channel
     }
 }
+
+/// Options for creating the view shown when loading the channel failed.
+public final class ChannelErrorViewOptions: Sendable {
+    /// Called when the retry button is tapped.
+    public let onRetry: @MainActor () -> Void
+
+    public init(onRetry: @escaping @MainActor () -> Void) {
+        self.onRetry = onRetry
+    }
+}

@@ -946,6 +946,76 @@ import XCTest
         XCTAssertEqual(info?.id, "\(channel.cid.id)-m1")
     }
 
+    func test_channelSelectionInfo_forThreadReply_whenOpensThreadRepliesDirectly_loadsChannelAndParent() async {
+        let api = chatClient.mockAPIClient
+        defer { api.cleanUp() }
+        let cid = ChannelId.unique
+        let parentId = MessageId.unique
+        let channel = ChatChannel.mock(cid: cid, name: "Team Mateo")
+        let reply = ChatMessage.mock(id: .unique, cid: cid, text: "Thread reply", parentMessageId: parentId)
+
+        let channelRequested = expectation(description: "Channel sync requested")
+        api.request_expectation = channelRequested
+        let task = Task {
+            await viewModel.channelSelectionInfo(for: .mock(message: reply, channel: channel))
+        }
+        await fulfillment(of: [channelRequested], timeout: defaultTimeout)
+
+        let parentRequested = expectation(description: "Parent message requested")
+        api.request_expectation = parentRequested
+        api.test_simulateResponse(.success(ChannelPayload.dummy(channel: .dummy(cid: cid))))
+        await fulfillment(of: [parentRequested], timeout: defaultTimeout)
+
+        api.test_simulateResponse(.success(GetMessageResponse.dummy(message: .dummy(messageId: parentId, cid: cid))))
+        let info = await task.value
+
+        XCTAssertEqual(info?.channel.cid, cid)
+        XCTAssertEqual(info?.message?.id, reply.id)
+        XCTAssertEqual(info?.threadReplyNavigation, .threadDirectly)
+        XCTAssertEqual(chatClient.channelController(for: cid).dataStore.message(id: parentId)?.id, parentId)
+    }
+
+    func test_channelSelectionInfo_forThreadReply_whenParentFetchFails_returnsNil() async {
+        let api = chatClient.mockAPIClient
+        defer { api.cleanUp() }
+        let cid = ChannelId.unique
+        let parentId = MessageId.unique
+        let channel = ChatChannel.mock(cid: cid, name: "Team Mateo")
+        let reply = ChatMessage.mock(id: .unique, cid: cid, text: "Thread reply", parentMessageId: parentId)
+
+        let channelRequested = expectation(description: "Channel sync requested")
+        api.request_expectation = channelRequested
+        let task = Task {
+            await viewModel.channelSelectionInfo(for: .mock(message: reply, channel: channel))
+        }
+        await fulfillment(of: [channelRequested], timeout: defaultTimeout)
+
+        let parentRequested = expectation(description: "Parent message requested")
+        api.request_expectation = parentRequested
+        api.test_simulateResponse(.success(ChannelPayload.dummy(channel: .dummy(cid: cid))))
+        await fulfillment(of: [parentRequested], timeout: defaultTimeout)
+
+        api.test_simulateResponse(Result<GetMessageResponse, Error>.failure(URLError(.badServerResponse)))
+        let info = await task.value
+
+        XCTAssertNil(info)
+    }
+
+    func test_channelSelectionInfo_forThreadReply_whenOpensThreadRepliesDirectlyIsFalse_skipsPreloading() async {
+        let api = chatClient.mockAPIClient
+        defer { api.cleanUp() }
+        viewModel = makeViewModel(config: UnifiedSearchConfig(opensThreadRepliesDirectly: false))
+        let channel = ChatChannel.mock(cid: .unique, name: "Team Mateo")
+        let reply = ChatMessage.mock(id: "r1", cid: channel.cid, text: "Thread reply", parentMessageId: .unique)
+
+        let info = await viewModel.channelSelectionInfo(for: .mock(message: reply, channel: channel))
+
+        XCTAssertEqual(info?.channel.cid, channel.cid)
+        XCTAssertEqual(info?.message?.id, "r1")
+        XCTAssertEqual(info?.threadReplyNavigation, .channelThenThread)
+        XCTAssertNil(api.request_endpoint)
+    }
+
     func test_directMessageChannelController_isForTheCurrentUserAndTheSelectedUser() {
         let controller = viewModel.directMessageChannelController(for: .mock(id: "mateo"))
 

@@ -567,6 +567,56 @@ import XCTest
     private func imageURL(_ name: String) -> URL? {
         URL(string: "https://example.com/\(name).png")
     }
+
+    func test_destinationView_forThreadReply_forwardsThreadReplyNavigationThroughMakeChannelDestination() {
+        let channel = ChatChannel.mock(cid: .unique, name: "Team Mateo")
+        let reply = ChatMessage.mock(id: .unique, cid: channel.cid, text: "Thread reply", parentMessageId: .unique)
+
+        // Ensure UnifiedSearchDestinationView uses options.threadReplyNavigation rather than Utils.unifiedSearchConfig.
+        streamChat?.utils.unifiedSearchConfig.opensThreadRepliesDirectly = false
+        let directFactory = ChannelDestinationRecorderFactory()
+        let directOptions = UnifiedSearchDestinationOptions(
+            messageDestination: UnifiedSearchMessageDestinationOptions(
+                message: reply,
+                channel: channel,
+                isInSplitView: false,
+                threadReplyNavigation: .threadDirectly
+            )
+        )
+        _ = UnifiedSearchDestinationView(factory: directFactory, options: directOptions).body
+        XCTAssertEqual(directFactory.openedSelections.values.map(\.message?.id), [reply.id])
+        XCTAssertEqual(directFactory.openedSelections.values.map(\.threadReplyNavigation), [.threadDirectly])
+
+        streamChat?.utils.unifiedSearchConfig.opensThreadRepliesDirectly = true
+        let channelFirstFactory = ChannelDestinationRecorderFactory()
+        let channelFirstOptions = UnifiedSearchDestinationOptions(
+            messageDestination: UnifiedSearchMessageDestinationOptions(
+                message: reply,
+                channel: channel,
+                isInSplitView: false,
+                threadReplyNavigation: .channelThenThread
+            )
+        )
+        _ = UnifiedSearchDestinationView(factory: channelFirstFactory, options: channelFirstOptions).body
+        XCTAssertEqual(channelFirstFactory.openedSelections.values.map(\.message?.id), [reply.id])
+        XCTAssertEqual(channelFirstFactory.openedSelections.values.map(\.threadReplyNavigation), [.channelThenThread])
+    }
+}
+
+private final class ChannelDestinationRecorderFactory: ViewFactory {
+    typealias ChannelDestination = EmptyView
+
+    @Injected(\.chatClient) var chatClient
+    var styles = RegularStyles()
+    let openedSelections = Recorder<ChannelSelectionInfo>()
+
+    func makeChannelDestination(options: ChannelDestinationOptions) -> @MainActor (ChannelSelectionInfo) -> EmptyView {
+        let openedSelections = openedSelections
+        return { selection in
+            openedSelections.values.append(selection)
+            return EmptyView()
+        }
+    }
 }
 
 @MainActor private final class CustomSectionsOptionsRecorderFactory: ViewFactory {

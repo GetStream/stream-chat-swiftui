@@ -115,6 +115,31 @@ import XCTest
         assertSnapshot(matching: view, as: .image(perceptualPrecision: precision))
     }
 
+    func test_chatChannelView_snapshotError() {
+        // Given
+        let controller = ChatChannelController_Mock.mock(
+            channelQuery: .init(cid: .unique),
+            channelListQuery: nil,
+            client: chatClient
+        )
+        let viewModel = ChatChannelViewModel(channelController: controller)
+        controller.synchronize_completion?(ClientError.Unknown("failed"))
+
+        // When
+        let view = NavigationView {
+            ChatChannelView(
+                viewFactory: DefaultViewFactory.shared,
+                viewModel: viewModel,
+                channelController: controller
+            )
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .applyDefaultSize()
+
+        // Then
+        AssertSnapshot(view, variants: [.defaultLight, .defaultDark], size: defaultScreenSize)
+    }
+
     func test_defaultChannelHeader_snapshot() {
         // Given
         let header = DefaultChatChannelHeader(

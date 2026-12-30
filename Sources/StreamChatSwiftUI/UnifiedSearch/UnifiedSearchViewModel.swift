@@ -418,14 +418,30 @@ public extension UnifiedSearchViewState {
 
     /// The channel to open, scrolled to the message, when a message result is selected.
     ///
-    /// The channel is fetched when the result does not have it. `nil` is returned when it can't be fetched.
+    /// The channel is fetched when the result does not have it. When `UnifiedSearchConfig.opensThreadRepliesDirectly`
+    /// is true and the message is a thread reply, both the channel and parent message are fetched if not stored yet.
+    /// `nil` is returned when they can't be fetched.
     open func channelSelectionInfo(for messageResult: UnifiedSearchMessageResult) async -> ChannelSelectionInfo? {
         let message = messageResult.message
+        if let parentMessageId = message.parentMessageId, config.opensThreadRepliesDirectly {
+            guard let cid = messageResult.channel?.cid ?? message.cid else { return nil }
+            let controller = channelController(for: cid)
+            guard let channel = await loadedChannel(of: controller),
+                  await loadedMessage(id: parentMessageId, in: controller) != nil else {
+                return nil
+            }
+            return ChannelSelectionInfo(
+                channel: channel,
+                message: message,
+                searchType: .messages,
+                threadReplyNavigation: .threadDirectly
+            )
+        }
         if let channel = messageResult.channel {
             return ChannelSelectionInfo(channel: channel, message: message, searchType: .messages)
         }
         guard let cid = message.cid,
-              let channel = await loadedChannel(of: chatClient.channelController(for: cid)) else { return nil }
+              let channel = await loadedChannel(of: channelController(for: cid)) else { return nil }
         return ChannelSelectionInfo(channel: channel, message: message, searchType: .messages)
     }
 
@@ -474,6 +490,20 @@ public extension UnifiedSearchViewState {
             }
         }
         return controller.channel
+    }
+
+    private func loadedMessage(id: MessageId, in channelController: ChatChannelController) async -> ChatMessage? {
+        if let message = channelController.dataStore.message(id: id) {
+            return message
+        }
+        guard let cid = channelController.cid else { return nil }
+        let messageController = channelController.client.messageController(cid: cid, messageId: id)
+        await withCheckedContinuation { continuation in
+            messageController.synchronize { _ in
+                continuation.resume()
+            }
+        }
+        return messageController.dataStore.message(id: id)
     }
 
     // Typing a space after a word does not change what is searched.

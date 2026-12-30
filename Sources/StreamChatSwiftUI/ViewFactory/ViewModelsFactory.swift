@@ -46,6 +46,20 @@ import SwiftUI
         return viewModel
     }
 
+    static func makeChannelViewModel(
+        with channelController: ChatChannelController,
+        messageController: ChatMessageController?,
+        scrollToMessage: ChatMessage?,
+        skipsInitialThreadNavigation: Bool
+    ) -> ChatChannelViewModel {
+        ChatChannelViewModel(
+            channelController: channelController,
+            messageController: messageController,
+            scrollToMessage: scrollToMessage,
+            skipsInitialThreadNavigation: skipsInitialThreadNavigation
+        )
+    }
+
     /// Creates the view model for the more channel actions.
     ///
     /// - Parameters:
