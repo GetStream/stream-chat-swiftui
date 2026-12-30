@@ -1021,6 +1021,49 @@ import XCTest
 
         XCTAssertNotNil(controller)
         XCTAssertNil(controller?.cid)
+        XCTAssertEqual(controller?.createsChannelOnFirstMessage, true)
+        XCTAssertEqual(controller?.isChannelCreated, false)
+    }
+
+    func test_directMessageChannelController_whenDeferredCreationDisabled_createsImmediately() {
+        viewModel.createsDirectMessageChannelOnFirstMessage = false
+
+        let controller = viewModel.directMessageChannelController(for: .mock(id: "mateo"))
+
+        XCTAssertNotNil(controller)
+        XCTAssertNil(controller?.cid)
+        XCTAssertEqual(controller?.createsChannelOnFirstMessage, false)
+    }
+
+    func test_immediateUserDestination_whenDeferredCreationEnabled_returnsDestinationWithoutSynchronizing() {
+        let user = ChatUser.mock(id: .unique)
+
+        let destination = viewModel.immediateUserDestination(for: user)
+
+        XCTAssertEqual(destination?.user.id, user.id)
+        XCTAssertEqual(destination?.channelController?.createsChannelOnFirstMessage, true)
+        XCTAssertEqual(destination?.channelController?.isChannelCreated, false)
+    }
+
+    func test_immediateUserDestination_whenDeferredCreationDisabledAndNotStored_returnsNil() {
+        viewModel.createsDirectMessageChannelOnFirstMessage = false
+
+        let destination = viewModel.immediateUserDestination(for: .mock(id: .unique))
+
+        XCTAssertNil(destination)
+    }
+
+    func test_loadUserDestination_whenDeferredController_returnsWithoutSynchronizing() async {
+        let user = ChatUser.mock(id: .unique)
+        let channelController = SynchronizingChannelController_Mock.make(client: chatClient)
+        channelController.createsChannelOnFirstMessage = true
+        let viewModel = UserChannelUnifiedSearchViewModel(controller: controller, userChannelController: channelController)
+
+        let destination = await viewModel.loadUserDestination(for: user)
+
+        XCTAssertEqual(channelController.synchronize_callCount, 0)
+        XCTAssertEqual(destination?.user.id, user.id)
+        XCTAssertTrue(destination?.channelController === channelController)
     }
 
     func test_directMessageChannelController_whenSelectedUserIsCurrentUser_returnsNil() {

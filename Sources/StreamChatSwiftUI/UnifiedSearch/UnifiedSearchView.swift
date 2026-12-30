@@ -563,7 +563,7 @@ struct UnifiedSearchSectionRows<Row: View>: View {
                 ForEach(limited(viewModel.users?.items ?? []), id: \.id) { user in
                     rowButton(identifier: "UnifiedSearchUserItem") {
                         guard viewModel.canSelect(user) else { return }
-                        if let destination = viewModel.storedUserDestination(for: user) {
+                        if let destination = viewModel.immediateUserDestination(for: user) {
                             viewModel.cancelOpening()
                             show(destination)
                         } else {
@@ -848,11 +848,17 @@ public struct UnifiedSearchUserDestinationView<Factory: ViewFactory>: View {
     @Injected(\.images) private var images
 
     private let factory: Factory
+    private let user: ChatUser?
     private let channelController: ChatChannelController?
     private let isInSplitView: Bool
 
     public init(factory: Factory, channelController: ChatChannelController?, isInSplitView: Bool = false) {
+        self.init(factory: factory, user: nil, channelController: channelController, isInSplitView: isInSplitView)
+    }
+
+    init(factory: Factory, user: ChatUser?, channelController: ChatChannelController?, isInSplitView: Bool = false) {
         self.factory = factory
+        self.user = user
         self.channelController = channelController
         self.isInSplitView = isInSplitView
     }
@@ -862,7 +868,8 @@ public struct UnifiedSearchUserDestinationView<Factory: ViewFactory>: View {
             ChatChannelView(
                 viewFactory: factory,
                 channelController: channelController,
-                isInSplitView: isInSplitView
+                isInSplitView: isInSplitView,
+                uncreatedChannelMembers: user.map { [$0] } ?? []
             )
             .id(ObjectIdentifier(channelController))
         } else {
@@ -941,6 +948,7 @@ public struct UnifiedSearchDestinationView<Factory: ViewFactory>: View {
         if let userDestination = options.userDestination {
             UnifiedSearchUserDestinationView(
                 factory: factory,
+                user: userDestination.user,
                 channelController: userDestination.channelController,
                 isInSplitView: userDestination.isInSplitView
             )

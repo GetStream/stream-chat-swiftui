@@ -452,17 +452,33 @@ public extension UnifiedSearchViewState {
         user.id != chatClient.currentUserId
     }
 
+    /// A Boolean value indicating whether direct message channels opened from user search results
+    /// wait to be created on the backend until the first message is sent. Defaults to `true`.
+    public var createsDirectMessageChannelOnFirstMessage = true
+
     /// The controller of the direct message channel to open when a user result is selected.
     ///
-    /// Returns the controller of the stored channel when one exists, so it opens immediately. Otherwise the channel
-    /// is created when the controller is synchronized. Returns `nil` when there is no current user or when the
-    /// selected user is the current user.
+    /// Returns the controller of the stored channel when one exists, so it opens immediately. Otherwise returns a
+    /// direct message channel controller configured with ``createsDirectMessageChannelOnFirstMessage``. Returns `nil`
+    /// when there is no current user or when the selected user is the current user.
     open func directMessageChannelController(for user: ChatUser) -> ChatChannelController? {
         guard user.id != chatClient.currentUserId else { return nil }
         if let channel = controller.dataStore.directMessageChannel(with: user.id) {
             return chatClient.channelController(for: channel.cid)
         }
-        return chatClient.directMessageChannelController(with: user.id)
+        return chatClient.directMessageChannelController(
+            with: user.id,
+            createsChannelOnFirstMessage: createsDirectMessageChannelOnFirstMessage
+        )
+    }
+
+    func immediateUserDestination(for user: ChatUser) -> UnifiedSearchUserDestinationOptions? {
+        guard canSelect(user),
+              let channelController = directMessageChannelController(for: user) else { return nil }
+        if channelController.channel != nil || channelController.createsChannelOnFirstMessage {
+            return UnifiedSearchUserDestinationOptions(user: user, channelController: channelController)
+        }
+        return nil
     }
 
     func storedUserDestination(for user: ChatUser) -> UnifiedSearchUserDestinationOptions? {
@@ -473,7 +489,7 @@ public extension UnifiedSearchViewState {
     }
 
     func loadUserDestination(for user: ChatUser) async -> UnifiedSearchUserDestinationOptions? {
-        if let destination = storedUserDestination(for: user) { return destination }
+        if let destination = immediateUserDestination(for: user) { return destination }
         guard let channelController = directMessageChannelController(for: user),
               await loadedChannel(of: channelController) != nil else { return nil }
         return UnifiedSearchUserDestinationOptions(user: user, channelController: channelController)
