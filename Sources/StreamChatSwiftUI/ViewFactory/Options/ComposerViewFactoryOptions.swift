@@ -57,15 +57,19 @@ public final class LeadingComposerViewOptions: Sendable {
     public let channelConfig: ChannelConfig?
     /// Whether an instant command (e.g. /giphy, /mute) is currently active.
     public let isCommandActive: Bool
+    /// Whether the attachment picker has anything to offer. When `false`, the button opening it is hidden.
+    public let isAttachmentPickerAvailable: Bool
     
     public init(
         state: Binding<PickerTypeState>,
         channelConfig: ChannelConfig?,
-        isCommandActive: Bool = false
+        isCommandActive: Bool = false,
+        isAttachmentPickerAvailable: Bool = true
     ) {
         self.state = state
         self.channelConfig = channelConfig
         self.isCommandActive = isCommandActive
+        self.isAttachmentPickerAvailable = isAttachmentPickerAvailable
     }
 }
 
@@ -103,6 +107,8 @@ public final class ComposerInputViewOptions: @unchecked Sendable {
     public let hasContent: Bool
     /// Whether sending a message is enabled.
     public let canSendMessage: Bool
+    /// Whether files can be uploaded. When `false`, voice recording is not available.
+    public let canUploadFile: Bool
     /// The current audio recording info (waveform and duration).
     public let audioRecordingInfo: AudioRecordingInfo
     /// The URL for a pending audio recording available for playback.
@@ -150,6 +156,7 @@ public final class ComposerInputViewOptions: @unchecked Sendable {
         cooldownDuration: Int,
         hasContent: Bool,
         canSendMessage: Bool,
+        canUploadFile: Bool = true,
         audioRecordingInfo: AudioRecordingInfo,
         pendingAudioRecordingURL: URL?,
         onCustomAttachmentTap: @escaping @MainActor (CustomAttachment) -> Void,
@@ -182,6 +189,7 @@ public final class ComposerInputViewOptions: @unchecked Sendable {
         self.cooldownDuration = cooldownDuration
         self.hasContent = hasContent
         self.canSendMessage = canSendMessage
+        self.canUploadFile = canUploadFile
         self.audioRecordingInfo = audioRecordingInfo
         self.pendingAudioRecordingURL = pendingAudioRecordingURL
         self.onCustomAttachmentTap = onCustomAttachmentTap
