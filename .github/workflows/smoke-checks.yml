@@ -303,3 +303,5 @@ jobs:
     - uses: ./.github/actions/xcode-cache
     - name: Build Demo App
       run: bundle exec fastlane build_demo destination:"generic/platform=iOS Simulator" ${{ env.VERBOSE }}
+    - name: Build GroupedChannels App
+      run: bundle exec fastlane build_grouped_channels destination:"generic/platform=iOS Simulator" ${{ env.VERBOSE }}

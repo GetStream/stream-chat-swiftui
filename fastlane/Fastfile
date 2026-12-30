@@ -529,9 +529,20 @@ end
 
 desc 'Builds Demo app'
 lane :build_demo do |options|
+  options[:scheme] = 'DemoAppSwiftUI'
+  build_example_app(options)
+end
+
+desc 'Builds GroupedChannels app'
+lane :build_grouped_channels do |options|
+  options[:scheme] = 'GroupedChannels'
+  build_example_app(options)
+end
+
+private_lane :build_example_app do |options|
   scan(
     project: xcode_project,
-    scheme: 'DemoAppSwiftUI',
+    scheme: options[:scheme],
     clean: is_localhost,
     derived_data_path: derived_data_path,
     cloned_source_packages_path: source_packages_path,
@@ -622,7 +633,7 @@ lane :impact_analysis do
       checks: ['Test SwiftUI (Debug)', 'Build SDKs (Old Xcode)']
     },
     sample_apps: {
-      sources: ['Sources', 'DemoAppSwiftUI', 'Package.swift', 'StreamChatSwiftUI.xcodeproj'],
+      sources: ['Sources', 'DemoAppSwiftUI', 'GroupedChannels', 'Package.swift', 'StreamChatSwiftUI.xcodeproj'],
       checks: ['Build Demo App']
     },
     ruby: {

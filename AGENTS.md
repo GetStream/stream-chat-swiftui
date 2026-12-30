@@ -64,6 +64,7 @@ Sources/
     Styles.swift             # Styles protocol: view modifiers apps can replace
 
 DemoAppSwiftUI/              # Demo/sample app (use to validate UI changes)
+GroupedChannels/             # Sample app for grouped channels (`queryGroupedChannels`)
 StreamChatSwiftUITests/      # Unit & snapshot tests for the SDK
 StreamChatSwiftUITestsApp/   # Test harness app for E2E tests
 StreamChatSwiftUITestsAppTests/  # E2E / UI automation tests
@@ -98,6 +99,7 @@ Available shared schemes (under `StreamChatSwiftUI.xcodeproj/xcshareddata/xcsche
   - `StreamChatSwiftUI` — builds the SDK framework and runs its unit and snapshot tests
   - `DemoAppSwiftUI` — builds and runs the demo app
   - `DemoAppSwiftUI-RTL` — runs the demo app in a right-to-left layout
+  - `GroupedChannels` — builds and runs the grouped channels sample app
   - `StreamChatSwiftUITestsApp` — builds and runs the E2E test harness
 
 Agents must query existing schemes before invoking xcodebuild.
@@ -135,6 +137,7 @@ CI is driven by Fastlane (see `fastlane/Fastfile`). Key lanes:
 - `test_ui` — runs unit/snapshot tests
 - `test_e2e_mock` — runs E2E tests against a mock server
 - `build_demo` — builds the demo app
+- `build_grouped_channels` — builds the grouped channels sample app
 - `build_test_app_and_frameworks` — builds test app and SDK frameworks
 - `run_swift_format` — runs SwiftFormat and SwiftLint validation
 - `validate_public_interface` — comments public API changes on the PR
