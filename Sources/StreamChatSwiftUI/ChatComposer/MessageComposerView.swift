@@ -568,6 +568,9 @@ public struct ComposerInputView<Factory: ViewFactory>: View, KeyboardReadable {
     var editingScheduledMessage: Bool
 
     @State var textHeight: CGFloat = TextSizeConstants.defaultInputViewHeight
+    /// Clearing the text updates `textHeight` with a delay, so an empty `text` alone does not mean that
+    /// `textHeight` is the height of the placeholder.
+    @State private var isPlaceholderHeight = true
     @State var keyboardShown = false
 
     public init(
@@ -648,7 +651,9 @@ public struct ComposerInputView<Factory: ViewFactory>: View, KeyboardReadable {
             return minHeight
         }
 
-        if !text.isEmpty, textHeight > maxHeight {
+        // The placeholder can exceed the maximum height, because it is not scrollable.
+        let showsFullPlaceholder = text.isEmpty && isPlaceholderHeight
+        if !showsFullPlaceholder, textHeight > maxHeight {
             return maxHeight
         }
 
@@ -744,6 +749,9 @@ public struct ComposerInputView<Factory: ViewFactory>: View, KeyboardReadable {
                 }
                 .frame(height: textFieldHeight)
                 .padding(.vertical, tokens.spacingXxs)
+                .onChange(of: textHeight) { _ in
+                    isPlaceholderHeight = text.isEmpty
+                }
 
                 if sendInChannelShown {
                     factory.makeSendInChannelView(
