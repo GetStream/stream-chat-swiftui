@@ -234,3 +234,86 @@ public struct ChannelTitleView<Factory: ViewFactory>: View {
         ) ?? ""
     }
 }
+
+/// Header view modifier used while displaying a deferred channel before its first message is sent.
+public struct UncreatedChannelHeaderModifier: ViewModifier {
+    @Injected(\.fonts) private var fonts
+    @Injected(\.colors) private var colors
+
+    public let title: String
+    public let subtitle: String
+    private let avatarURL: URL?
+    private let stackedPlaceholders: [(url: URL?, initials: String)]
+    private let memberCount: Int
+    private let isDirectMessage: Bool
+    private let indicator: AvatarIndicator
+
+    public init(
+        title: String,
+        subtitle: String,
+        avatarURL: URL? = nil,
+        stackedPlaceholders: [(url: URL?, initials: String)] = [],
+        memberCount: Int = 0,
+        isDirectMessage: Bool = false,
+        indicator: AvatarIndicator = .none
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        self.avatarURL = avatarURL
+        self.stackedPlaceholders = stackedPlaceholders
+        self.memberCount = memberCount
+        self.isDirectMessage = isDirectMessage
+        self.indicator = indicator
+    }
+
+    public func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content
+                .toolbarThemed {
+                    toolbarItems
+                    #if compiler(>=6.2)
+                    .sharedBackgroundVisibility(.hidden)
+                    #endif
+                }
+        } else {
+            content
+                .toolbarThemed {
+                    toolbarItems
+                }
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbarItems: some ToolbarContent {
+        ToolbarItem(placement: .principal) {
+            VStack(spacing: 2) {
+                Text(title)
+                    .font(fonts.bodyBold)
+                    .foregroundColor(Color(colors.navigationBarTitle))
+                    .accessibilityIdentifier("chatName")
+
+                if !subtitle.isEmpty {
+                    Text(subtitle)
+                        .font(fonts.footnote)
+                        .foregroundColor(Color(colors.navigationBarSubtitle))
+                        .accessibilityIdentifier("chatOnlineInfo")
+                }
+            }
+            .accessibilityIdentifier("ChannelTitleView")
+            .accessibilityElement(children: .contain)
+        }
+
+        ToolbarItem(placement: .navigationBarTrailing) {
+            ChannelAvatar(
+                url: avatarURL,
+                size: AvatarSize.large,
+                stackedPlaceholders: stackedPlaceholders,
+                memberCount: memberCount,
+                directMessageChannel: isDirectMessage,
+                indicator: indicator
+            )
+            .offset(x: 4)
+            .accessibilityIdentifier("ChannelAvatar")
+        }
+    }
+}

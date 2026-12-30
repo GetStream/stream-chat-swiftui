@@ -4390,6 +4390,116 @@ import XCTest
         wait(for: [expectation], timeout: 5.0)
         return url
     }
+
+    // MARK: - Deferred Channel Creation
+
+    func test_sendMessage_whenDeferredChannelCreationFails_preservesTextAndShowsError() {
+        let deferredController = DeferredSendSpyChannelController(
+            channelQuery: ChannelQuery(cid: .unique),
+            channelListQuery: nil,
+            client: chatClient,
+            isChannelAlreadyCreated: false,
+            createsChannelOnFirstMessage: true
+        )
+        let viewModel = MessageComposerViewModel(
+            channelController: deferredController,
+            messageController: nil
+        )
+        viewModel.text = "Keep my draft"
+
+        viewModel.sendMessage()
+
+        XCTAssertEqual(deferredController.createNewMessageCallCount, 1)
+        XCTAssertEqual(viewModel.text, "Keep my draft")
+        XCTAssertTrue(viewModel.isSendingMessage)
+
+        deferredController.capturedCompletion?(.failure(ClientError.ConnectionError()))
+
+        XCTAssertEqual(viewModel.text, "Keep my draft")
+        XCTAssertFalse(viewModel.isSendingMessage)
+        XCTAssertTrue(viewModel.errorShown)
+    }
+
+    func test_sendMessage_whenDeferredChannelCreationSucceeds_clearsInputAfterCompletion() {
+        let deferredController = DeferredSendSpyChannelController(
+            channelQuery: ChannelQuery(cid: .unique),
+            channelListQuery: nil,
+            client: chatClient,
+            isChannelAlreadyCreated: false,
+            createsChannelOnFirstMessage: true
+        )
+        let viewModel = MessageComposerViewModel(
+            channelController: deferredController,
+            messageController: nil
+        )
+        viewModel.text = "First message"
+
+        let completionExpectation = expectation(description: "sendMessage completion called")
+        viewModel.sendMessage {
+            completionExpectation.fulfill()
+        }
+
+        XCTAssertEqual(deferredController.createNewMessageCallCount, 1)
+        XCTAssertEqual(viewModel.text, "First message")
+        XCTAssertTrue(viewModel.isSendingMessage)
+
+        deferredController.capturedCompletion?(.success("msg-1"))
+
+        wait(for: [completionExpectation], timeout: 1.0)
+        let clearExpectation = expectation(description: "text cleared after delay")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            if viewModel.text.isEmpty && !viewModel.isSendingMessage {
+                clearExpectation.fulfill()
+            }
+        }
+        wait(for: [clearExpectation], timeout: 1.0)
+        XCTAssertFalse(viewModel.errorShown)
+    }
+}
+
+private final class DeferredSendSpyChannelController: ChatChannelController_Mock, @unchecked Sendable {
+    var capturedCompletion: (@MainActor (Result<MessageId, Error>) -> Void)?
+
+    override func createNewMessage(
+        messageId: MessageId? = nil,
+        text: String,
+        pinning: MessagePinning? = nil,
+        isSilent: Bool = false,
+        attachments: [AnyAttachmentPayload] = [],
+        mentionedUserIds: [UserId] = [],
+        mentionedHere: Bool = false,
+        mentionedChannel: Bool = false,
+        mentionedGroupIds: [String] = [],
+        mentionedRoles: [String] = [],
+        quotedMessageId: MessageId? = nil,
+        skipPush: Bool = false,
+        skipEnrichUrl: Bool = false,
+        restrictedVisibility: [UserId] = [],
+        location: NewLocationInfo? = nil,
+        extraData: [String: RawJSON] = [:],
+        completion: (@MainActor (Result<MessageId, Error>) -> Void)? = nil
+    ) {
+        capturedCompletion = completion
+        super.createNewMessage(
+            messageId: messageId,
+            text: text,
+            pinning: pinning,
+            isSilent: isSilent,
+            attachments: attachments,
+            mentionedUserIds: mentionedUserIds,
+            mentionedHere: mentionedHere,
+            mentionedChannel: mentionedChannel,
+            mentionedGroupIds: mentionedGroupIds,
+            mentionedRoles: mentionedRoles,
+            quotedMessageId: quotedMessageId,
+            skipPush: skipPush,
+            skipEnrichUrl: skipEnrichUrl,
+            restrictedVisibility: restrictedVisibility,
+            location: location,
+            extraData: extraData,
+            completion: completion
+        )
+    }
 }
 
 enum MessageComposerTestUtils {

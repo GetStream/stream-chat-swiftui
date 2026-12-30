@@ -2701,6 +2701,91 @@ import XCTest
             didReceiveEvent: pendingEvent
         )
     }
+
+    // MARK: - Deferred Channel Creation
+
+    func test_uncreatedDeferredDMChannel_exposesHeaderMetadataFromPreloadedUser() throws {
+        let otherUser = ChatUser.mock(id: "mateo", name: "Mateo", isOnline: true)
+        let deferredController = try chatClient.channelController(
+            createDirectMessageChannelWith: [otherUser.id],
+            extraData: [:],
+            createsChannelOnFirstMessage: true
+        )
+        let viewModel = ChatChannelViewModel(
+            channelController: deferredController,
+            skipsInitialThreadNavigation: false,
+            uncreatedChannelMembers: [otherUser]
+        )
+
+        XCTAssertTrue(viewModel.isChannelUncreated)
+        XCTAssertEqual(viewModel.uncreatedChannelTitle, "Mateo")
+        XCTAssertEqual(viewModel.uncreatedChannelSubtitle, L10n.Message.Title.online)
+        XCTAssertTrue(viewModel.uncreatedChannelAvatarInfo.isDirectMessage)
+        XCTAssertEqual(viewModel.uncreatedChannelAvatarInfo.indicator, .online)
+    }
+
+    func test_uncreatedDeferredGroupChannel_exposesGroupNameAndMemberCount() throws {
+        let deferredController = try chatClient.channelController(
+            createChannelWithId: ChannelId(type: .messaging, id: "launch-group"),
+            name: "Launch Squad",
+            members: ["alice", "bob"],
+            createsChannelOnFirstMessage: true
+        )
+        let viewModel = ChatChannelViewModel(channelController: deferredController)
+
+        XCTAssertTrue(viewModel.isChannelUncreated)
+        XCTAssertEqual(viewModel.uncreatedChannelTitle, "Launch Squad")
+        XCTAssertEqual(viewModel.uncreatedChannelSubtitle, L10n.Message.Title.group(3, 0))
+        XCTAssertFalse(viewModel.uncreatedChannelAvatarInfo.isDirectMessage)
+    }
+
+    func test_uncreatedDeferredChannel_whenSynchronizeFails_doesNotShowChannelLoadingError() {
+        let deferredController = DeferredSyncSpyChannelController(
+            channelQuery: ChannelQuery(cid: .unique),
+            channelListQuery: nil,
+            client: chatClient,
+            isChannelAlreadyCreated: false,
+            createsChannelOnFirstMessage: true
+        )
+        deferredController.synchronizeError = ClientError.ConnectionError()
+        let viewModel = ChatChannelViewModel(channelController: deferredController)
+
+        XCTAssertTrue(viewModel.isChannelUncreated)
+        XCTAssertFalse(viewModel.channelLoadingFailed)
+    }
+
+    func test_uncreatedDeferredChannel_whenReconnected_resynchronizesChannel() {
+        let deferredController = DeferredSyncSpyChannelController(
+            channelQuery: ChannelQuery(cid: .unique),
+            channelListQuery: nil,
+            client: chatClient,
+            isChannelAlreadyCreated: false,
+            createsChannelOnFirstMessage: true
+        )
+        let viewModel = ChatChannelViewModel(channelController: deferredController)
+        let initialSyncCount = deferredController.synchronizeCallCount
+
+        viewModel.eventsController(
+            chatClient.eventsController(),
+            didReceiveEvent: ConnectionStatusUpdated(
+                webSocketConnectionState: .connected(healthCheckInfo: HealthCheckInfo(connectionId: .unique))
+            )
+        )
+
+        XCTAssertEqual(deferredController.synchronizeCallCount, initialSyncCount + 1)
+    }
+}
+
+private final class DeferredSyncSpyChannelController: ChatChannelController_Mock, @unchecked Sendable {
+    var synchronizeCallCount = 0
+    var synchronizeError: Error?
+
+    override func synchronize(_ completion: (@MainActor (Error?) -> Void)? = nil) {
+        synchronizeCallCount += 1
+        MainActor.assumeIsolated {
+            completion?(synchronizeError)
+        }
+    }
 }
 
 private class Throttler_Mock: Throttler {

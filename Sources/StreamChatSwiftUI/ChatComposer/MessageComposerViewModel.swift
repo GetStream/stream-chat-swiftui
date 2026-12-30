@@ -627,6 +627,9 @@ import SwiftUI
         
         do {
             let attachments = try convertAddedAssetsToPayloads()
+            let isDeferredCreation = messageController == nil
+                && channelController.createsChannelOnFirstMessage
+                && !channelController.isChannelCreated
             if let messageController {
                 messageController.createNewReply(
                     text: messageText,
@@ -651,6 +654,7 @@ import SwiftUI
                         self?.errorShown = true
                     }
                 }
+                clearInputData()
             } else {
                 channelController.createNewMessage(
                     text: messageText,
@@ -668,15 +672,20 @@ import SwiftUI
                 ) { [weak self] in
                     switch $0 {
                     case .success:
+                        if isDeferredCreation {
+                            self?.checkChannelCooldown()
+                            self?.clearInputData()
+                        }
                         completion()
                     case .failure:
                         self?.isSendingMessage = false
                         self?.errorShown = true
                     }
                 }
+                if !isDeferredCreation {
+                    clearInputData()
+                }
             }
-
-            clearInputData()
         } catch {
             isSendingMessage = false
             errorShown = true
