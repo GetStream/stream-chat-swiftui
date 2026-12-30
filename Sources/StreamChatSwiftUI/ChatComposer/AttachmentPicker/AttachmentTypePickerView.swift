@@ -12,44 +12,49 @@ public struct AttachmentTypePickerView: View {
 
     var selected: AttachmentPickerState
     var canSendPoll: Bool
+    var canUploadFile: Bool
     var onTap: (AttachmentPickerState) -> Void
 
     public init(
         selected: AttachmentPickerState,
         canSendPoll: Bool,
+        canUploadFile: Bool = true,
         onTap: @escaping (AttachmentPickerState) -> Void
     ) {
         self.selected = selected
         self.onTap = onTap
         self.canSendPoll = canSendPoll
+        self.canUploadFile = canUploadFile
     }
 
     public var body: some View {
         HStack(alignment: .center, spacing: tokens.spacingXxxs) {
-            AttachmentTypePickerButton(
-                icon: images.attachmentPhotoIcon,
-                pickerType: .photos,
-                isSelected: selected == .photos,
-                onTap: onTap
-            )
-            .accessibilityIdentifier("attachmentPickerPhotos")
+            if canUploadFile {
+                AttachmentTypePickerButton(
+                    icon: images.attachmentPhotoIcon,
+                    pickerType: .photos,
+                    isSelected: selected == .photos,
+                    onTap: onTap
+                )
+                .accessibilityIdentifier("attachmentPickerPhotos")
 
-            AttachmentTypePickerButton(
-                icon: images.attachmentCameraIcon,
-                pickerType: .camera,
-                isSelected: selected == .camera,
-                onTap: onTap
-            )
-            .accessibilityIdentifier("attachmentPickerCamera")
+                AttachmentTypePickerButton(
+                    icon: images.attachmentCameraIcon,
+                    pickerType: .camera,
+                    isSelected: selected == .camera,
+                    onTap: onTap
+                )
+                .accessibilityIdentifier("attachmentPickerCamera")
 
-            AttachmentTypePickerButton(
-                icon: images.attachmentDocumentIcon,
-                pickerType: .files,
-                isSelected: selected == .files,
-                onTap: onTap
-            )
-            .accessibilityLabel(L10n.Composer.Picker.file)
-            .accessibilityIdentifier("attachmentPickerFiles")
+                AttachmentTypePickerButton(
+                    icon: images.attachmentDocumentIcon,
+                    pickerType: .files,
+                    isSelected: selected == .files,
+                    onTap: onTap
+                )
+                .accessibilityLabel(L10n.Composer.Picker.file)
+                .accessibilityIdentifier("attachmentPickerFiles")
+            }
 
             if canSendPoll {
                 AttachmentTypePickerButton(

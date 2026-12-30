@@ -36,7 +36,12 @@ import XCTest
             channelListQuery: nil,
             client: chatClient
         )
-        let mockChannel = ChatChannel.mock(cid: .unique, name: "Test channel", memberCount: 3)
+        let mockChannel = ChatChannel.mock(
+            cid: .unique,
+            name: "Test channel",
+            ownCapabilities: [.sendMessage, .uploadFile],
+            memberCount: 3
+        )
         let users = ["Martin", "Stefan", "Adolfo"]
         var messages = [ChatMessage]()
         for user in users {
