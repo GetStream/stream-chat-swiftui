@@ -28,7 +28,7 @@ import XCTest
             channelListQuery: nil,
             client: chatClient
         )
-        let mockChannel = ChatChannel.mock(cid: .unique, name: "Test channel")
+        let mockChannel = ChatChannel.mock(cid: .unique, name: "Test channel", ownCapabilities: [.sendMessage, .uploadFile])
         var messages = [ChatMessage]()
         for i in 0..<15 {
             messages.append(
@@ -68,7 +68,7 @@ import XCTest
         )
         let messages = [ChatMessage]()
         controller.simulateInitial(
-            channel: .mock(cid: .unique, name: "Test channel"),
+            channel: .mock(cid: .unique, name: "Test channel", ownCapabilities: [.sendMessage, .uploadFile]),
             messages: messages,
             state: .remoteDataFetched
         )
@@ -167,7 +167,7 @@ import XCTest
             channelListQuery: nil,
             client: chatClient
         )
-        let mockChannel = ChatChannel.mock(cid: .unique, name: "Test channel")
+        let mockChannel = ChatChannel.mock(cid: .unique, name: "Test channel", ownCapabilities: [.sendMessage, .uploadFile])
         var messages = [ChatMessage]()
         for i in 0..<15 {
             messages.append(
@@ -323,7 +323,7 @@ import XCTest
             channelListQuery: nil,
             client: chatClient
         )
-        let mockChannel = ChatChannel.mock(cid: .unique, name: "Test channel")
+        let mockChannel = ChatChannel.mock(cid: .unique, name: "Test channel", ownCapabilities: [.sendMessage, .uploadFile])
         var messages = [ChatMessage]()
         for i in 0..<5 {
             messages.append(
@@ -364,7 +364,7 @@ import XCTest
             client: chatClient
         )
         controller.simulateInitial(
-            channel: .mock(cid: .unique, name: "Test channel"),
+            channel: .mock(cid: .unique, name: "Test channel", ownCapabilities: [.sendMessage, .uploadFile]),
             messages: [],
             state: .remoteDataFetched
         )
@@ -380,6 +380,7 @@ import XCTest
         let channel: ChatChannel = .mock(
             cid: controller.cid!,
             name: "Test channel",
+            ownCapabilities: [.sendMessage, .uploadFile],
             currentlyTypingUsers: [typingUser]
         )
         controller.simulate(channel: channel, change: .update(channel), typingUsers: [typingUser])

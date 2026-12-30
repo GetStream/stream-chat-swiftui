@@ -16,6 +16,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Fix the open channel not showing its unread count in iPad split view after marking a message as unread [#1730](https://github.com/GetStream/stream-chat-swiftui/pull/1730)
 - Fix the spacing and text width of empty views, and scale the width with Dynamic Type [#1743](https://github.com/GetStream/stream-chat-swiftui/pull/1743)
 - Fix opening an empty thread when jumping to a thread reply from search, quotes, or pinned messages, and fix jumping to unread messages on the first tap [#1737](https://github.com/GetStream/stream-chat-swiftui/pull/1737)
+- Highlight stemmed and normalized message matches returned by unified search [#1739](https://github.com/GetStream/stream-chat-swiftui/pull/1739)
+- Fix the composer offering uploads and voice recording without the `upload-file` capability [#1734](https://github.com/GetStream/stream-chat-swiftui/pull/1734)
+- Fix the composer offering polls while editing a message [#1734](https://github.com/GetStream/stream-chat-swiftui/pull/1734)
 
 ### 🔄 Changed
 - Show the Mark Unread action only with the `mark-read` capability [#1724](https://github.com/GetStream/stream-chat-swiftui/pull/1724)
