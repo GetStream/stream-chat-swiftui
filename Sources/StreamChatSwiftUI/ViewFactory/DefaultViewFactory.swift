@@ -256,8 +256,7 @@ extension ViewFactory {
             image: InjectedValues[\.images].notificationError,
             title: L10n.Channel.Error.title,
             description: L10n.Channel.Error.message,
-            action: .init(title: L10n.Channel.Error.retry, action: options.onRetry),
-            descriptionMaxWidth: 200
+            action: .init(title: L10n.Channel.Error.retry, action: options.onRetry)
         )
         .accessibilityIdentifier("ChannelErrorView")
     }

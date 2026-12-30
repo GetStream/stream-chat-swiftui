@@ -7,15 +7,12 @@ import SwiftUI
 
 /// The view shown by the unified search before anything is typed.
 public struct UnifiedSearchEmptyQueryView: View {
-    static let descriptionMaxWidth: CGFloat = 200
-
     public init() {}
 
     public var body: some View {
         EmptyContentView(
             image: InjectedValues[\.images].noContent,
-            description: L10n.UnifiedSearch.Empty.message,
-            descriptionMaxWidth: Self.descriptionMaxWidth
+            description: L10n.UnifiedSearch.Empty.message
         )
         .accessibilityIdentifier("UnifiedSearchEmptyQueryView")
     }
@@ -33,8 +30,7 @@ public struct UnifiedSearchNoResultsView: View {
         EmptyContentView(
             image: InjectedValues[\.images].noContent,
             title: L10n.UnifiedSearch.NoResults.title(query),
-            description: L10n.UnifiedSearch.NoResults.message,
-            descriptionMaxWidth: UnifiedSearchEmptyQueryView.descriptionMaxWidth
+            description: L10n.UnifiedSearch.NoResults.message
         )
         .accessibilityIdentifier("UnifiedSearchNoResultsView")
     }
@@ -53,8 +49,7 @@ public struct UnifiedSearchErrorView: View {
             image: InjectedValues[\.images].noContent,
             title: L10n.UnifiedSearch.Error.title,
             description: L10n.UnifiedSearch.Error.message,
-            action: .init(title: L10n.UnifiedSearch.Error.retry, action: onRetry),
-            descriptionMaxWidth: UnifiedSearchEmptyQueryView.descriptionMaxWidth
+            action: .init(title: L10n.UnifiedSearch.Error.retry, action: onRetry)
         )
         .accessibilityIdentifier("UnifiedSearchErrorView")
     }
