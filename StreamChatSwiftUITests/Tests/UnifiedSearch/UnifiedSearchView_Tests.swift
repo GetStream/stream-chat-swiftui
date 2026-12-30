@@ -81,6 +81,70 @@ import XCTest
         AssertSnapshot(view, variants: [.defaultLight, .defaultDark], size: size)
     }
 
+    @available(iOS 15, *)
+    func test_unifiedSearchMessageItem_highlightsMatchedTermsInPreviewAndQueryInTitles() {
+        let recorded = Recorder<UnifiedSearchTextHighlighter.Segment>()
+        let author = ChatUser.mock(id: "testing-bot", name: "TestingBot")
+        let channel = ChatChannel.mock(cid: .unique, name: "TestingRoom", memberCount: 3)
+        let result = UnifiedSearchMessageResult(
+            message: .mock(id: "message-0", cid: channel.cid, text: "Test well-tested testimonial", author: author),
+            channel: channel,
+            matchedTerms: ["test", "tested"]
+        )
+
+        showView(
+            UnifiedSearchMessageItem(
+                factory: DefaultViewFactory.shared,
+                messageResult: result,
+                query: "Testing",
+                channelName: channel.name
+            )
+            .searchHighlightText { segment in
+                recorded.values.append(segment)
+                return AttributedString(segment.text)
+            },
+            size: size
+        )
+
+        let matched = Set(recorded.values.filter(\.isMatch).map(\.text))
+        let unmatched = Set(recorded.values.filter { !$0.isMatch }.map(\.text))
+        XCTAssertEqual(matched, ["Testing", "Test", "tested"])
+        XCTAssertTrue(unmatched.contains("Bot"))
+        XCTAssertTrue(unmatched.contains("Room"))
+        XCTAssertTrue(unmatched.contains(" testimonial"))
+    }
+
+    @available(iOS 15, *)
+    func test_unifiedSearchMessageItem_whenMatchedTermsIsEmpty_fallsBackToQuery() {
+        let recorded = Recorder<UnifiedSearchTextHighlighter.Segment>()
+        let author = ChatUser.mock(id: "elena", name: "Elena Barros")
+        let channel = ChatChannel.mock(cid: .unique, name: "SDK Design", memberCount: 3)
+        let result = UnifiedSearchMessageResult(
+            message: .mock(id: "message-0", cid: channel.cid, text: "Testing fallback preview", author: author),
+            channel: channel,
+            matchedTerms: []
+        )
+
+        showView(
+            UnifiedSearchMessageItem(
+                factory: DefaultViewFactory.shared,
+                messageResult: result,
+                query: "Testing",
+                channelName: channel.name
+            )
+            .searchHighlightText { segment in
+                recorded.values.append(segment)
+                return AttributedString(segment.text)
+            },
+            size: size
+        )
+
+        let matched = Set(recorded.values.filter(\.isMatch).map(\.text))
+        let unmatched = Set(recorded.values.filter { !$0.isMatch }.map(\.text))
+        XCTAssertEqual(matched, ["Testing"])
+        XCTAssertTrue(unmatched.contains(" fallback preview"))
+    }
+
     func test_unifiedSearchView_results_whenOneToOneChannelHasNoName() async {
         let currentUser: ChatChannelMember = .mock(id: chatClient.currentUserId!, name: "Leia Organa")
         let mateo = ChatUser.mock(id: "mateo", name: "Mateo Alvarez", imageURL: imageURL("vader"))
