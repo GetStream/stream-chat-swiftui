@@ -23,6 +23,7 @@ import SwiftUI
     @Published var chatUsers = [ChatUser]()
     @Published var selectedUsers = [ChatUser]()
     @Published var groupName = ""
+    @Published var createsChannelOnFirstMessage = false
     @Published var showGroupConversation = false
     @Published var errorShown = false
 
@@ -90,16 +91,20 @@ import SwiftUI
                     id: String(UUID().uuidString.prefix(10))
                 ),
                 name: groupName,
-                members: Set(selectedUsers.map(\.id))
+                members: Set(selectedUsers.map(\.id)),
+                createsChannelOnFirstMessage: createsChannelOnFirstMessage
             )
-            channelController.synchronize { [weak self] error in
-                if error != nil {
-                    self?.errorShown = true
-                } else {
-                    self?.showGroupConversation = true
+            if createsChannelOnFirstMessage {
+                showGroupConversation = true
+            } else {
+                channelController.synchronize { [weak self] error in
+                    if error != nil {
+                        self?.errorShown = true
+                    } else {
+                        self?.showGroupConversation = true
+                    }
                 }
             }
-
         } catch {
             errorShown = true
         }
